@@ -78,46 +78,29 @@ function Get_Player_Name_Link_HTML(entry, display_name_html){
 }
 
 function Get_Level_Badge_HTML(entry, assume_zero_if_missing) {
-    if (typeof XP_Get_Level !== "function") return "" // 沒載入 xp_data.js 就安靜跳過，不噴錯
+    if (typeof XP_Get_Level !== "function") return ""
 
     let xp = entry && entry.xp
     if (typeof xp !== "number") {
-        if (!assume_zero_if_missing) return "" // 資料源頭本來就沒有這個欄位，不捏造數字
-        xp = 0 // 資料源頭保證正確，缺值代表「真的是 0 XP」
+        if (!assume_zero_if_missing) return ""
+        xp = 0
     }
 
     const level = XP_Get_Level(xp)
     return `<span class="rank_level_badge">LV ${level}</span>`
 }
 
-//======= 渲染排行榜列表（兩種模式共用）=======
 const medal_by_rank = { 1: "🥇", 2: "🥈", 3: "🥉" }
 
-// ===== 【新增】標準競賽排名（Standard Competition Ranking，俗稱 1224 制）=====
-// 規則：分數相同 → 名次相同；下一個「不同分數」的名次，直接跳到「目前總共有幾筆資料排在他前面（含自己）」，
-// 也就是同分的人會把底下的名次「佔位」擠掉，例如：100 100 90 80 → 名次是 1 1 3 4（不是 1 1 2 3）。
-//
-// 參數：
-//   list      —— 已經「由大到小排序好」的原始榜單陣列（這個函式不負責排序，只負責『在排好的順序上』標名次）
-//   get_value —— 一個函式，傳入單筆 entry，回傳「用來判斷同分與否」的那個數值
-//                （stage/challenge 模式用 wpm；玩家總榜依目前選的指標可能是 avg_wpm / avg_acc / online_seconds 等）
-//
-// 回傳：一個長度跟 list 一樣的陣列，ranks[i] 就是 list[i] 這筆資料對應的名次數字。
-//
-// 【重要前提】這個函式假設 list 已經是「依 get_value 由大到小排序」的狀態
-// （也就是 Firebase 那邊 orderBy 出來的順序）。如果傳進來的陣列本身順序不對，算出來的名次也會跟著錯，
-// 因為這裡完全不做排序，只單純比較「跟上一筆是不是同分」。
 function Compute_Competition_Ranks(list, get_value) {
     const ranks = new Array(list.length)
 
     list.forEach(function (entry, index) {
         if (index > 0 && get_value(entry) === get_value(list[index - 1])) {
-            // 跟前一筆同分 → 直接沿用前一筆的名次，不要 +1
+
             ranks[index] = ranks[index - 1]
         } else {
-            // 跟前一筆不同分（或是第一筆）→ 名次 = 目前排在他前面的總筆數 + 1
-            // 這一步就是「跳號」的關鍵：即使前面有好幾筆同分，index 仍然是連續遞增的，
-            // 所以只要分數一改變，名次就會直接跳到正確的位置，中間的名次自動被同分的人佔掉了。
+
             ranks[index] = index + 1
         }
     })
@@ -125,8 +108,6 @@ function Compute_Competition_Ranks(list, get_value) {
     return ranks
 }
 
-// 【修改】回傳一個布林值：這份榜單裡有沒有出現「自己」。
-// 呼叫端會用這個布林值決定要不要另外去查「自己排第幾名」、顯示底部浮窗。
 function Render_Leaderboard(list) {
     list_body_el.innerHTML = ""
 
@@ -138,21 +119,15 @@ function Render_Leaderboard(list) {
 
     let self_found_in_list = false
 
-    // 【修改】排名依據改成「先比 wpm，wpm 一樣再比正確率(acc)」——
-    // 只有 wpm 和 acc 都相同才算真正同分、同名次；wpm 一樣但 acc 不同的人名次要分開。
-    // 用 Compute_Competition_Ranks 算出「考慮同分」的正確名次陣列，取代原本單純的 index + 1。
-    // 【重要前提】這裡假設 list 已經是照「wpm 由大到小，wpm 相同再依 acc 由大到小」排序好的
-    // （見 TCTC2-0-firebase.js 的 _Get_Leaderboard），Compute_Competition_Ranks 才能正確判斷同分。
     const ranks = Compute_Competition_Ranks(list, function (entry) { return entry.wpm + "_" + entry.acc })
 
     list.forEach(function (entry, index) {
         const rank = ranks[index]
         const row = document.createElement("div")
         row.className = "ranking_row"
-        // 用「名次」而不是「陣列索引」判斷要不要套用前三名的金色樣式，
-        // 這樣如果第 2 名同分有兩個人，兩個人都還是會被標成前三名（因為他們的名次真的是 2）
+
         if (rank <= 3) row.classList.add("ranking_row_top3")
-        // 【新增】比對這筆資料是不是「我自己」上傳的（用 anon_id 判斷），是的話特別標記出來
+
         const is_self = typeof Get_Public_Id === "function" && entry._public_id === Get_Public_Id()
         if (is_self) {
             row.classList.add("ranking_row_self")
@@ -173,10 +148,10 @@ function Render_Leaderboard(list) {
     return self_found_in_list
 }
 
-//把畫面切到「載入中」狀態，兩種模式共用
-//【新增】順便收起底部的自己名次浮窗——不然切換難度/章節/關卡時，
-//浮窗會一直留著上一份榜單算出來的舊名次，跟畫面上新載入的榜單對不起來。
+let _ranking_load_seq = 0
+
 function Set_Loading_State() {
+    _ranking_load_seq++
     list_body_el.innerHTML = ""
     empty_msg_el.classList.add("is_hidden")
     loading_msg_el.textContent = "載入中..."
@@ -184,16 +159,6 @@ function Set_Loading_State() {
     Hide_Self_Rank_Bar()
 }
 
-/* ============================================================
-   主線關卡模式
-   ============================================================ */
-
-// ===== 判斷一個關卡「會不會被採計進排行榜」=====
-// 一定要跟 game.html 裡的 Is_Leaderboard_Stage() 保持同一套規則，
-// 不然選單裡選得到、但這關其實從來不會上傳分數，點進去只會看到一片空白，
-// 玩家會以為網站壞了。
-// 條件：章節驗收／精熟度測試（初級）、基礎輸入（初級）、速度挑戰（高級）、
-// 綜合練習（中級，2-1-0 教學關本身是「基礎教學」type，不會落在這裡，天生排除）
 function Counts_For_Leaderboard(stage) {
     if (!stage) return false
     return stage.name === "章節驗收"
@@ -203,7 +168,6 @@ function Counts_For_Leaderboard(stage) {
         || stage.type === "綜合練習"
 }
 
-//在整個 Level_Data 裡面，用 stage id 反查它屬於哪個難度/章節/關卡物件
 function Find_Stage_Location(stage_id) {
     for (const difficulty in Level_Data) {
         const chapters = Level_Data[difficulty].chapter || []
@@ -219,7 +183,6 @@ function Find_Stage_Location(stage_id) {
     return null
 }
 
-//======= 填充「難度」下拉選單 =======
 function Populate_Difficulty_Select() {
     difficulty_select.innerHTML = ""
     Object.keys(Level_Data).forEach(function (difficulty) {
@@ -230,9 +193,6 @@ function Populate_Difficulty_Select() {
     })
 }
 
-//======= 根據目前選的難度，填充「章節」下拉選單 =======
-// 只列出「至少有一關會採計進排行榜」的章節，像初級 1-0 認識鍵盤整章都是介紹關，
-// 選了也只會看到空選單，乾脆直接不給選
 function Populate_Chapter_Select(difficulty) {
     chapter_select.innerHTML = ""
     const chapters = (Level_Data[difficulty] && Level_Data[difficulty].chapter) || []
@@ -248,8 +208,6 @@ function Populate_Chapter_Select(difficulty) {
     })
 }
 
-//======= 根據目前選的章節，填充「關卡」下拉選單 =======
-// 同樣只列出會採計進排行榜的關卡（例如中級 2-1-0 標點符號教學不會出現）
 function Populate_Stage_Select(difficulty, chapter_id) {
     stage_select.innerHTML = ""
     const chapters = (Level_Data[difficulty] && Level_Data[difficulty].chapter) || []
@@ -263,7 +221,6 @@ function Populate_Stage_Select(difficulty, chapter_id) {
     })
 }
 
-//======= 三層選單互相連動 =======
 function Set_Selectors_To_Stage(stage_id) {
     const location = Find_Stage_Location(stage_id)
     if (!location) return false
@@ -311,6 +268,7 @@ function Load_Stage_Leaderboard(stage_id) {
         : stage_id
 
     Set_Loading_State()
+    const req_seq = _ranking_load_seq
 
     if (typeof Get_Stage_Leaderboard !== "function") {
         loading_msg_el.textContent = "排行榜載入失敗，請確認 Firebase 設定是否正確。"
@@ -318,16 +276,18 @@ function Load_Stage_Leaderboard(stage_id) {
     }
 
     Get_Stage_Leaderboard(stage_id, function (list) {
+        if (req_seq !== _ranking_load_seq) return
         loading_msg_el.classList.add("is_hidden")
         Render_Leaderboard(list)
 
-        Load_Own_Stage_Rank(stage_id)
+        Load_Own_Stage_Rank(stage_id, req_seq)
     })
 }
 
-function Load_Own_Stage_Rank(stage_id) {
+function Load_Own_Stage_Rank(stage_id, req_seq) {
     if (typeof Get_Own_Stage_Rank !== "function") return
     Get_Own_Stage_Rank(stage_id, function (result) {
+        if (req_seq !== undefined && req_seq !== _ranking_load_seq) return
         if (!result) return
         Show_Self_Rank_Bar(result.rank, result.name, `${result.wpm} WPM`)
     })
@@ -427,6 +387,7 @@ function Load_Challenge_Leaderboard(combo_id) {
         : combo_id
 
     Set_Loading_State()
+    const req_seq = _ranking_load_seq
 
     if (typeof Get_Challenge_Leaderboard !== "function") {
         loading_msg_el.textContent = "排行榜載入失敗，請確認 Firebase 設定是否正確。"
@@ -434,16 +395,18 @@ function Load_Challenge_Leaderboard(combo_id) {
     }
 
     Get_Challenge_Leaderboard(combo_id, function (list) {
+        if (req_seq !== _ranking_load_seq) return
         loading_msg_el.classList.add("is_hidden")
         Render_Leaderboard(list)
 
-        Load_Own_Challenge_Rank(combo_id)
+        Load_Own_Challenge_Rank(combo_id, req_seq)
     })
 }
 
-function Load_Own_Challenge_Rank(combo_id) {
+function Load_Own_Challenge_Rank(combo_id, req_seq) {
     if (typeof Get_Own_Challenge_Rank !== "function") return
     Get_Own_Challenge_Rank(combo_id, function (result) {
+        if (req_seq !== undefined && req_seq !== _ranking_load_seq) return
         if (!result) return
         Show_Self_Rank_Bar(result.rank, result.name, `${result.wpm} WPM`)
     })
@@ -479,13 +442,23 @@ function Format_Online_Seconds(total_seconds) {
     return `${minutes} 分 ${seconds} 秒`
 }
 
+const RANKING_STREAK_BREAK_MS = 48 * 60 * 60 * 1000
+
+function Get_Effective_Current_Streak(entry) {
+    if (!entry || !entry.streak_current) return 0
+    if (typeof entry.streak_last_ts === "number" && (Date.now() - entry.streak_last_ts) >= RANKING_STREAK_BREAK_MS) {
+        return 0
+    }
+    return entry.streak_current
+}
+
 function Get_Player_Metric_Value(entry) {
     if (player_metric === "avg_wpm") return entry.avg_wpm ?? 0
     if (player_metric === "avg_acc") return entry.avg_acc ?? 0
     if (player_metric === "total_points") return entry.total_points ?? 0
     if (player_metric === "page_views") return entry.page_views ?? 0
 
-    if (player_metric === "streak_longest") return entry.streak_longest ?? 0
+    if (player_metric === "streak_longest") return (entry.streak_longest ?? 0) + "_" + Get_Effective_Current_Streak(entry)
     if (player_metric === "streak_total_days") return entry.streak_total_days ?? 0
 
     if (player_metric === "achievements_unlocked") {
@@ -546,7 +519,7 @@ function Render_Player_Leaderboard(list) {
         } else if (player_metric === "streak_longest") {
 
             metric1_text = `${entry.streak_longest ?? 0} 天`
-            metric2_text = `${entry.streak_current ?? 0} 天`
+            metric2_text = `${Get_Effective_Current_Streak(entry)} 天`
         } else if (player_metric === "streak_total_days") {
 
             metric1_text = `${entry.streak_total_days ?? 0} 天`
@@ -578,6 +551,7 @@ function Render_Player_Leaderboard(list) {
 
 function Load_Player_Leaderboard() {
     Set_Loading_State()
+    const req_seq = _ranking_load_seq
 
     const has_firebase_functions = typeof Get_Top_Players_By_Avg_Wpm === "function"
         && typeof Get_Top_Players_By_Avg_Acc === "function"
@@ -605,10 +579,11 @@ function Load_Player_Leaderboard() {
     }
 
     const on_result = function (list) {
+        if (req_seq !== _ranking_load_seq) return
         loading_msg_el.classList.add("is_hidden")
         Render_Player_Leaderboard(Filter_Out_Zero_Days(list))
 
-        Load_Own_Player_Rank()
+        Load_Own_Player_Rank(req_seq)
     }
 
     if (player_metric === "avg_wpm") {
@@ -643,7 +618,7 @@ function Load_Player_Leaderboard() {
     }
 }
 
-function Load_Own_Achievement_Level_Rank() {
+function Load_Own_Achievement_Level_Rank(req_seq) {
     if (typeof Get_All_Player_Stats_For_Achievement_Level !== "function") return
     if (typeof ACHV_Compute_Total_From_Raw_Player_Stats !== "function") return
     if (typeof Get_Public_Id !== "function") return
@@ -651,25 +626,30 @@ function Load_Own_Achievement_Level_Rank() {
     const public_id = Get_Public_Id()
 
     Get_All_Player_Stats_For_Achievement_Level(function (list) {
+        if (req_seq !== undefined && req_seq !== _ranking_load_seq) return
         const with_level = list.map(function (entry) {
             entry._achv_level = ACHV_Compute_Total_From_Raw_Player_Stats(entry)
             return entry
-        })
-
-        const own_entry = with_level.find(function (e) { return e._public_id === public_id })
-        if (!own_entry || own_entry._achv_level < 1) return
+        }).filter(function (entry) { return entry._achv_level >= 1 })
 
         with_level.sort(function (a, b) { return b._achv_level - a._achv_level })
         const own_index = with_level.findIndex(function (e) { return e._public_id === public_id })
+        if (own_index === -1) return
 
-        Show_Self_Rank_Bar(own_index + 1, own_entry.name, `${own_entry._achv_level} 等`)
+        let rank = own_index + 1
+        while (rank > 1 && with_level[rank - 1]._achv_level === with_level[rank - 2]._achv_level) {
+            rank--
+        }
+
+        const own_entry = with_level[own_index]
+        Show_Self_Rank_Bar(rank, own_entry.name, `${own_entry._achv_level} 等`)
     })
 }
 
-function Load_Own_Player_Rank() {
+function Load_Own_Player_Rank(req_seq) {
 
     if (player_metric === "achievements_unlocked") {
-        Load_Own_Achievement_Level_Rank()
+        Load_Own_Achievement_Level_Rank(req_seq)
         return
     }
 
@@ -699,6 +679,7 @@ function Load_Own_Player_Rank() {
     }
 
     Get_Own_Player_Rank(order_by_field, min_count_field, min_count, function (result) {
+        if (req_seq !== undefined && req_seq !== _ranking_load_seq) return
         if (!result) return
 
         let value_text = ""
@@ -807,10 +788,6 @@ function Switch_Player_Metric(metric) {
 
     Load_Player_Leaderboard()
 }
-
-/* ============================================================
-   模式切換
-   ============================================================ */
 
 function Switch_Ranking_Mode(mode) {
     ranking_mode = mode

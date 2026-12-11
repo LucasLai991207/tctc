@@ -125,6 +125,34 @@ function Get_Public_Id() {
     return _Hash_Anon_Id_To_Public_Id(Get_Anon_Id())
 }
 
+function _Normalize_Entry_Key_To_Public_Id(key) {
+    if (typeof key === "string" && /^[0-9a-f]{32}$/.test(key)) return key
+    return _Hash_Anon_Id_To_Public_Id(key)
+}
+
+function _Ensure_Player_Public_Id(anon_id) {
+    if (!anon_id || typeof tctc_db === "undefined") return Promise.resolve()
+    const public_id = _Hash_Anon_Id_To_Public_Id(anon_id)
+    return tctc_db.ref(`player_stats/${anon_id}/public_id`).set(public_id).catch(function () {})
+}
+
+function _Wait_For_Streak_If_Available(callback) {
+    if (typeof Wait_For_Streak_Sync === "function") {
+        Wait_For_Streak_Sync(callback)
+    } else {
+        callback()
+    }
+}
+
+const _FB_STREAK_BREAK_MS = 48 * 60 * 60 * 1000
+function _Get_Effective_Current_Streak_Fb(entry) {
+    if (!entry || !entry.streak_current) return 0
+    if (typeof entry.streak_last_ts === "number" && (Date.now() - entry.streak_last_ts) >= _FB_STREAK_BREAK_MS) {
+        return 0
+    }
+    return entry.streak_current
+}
+
 function Get_Guest_Number(callback) {
     const anon_id = Get_Anon_Id()
 
@@ -171,7 +199,7 @@ function Get_Player_Display_Name(callback) {
 
     Get_Guest_Number(function (n) {
         if (n) {
-            // 補零成固定 4 位數，例如 1 → "0001"，23 → "0023"
+
             callback("訪客#" + String(n).padStart(4, "0"))
         } else {
 
@@ -218,9 +246,6 @@ function Validate_Username_Format(raw_name) {
   return { valid: true };
 }
 
-// Firebase 的 key 不能包含 . # $ [ ] / 這幾個字元，用底線取代掉；
-// 另外統一轉小寫再比對，「Player1」跟「player1」視為同一個名字，
-// 不然會出現兩個看起來幾乎一樣、只差大小寫的名字，容易搞混、也容易被拿來鑽漏洞
 function _Username_To_Key(name) {
     return name.trim().toLowerCase().replace(/[.#$\[\]\/]/g, "_")
 }
@@ -268,7 +293,7 @@ function Claim_Username(name, callback) {
             const old_key = old_name ? _Username_To_Key(old_name) : null
             if (old_key && old_key !== key) {
                 tctc_db.ref(`usernames/${old_key}`).transaction(function (current) {
-                    // 只釋放「確定是自己當初佔的」那一筆，避免不小心動到別人的資料
+
                     return (current && current.owner_uid === owner_uid) ? null : current
                 })
             }
@@ -278,16 +303,6 @@ function Claim_Username(name, callback) {
     })
 }
 
-/* ------------------------------------------------------------
-   內部共用函式：上傳/更新 某個節點底下、某個 id 的最佳成績
-   ------------------------------------------------------------
-   raw_stats（可省略，主線關卡目前沒有傳）：
-   { correct, wrong, duration_seconds, correction_count, skip_count }
-   這些是「算出 wpm/acc 的原始數字」，存起來不是為了即時擋作弊
-   （公式本來就是公開的，硬改 wpm/acc 的人一樣可以編一組自洽的原始數字），
-   而是為了事後把整包資料匯出來，用統計方式抓異常
-   （例如 wpm 高到生理上不可能、或原始數字內部互相矛盾）。
-   ------------------------------------------------------------ */
 function _Submit_Best_Score(node_path, id, wpm, acc, raw_stats) {
     if (!id || typeof wpm !== "number" || isNaN(wpm)) {
         console.log(`[leaderboard] 上傳失敗：id 或 wpm 格式不對`, id, wpm)
@@ -388,9 +403,8 @@ function _Get_Leaderboard(node_path, id, callback, limit) {
         .then(function (snapshot) {
             const list = []
             snapshot.forEach(function (child) {
-
                 const val = child.val()
-                val._public_id = _Hash_Anon_Id_To_Public_Id(child.key)
+                val._public_id = _Normalize_Entry_Key_To_Public_Id(child.key)
                 list.push(val)
             })
 
@@ -570,6 +584,7 @@ function Sync_Stage_Completion(stageId){
     if(!anon_id || !difficulty) return Promise.resolve()
 
     const field = `stages_completed_${difficulty}`
+    _Ensure_Player_Public_Id(anon_id)
 
     return tctc_db.ref(`player_stats/${anon_id}/${field}`).transaction(function(current){
         return (current || 0) + 1
@@ -598,6 +613,7 @@ function Sync_Chars_Typed(charCount){
     if(!anon_id) return Promise.resolve()
 
     const rounded = Math.round(charCount)
+    _Ensure_Player_Public_Id(anon_id)
 
     return tctc_db.ref(`player_stats/${anon_id}/total_chars_typed`).transaction(function(current){
         return (current || 0) + rounded
@@ -627,6 +643,7 @@ function Sync_Zhuyin_Keys_Typed(keyCount){
     if(!anon_id) return Promise.resolve()
 
     const rounded = Math.round(keyCount)
+    _Ensure_Player_Public_Id(anon_id)
 
     return tctc_db.ref(`player_stats/${anon_id}/total_zhuyin_keys_typed`).transaction(function(current){
         return (current || 0) + rounded
@@ -645,6 +662,7 @@ function Sync_Achievements_Unlocked(count){
 
     const anon_id = Get_Anon_Id()
     if(!anon_id) return Promise.resolve()
+    _Ensure_Player_Public_Id(anon_id)
 
     return tctc_db.ref(`player_stats/${anon_id}/achievements_unlocked`).set(Math.round(count))
         .catch(function(error){
@@ -659,6 +677,7 @@ function Sync_Challenge_Player_Stats(wpm, acc) {
     const anon_id = Get_Anon_Id()
     const base_ref = tctc_db.ref(`player_stats/${anon_id}`)
     const acc_value = (typeof acc === "number" && !isNaN(acc)) ? acc : 0
+    _Ensure_Player_Public_Id(anon_id)
 
     const wpm_chain_promise = new Promise(function (resolve) {
         base_ref.child("cg_wpm_sum").transaction(function (current) {
@@ -720,6 +739,7 @@ function Sync_Player_Points(points) {
 
     const anon_id = Get_Anon_Id()
     const base_ref = tctc_db.ref(`player_stats/${anon_id}`)
+    _Ensure_Player_Public_Id(anon_id)
 
     const points_promise = new Promise(function (resolve) {
         base_ref.child("total_points").transaction(function (current) {
@@ -750,6 +770,7 @@ function Sync_XP(amount){
 
     const anon_id = Get_Anon_Id()
     if(!anon_id) return Promise.resolve()
+    _Ensure_Player_Public_Id(anon_id)
 
     let xp_before = 0
     return tctc_db.ref(`player_stats/${anon_id}/xp`).transaction(function(current){
@@ -782,6 +803,7 @@ function Sync_Pending_Online_Time() {
     if (pending_seconds <= 0) return
 
     const anon_id = Get_Anon_Id()
+    _Ensure_Player_Public_Id(anon_id)
 
     _online_time_sync_in_flight = new Promise(function (resolve) {
         tctc_db.ref(`player_stats/${anon_id}/online_seconds`).transaction(function (current) {
@@ -821,6 +843,7 @@ function Sync_Pending_Page_Views() {
     if (pending_views <= 0) return
 
     const anon_id = Get_Anon_Id()
+    _Ensure_Player_Public_Id(anon_id)
 
     _page_views_sync_in_flight = new Promise(function (resolve) {
 
@@ -885,7 +908,14 @@ function _Get_Top_Players(order_by_field, min_count_field, min_count, callback, 
                 }
             })
 
-            list.sort(function (a, b) { return (b[order_by_field] || 0) - (a[order_by_field] || 0) })
+            list.sort(function (a, b) {
+                const diff = (b[order_by_field] || 0) - (a[order_by_field] || 0)
+                if (diff !== 0) return diff
+                if (order_by_field === "streak_longest") {
+                    return _Get_Effective_Current_Streak_Fb(b) - _Get_Effective_Current_Streak_Fb(a)
+                }
+                return 0
+            })
             callback(list)
         })
         .catch(function (error) {
@@ -929,33 +959,39 @@ function Get_Top_Players_By_Page_Views(callback, limit) {
 }
 
 function Get_Top_Players_By_Streak(callback, limit) {
-    _Get_Top_Players("streak_longest", null, 0, function (list) {
-        callback(list.slice(0, limit || 50))
+    _Wait_For_Streak_If_Available(function () {
+        _Get_Top_Players("streak_longest", null, 0, function (list) {
+            callback(list.slice(0, limit || 50))
+        })
     })
 }
 
 function Get_Top_Players_By_Total_Login_Days(callback, limit) {
-    _Get_Top_Players("streak_total_days", null, 0, function (list) {
-        callback(list.slice(0, limit || 50))
+    _Wait_For_Streak_If_Available(function () {
+        _Get_Top_Players("streak_total_days", null, 0, function (list) {
+            callback(list.slice(0, limit || 50))
+        })
     })
 }
 
 function Get_All_Player_Stats_For_Achievement_Level(callback) {
-    tctc_db.ref("player_stats").once("value")
-        .then(function (snapshot) {
-            const list = []
-            snapshot.forEach(function (child) {
-                const val = child.val()
-                val._public_id = _Hash_Anon_Id_To_Public_Id(child.key)
-                if (val.hide_from_leaderboard === true) return
-                list.push(val)
+    _Wait_For_Streak_If_Available(function () {
+        tctc_db.ref("player_stats").once("value")
+            .then(function (snapshot) {
+                const list = []
+                snapshot.forEach(function (child) {
+                    const val = child.val()
+                    val._public_id = _Hash_Anon_Id_To_Public_Id(child.key)
+                    if (val.hide_from_leaderboard === true) return
+                    list.push(val)
+                })
+                callback(list)
             })
-            callback(list)
-        })
-        .catch(function (error) {
-            console.log("[leaderboard] 讀取玩家總榜（成就等級）失敗：", error)
-            callback([])
-        })
+            .catch(function (error) {
+                console.log("[leaderboard] 讀取玩家總榜（成就等級）失敗：", error)
+                callback([])
+            })
+    })
 }
 
 function Get_Top_Players_By_XP(callback, limit) {
@@ -965,8 +1001,6 @@ function Get_Top_Players_By_XP(callback, limit) {
 }
 
 function _Get_Own_Rank_In_Node(node_path, id, callback) {
-    const anon_id = Get_Anon_Id()
-
     tctc_db.ref(`${node_path}/${id}`)
         .orderByChild("wpm")
         .once("value")
@@ -974,7 +1008,7 @@ function _Get_Own_Rank_In_Node(node_path, id, callback) {
             const list = []
             snapshot.forEach(function (child) {
                 const val = child.val()
-                val._public_id = _Hash_Anon_Id_To_Public_Id(child.key)
+                val._public_id = _Normalize_Entry_Key_To_Public_Id(child.key)
                 list.push(val)
             })
 
@@ -983,25 +1017,27 @@ function _Get_Own_Rank_In_Node(node_path, id, callback) {
                 return (b.acc || 0) - (a.acc || 0)
             })
 
-            const own_index = list.findIndex(function (entry) { return entry._public_id === Get_Public_Id() })
-            if (own_index === -1) {
-                callback(null)
-                return
-            }
+            _Filter_Out_Hidden_Players(list, function (visible_list) {
+                const own_index = visible_list.findIndex(function (entry) { return entry._public_id === Get_Public_Id() })
+                if (own_index === -1) {
+                    callback(null)
+                    return
+                }
 
-            let rank = own_index + 1
-            let i = own_index
-            while (i > 0 && list[i].wpm === list[i - 1].wpm && list[i].acc === list[i - 1].acc) {
-                rank--
-                i--
-            }
+                let rank = own_index + 1
+                let i = own_index
+                while (i > 0 && visible_list[i].wpm === visible_list[i - 1].wpm && visible_list[i].acc === visible_list[i - 1].acc) {
+                    rank--
+                    i--
+                }
 
-            callback({
-                rank: rank,
-                total: list.length,
-                name: list[own_index].name,
-                wpm: list[own_index].wpm,
-                acc: list[own_index].acc
+                callback({
+                    rank: rank,
+                    total: visible_list.length,
+                    name: visible_list[own_index].name,
+                    wpm: visible_list[own_index].wpm,
+                    acc: visible_list[own_index].acc
+                })
             })
         })
         .catch(function (error) {
@@ -1017,47 +1053,94 @@ function Get_Own_Challenge_Rank(comboId, callback) {
     _Get_Own_Rank_In_Node("challenge_leaderboard", comboId, callback)
 }
 
+function _Wait_For_Metric_Sync(order_by_field, callback) {
+    if (order_by_field === "online_seconds") {
+        Wait_For_Online_Time_Sync(callback)
+    } else if (order_by_field === "page_views") {
+        Wait_For_Page_Views_Sync(callback)
+    } else if (order_by_field === "streak_longest" || order_by_field === "streak_total_days") {
+        _Wait_For_Streak_If_Available(callback)
+    } else {
+        callback()
+    }
+}
+
 function Get_Own_Player_Rank(order_by_field, min_count_field, min_count, callback) {
     const anon_id = Get_Anon_Id()
 
-    tctc_db.ref("player_stats")
-        .orderByChild(order_by_field)
-        .once("value")
-        .then(function (snapshot) {
-            const own_snapshot = snapshot.child(anon_id)
-            if (!own_snapshot.exists()) {
-                callback(null)
-                return
-            }
-
-            const own_val = own_snapshot.val()
-            if (min_count_field && (own_val[min_count_field] || 0) < min_count) {
-                callback(null)
-                return
-            }
-
-            const list = []
-            snapshot.forEach(function (child) {
-                const val = child.val()
-                val._public_id = _Hash_Anon_Id_To_Public_Id(child.key)
-                if (!min_count_field || (val[min_count_field] || 0) >= min_count) {
-                    list.push(val)
+    _Wait_For_Metric_Sync(order_by_field, function () {
+        tctc_db.ref("player_stats")
+            .orderByChild(order_by_field)
+            .once("value")
+            .then(function (snapshot) {
+                const own_snapshot = snapshot.child(anon_id)
+                if (!own_snapshot.exists()) {
+                    callback(null)
+                    return
                 }
-            })
-            list.sort(function (a, b) { return (b[order_by_field] || 0) - (a[order_by_field] || 0) })
 
-            const own_index = list.findIndex(function (entry) { return entry._public_id === Get_Public_Id() })
-            callback({
-                rank: own_index + 1,
-                total: list.length,
-                name: own_val.name,
-                value: own_val[order_by_field]
+                const own_val = own_snapshot.val()
+                if (own_val.hide_from_leaderboard === true) {
+                    callback(null)
+                    return
+                }
+
+                if (min_count_field && (own_val[min_count_field] || 0) < min_count) {
+                    callback(null)
+                    return
+                }
+
+                const list = []
+                snapshot.forEach(function (child) {
+                    const val = child.val()
+                    if (val.hide_from_leaderboard === true) return
+                    val._public_id = _Hash_Anon_Id_To_Public_Id(child.key)
+                    if (!min_count_field || (val[min_count_field] || 0) >= min_count) {
+                        list.push(val)
+                    }
+                })
+
+                list.sort(function (a, b) {
+                    const diff = (b[order_by_field] || 0) - (a[order_by_field] || 0)
+                    if (diff !== 0) return diff
+                    if (order_by_field === "streak_longest") {
+                        return _Get_Effective_Current_Streak_Fb(b) - _Get_Effective_Current_Streak_Fb(a)
+                    }
+                    return 0
+                })
+
+                const own_index = list.findIndex(function (entry) { return entry._public_id === Get_Public_Id() })
+                if (own_index === -1) {
+                    callback(null)
+                    return
+                }
+
+                function get_tie_key(entry) {
+                    if (order_by_field === "streak_longest") {
+                        return (entry.streak_longest || 0) + "_" + _Get_Effective_Current_Streak_Fb(entry)
+                    }
+                    return entry[order_by_field] || 0
+                }
+
+                let rank = own_index + 1
+                let i = own_index
+                while (i > 0 && get_tie_key(list[i]) === get_tie_key(list[i - 1])) {
+                    rank--
+                    i--
+                }
+
+                callback({
+                    rank: rank,
+                    total: list.length,
+                    name: own_val.name,
+                    value: own_val[order_by_field]
+                })
             })
-        })
-        .catch(function (error) {
-            console.log(`[leaderboard] 讀取玩家總榜自己名次失敗（${order_by_field}）：`, error)
-            callback(null)
-        })
+            .catch(function (error) {
+                console.log(`[leaderboard] 讀取玩家總榜自己名次失敗（${order_by_field}）：`, error)
+                callback(null)
+            })
+    })
 }
 
 function Get_Own_Player_Stats(callback) {
@@ -1094,6 +1177,7 @@ function Get_Own_Leaderboard_Visibility(callback) {
 
 function Set_Own_Leaderboard_Visibility(hide, callback) {
     const anon_id = Get_Anon_Id()
+    _Ensure_Player_Public_Id(anon_id)
     tctc_db.ref(`player_stats/${anon_id}/hide_from_leaderboard`).set(!!hide)
         .then(function () {
             if (callback) callback(true)
@@ -1119,6 +1203,7 @@ function Get_Own_Profile_Visibility(callback) {
 
 function Set_Own_Profile_Visibility(hide, callback) {
     const anon_id = Get_Anon_Id()
+    _Ensure_Player_Public_Id(anon_id)
     tctc_db.ref(`player_stats/${anon_id}/hide_profile_view`).set(!!hide)
         .then(function () {
             if (callback) callback(true)
@@ -1131,6 +1216,7 @@ function Set_Own_Profile_Visibility(hide, callback) {
 
 function Set_Own_Intro(intro_text, callback) {
     const anon_id = Get_Anon_Id()
+    _Ensure_Player_Public_Id(anon_id)
     tctc_db.ref(`player_stats/${anon_id}/intro`).set(intro_text || "")
         .then(function () {
             if (callback) callback(true)
@@ -1141,35 +1227,6 @@ function Set_Own_Intro(intro_text, callback) {
         })
 }
 
-/* ============================================================
-   【新增】讀取「別人」的公開個人資料頁資料
-   ------------------------------------------------------------
-   給 TCTC2-0-view_profile.html 用，跟 Get_Own_Player_Stats 不一樣的地方：
-   - 這裡讀的是「別人」的 anon_id，不是自己的，所以不需要（也不應該）
-     先等 Wait_For_Online_Time_Sync / Wait_For_Page_Views_Sync——那兩個
-     只是在等「這台瀏覽器自己」的本機暫存同步完成，跟正在查看的目標
-     玩家完全無關，等了也沒有意義。
-   - 會先檢查目標玩家的 hide_profile_view 開關，關閉的話直接回傳
-     { hidden: true }，呼叫端要用這個旗標顯示「未公開」畫面，
-     不能把讀到的其他欄位顯示出來。
-   ------------------------------------------------------------
-   callback 收到的值：
-   - null：讀取失敗（離線、Rules 問題），呼叫端應顯示「讀取失敗」
-   - { exists: false }：這個 anon_id 在雲端完全沒有任何資料
-   - { hidden: true, exists: true }：這個玩家關閉了個人資料公開設定
-   - { hidden: false, exists: true, ...其餘 player_stats 欄位 }：
-     正常可以顯示的資料（name / intro / avg_wpm / avg_acc /
-     online_seconds / total_points / page_views / streak_xxx /
-     stages_completed_xxx / best_challenge_wpm 等等，哪些欄位存在，
-     取決於這個玩家之前實際觸發過哪些同步）
-   ============================================================ */
-// 【修改】這是導致「點進個人資料全部顯示找不到這位玩家」的地方——
-// 排行榜/總排行榜的連結現在傳過來的 id 是 Get_Public_Id() 算出來的假名，
-// 不是 player_stats 底下真正的 key，直接 `player_stats/${id}` 這樣查一定
-// 查不到任何東西。改成：先用 public_id 這個索引欄位反查，找不到的話
-// （例如教室名單裡點學生名字時，傳的其實還是真正的 anon_id——那個情境
-// 本來就已經在別的地方公開這個 anon_id 了，這裡沿用不會多洩漏什麼）
-// 才退回原本「把 id 當成直接的 key」查一次，兩種連結來源都能正常運作。
 function Get_Public_Player_Profile(id, callback) {
     if (!id) {
         callback({ exists: false })
@@ -1182,12 +1239,7 @@ function Get_Public_Player_Profile(id, callback) {
             return
         }
         if (val.hide_profile_view === true) {
-            // ===== 【修改】簡介不受這個開關影響，永遠公開 =====
-            // 理由見 view_profile.js 的 VP_Show_Blocked() 內部說明：這個
-            // 開關擋的是「榮譽牆/統計數字」，簡介比較接近自我介紹，公開
-            // 出來對其他玩家比較有用，所以就算 hidden，還是把 name/intro
-            // 一起帶出去，讓呼叫端能單獨顯示這兩個欄位，其餘欄位一律不給
-            // （不能只給 hidden:true 就什麼都不帶，不然呼叫端沒東西可顯示）
+
             callback({
                 hidden: true,
                 exists: true,
@@ -1218,7 +1270,38 @@ function Get_Public_Player_Profile(id, callback) {
 
             tctc_db.ref(`player_stats/${id}`)
                 .once("value")
-                .then(function (fallbackSnapshot) { _finish_with(fallbackSnapshot.val()) })
+                .then(function (fallbackSnapshot) {
+                    const direct_val = fallbackSnapshot.val()
+                    if (direct_val) {
+                        _finish_with(direct_val)
+                        return
+                    }
+
+                    if (!/^[0-9a-f]{32}$/.test(id)) {
+                        _finish_with(null)
+                        return
+                    }
+
+                    tctc_db.ref("player_stats").once("value")
+                        .then(function (allSnap) {
+                            let matched_val = null
+                            let matched_key = null
+                            allSnap.forEach(function (child) {
+                                if (!matched_val && _Hash_Anon_Id_To_Public_Id(child.key) === id) {
+                                    matched_val = child.val()
+                                    matched_key = child.key
+                                }
+                            })
+                            if (matched_key && matched_val && !matched_val.public_id) {
+                                tctc_db.ref(`player_stats/${matched_key}/public_id`).set(id).catch(function () {})
+                            }
+                            _finish_with(matched_val)
+                        })
+                        .catch(function (error) {
+                            console.log("[profile] 讀取玩家公開資料失敗（scan）：", error)
+                            callback(null)
+                        })
+                })
                 .catch(function (error) {
                     console.log("[profile] 讀取玩家公開資料失敗（fallback）：", error)
                     callback(null)
@@ -1241,7 +1324,32 @@ function _Resolve_Real_Anon_Id(id, callback) {
         .then(function (snapshot) {
             let real_id = null
             snapshot.forEach(function (child) { real_id = child.key })
-            callback(real_id || id)
+            if (real_id) {
+                callback(real_id)
+                return
+            }
+
+            if (!/^[0-9a-f]{32}$/.test(id)) {
+                callback(id)
+                return
+            }
+
+            tctc_db.ref("player_stats").once("value")
+                .then(function (allSnap) {
+                    let scanned_id = null
+                    allSnap.forEach(function (child) {
+                        if (!scanned_id && _Hash_Anon_Id_To_Public_Id(child.key) === id) {
+                            scanned_id = child.key
+                        }
+                    })
+                    if (scanned_id) {
+                        tctc_db.ref(`player_stats/${scanned_id}/public_id`).set(id).catch(function () {})
+                    }
+                    callback(scanned_id || id)
+                })
+                .catch(function () {
+                    callback(id)
+                })
         })
         .catch(function (error) {
             console.warn("[like] 反查真正的 anon_id 失敗：", error.message)
@@ -1314,37 +1422,24 @@ function Report_Player(target_anon_id, target_name, categories, reason, callback
 
     const trimmed_reason = (reason || "").trim()
     if (!trimmed_reason) {
-        callback(false)   // 理由必填，前端理論上已經擋過一次，這裡再擋一次保險
+        callback(false)
         return
     }
 
-    // 【修正】跟 Like_Player 同一個問題：view_profile.html 傳進來的
-    // target_anon_id 其實是 public_id 假名，要先反查成真正的 anon_id，
-    // player_reports 才會歸檔在對的玩家底下，管理員之後才查得到。
     _Resolve_Real_Anon_Id(target_anon_id, function (real_target_id) {
         if (!real_target_id || real_target_id === anon_id) {
-            callback(false)   // 不能檢舉自己
+            callback(false)
             return
         }
 
-        // 【新增】頻率限制：跟 rate_limits/player_reports/{anon_id} 這個節點
-        // 綁在同一次 multi-path update() 裡一起送出。Rules 那邊要求
-        // player_reports 新建時，這個節點的值必須「剛好等於這次寫入的 now」，
-        // 逼著這兩個路徑一定要同一次 update() 一起送，不能只送 player_reports
-        // 那半邊繞過限制。Rules 規定兩次送出中間至少要間隔 30 秒，
-        // 間隔不夠這次的寫入整組會被 Rules 直接拒絕（permission_denied）。
         const report_id = tctc_db.ref(`player_reports/${real_target_id}`).push().key
         const updates = {}
         updates[`player_reports/${real_target_id}/${report_id}`] = {
             reporter_anon_id: anon_id,
-            // 【新增】把「被檢舉當下」的暱稱一起存起來，省得每次處理檢舉都要
-            // 手動跳去 player_stats/{target_anon_id}/name 對照。這裡刻意存
-            // 「檢舉當下」的暱稱快照，不是即時查詢——玩家之後改名了，這筆
-            // 舊檢舉紀錄上的名字不會跟著變，這樣反而更準確地反映「當初被
-            // 檢舉的那個暱稱」，跟改名前後的行為對得起來
+
             target_name: (target_name || "訪客").slice(0, 20),
             categories: Array.isArray(categories) ? categories : [],
-            reason: trimmed_reason.slice(0, 500),   // 限制長度，避免有人塞超長文字
+            reason: trimmed_reason.slice(0, 500),
             timestamp: firebase.database.ServerValue.TIMESTAMP
         }
         updates[`rate_limits/player_reports/${anon_id}`] = firebase.database.ServerValue.TIMESTAMP
@@ -1355,8 +1450,7 @@ function Report_Player(target_anon_id, target_name, categories, reason, callback
             })
             .catch(function (error) {
                 console.warn("[report] 送出檢舉失敗：", error.message)
-                // permission_denied 在這裡九成是頻率限制卡到，不是系統壞掉，
-                // 訊息講清楚一點，不要讓玩家以為是網站壞了
+
                 const is_probably_rate_limited = error.code === "PERMISSION_DENIED"
                 callback(false, is_probably_rate_limited ? "檢舉太頻繁了，請稍等一下再試" : "送出失敗，請稍後再試一次")
             })
@@ -1376,10 +1470,6 @@ function Submit_Site_Feedback(category, title, content, contact, callback) {
 
     const saved_name = (localStorage.getItem("username") || "").trim()
 
-    // 【新增】頻率限制，做法跟 Report_Player() 一樣：跟
-    // rate_limits/site_feedback/{anon_id} 綁在同一次 multi-path update()
-    // 一起送出，Rules 要求兩次送出中間至少間隔 60 秒，不夠的話這次
-    // 整組 update() 會直接被 Rules 拒絕。
     const feedback_id = tctc_db.ref("site_feedback").push().key
     const updates = {}
     updates[`site_feedback/${feedback_id}`] = {
@@ -1473,19 +1563,13 @@ function Delete_All_Player_Data(callback) {
     }
 
     if (username_key) {
-        // 【修改】跟 Claim_Username 一樣改成看 owner_uid，不是看 anon_id 字串。
-        // firebase.auth().currentUser 這裡用同步讀取就好，不用整個函式簽名
-        // 都改成 Wait_For_Auth_Ready 包一層——執行到這裡的時間點，一定是玩家
-        // 已經在個人設定頁面待了一陣子才按下「刪除所有資料」，匿名登入
-        // 早就完成了，不會是 null。
+
         const owner_uid = (firebase.auth().currentUser && firebase.auth().currentUser.uid) || null
         tctc_db.ref(`usernames/${username_key}`).transaction(function (current) {
-            // 只有現在存的值確實是自己的 owner_uid，才清掉；
-            // 如果不是（例如中途被別人搶走、或本機記錄跟雲端不一致），保留原樣不動
+
             return (current && owner_uid && current.owner_uid === owner_uid) ? null : current
         }, function () {
-            // 不管這步 transaction 結果如何（成功、被拒絕、甚至出錯），
-            // 都繼續往下做其餘資料的刪除，不要讓使用者名稱這一小步卡住整個流程
+
             Finish_Delete()
         })
     } else {
@@ -1493,39 +1577,6 @@ function Delete_All_Player_Data(callback) {
     }
 }
 
-/* ============================================================
-   【新增】帳號系統（Email/密碼 + Google 登入 / 註冊）
-   ============================================================
-   跟全站原本的資料架構有一個很重要的前提差異，先講清楚：
-
-   全站幾乎所有讀寫（player_stats、leaderboard、challenge_leaderboard、
-   usernames……）都是用 Get_Anon_Id() 這個「自己土法煉鋼存在 localStorage
-   的隨機 UUID」當 key，跟上面 firebase.auth().signInAnonymously() 拿到的
-   匿名登入 uid【完全是兩條獨立的線】——匿名登入的 uid 目前只拿來讓
-   Rules 檢查「這次寫入是不是從一個有效登入送出來的」，從來沒被拿去當過
-   任何資料的 key。
-
-   這代表：如果單純呼叫 linkWithCredential 把匿名身份升級成帳號，
-   uid 雖然會保留、變成「正式帳號」，但 player_stats／leaderboard 這些
-   資料完全不會自動被帶過去——因為它們的 key 是 tctc_anon_id
-   （存在 localStorage），不是 auth 的 uid，linkWithCredential 只會動到
-   auth 那條線，不會動到 localStorage 裡的值。
-
-   所以這裡採用的解法，是額外加一層「帳號 → anon_id」對照表
-   （accounts/{uid}: { anon_id, email, provider, created_at }），
-   而不是把全站幾十個地方全部改成用 uid 當 key：
-   - 註冊「要繼承」：不換 tctc_anon_id（沿用現有這組），linkWithCredential
-     只負責把 auth 升級成正式帳號，然後把「這組 uid 對應到現有這個 anon_id」
-     寫進 accounts 對照表
-   - 註冊「不要繼承」：本機直接換一組全新的 anon_id，新 uid 對照到這組新
-     anon_id，舊資料變孤兒留在雲端（不刪除，但沒人能再選到）
-   - 登入既有帳號：認證拿到 uid → 查 accounts/{uid}/anon_id
-     → 把 localStorage 的 tctc_anon_id 覆蓋成那組值 → 全站原本的讀寫函式
-     完全不用改，因為它們本來就是每次現讀 localStorage
-   ============================================================ */
-
-// ===== 本機 localStorage 的帳號相關 key，統一定義在這裡，其他檔案（auth_ui.js／profile.js）
-// 直接呼叫下面的 Get_/Set_ 函式操作，不要自己在別的地方硬寫字串 key，避免打錯字 =====
 const AUTH_ACCOUNT_UID_KEY = "tctc2.0-account_uid"
 const AUTH_ACCOUNT_DISPLAY_KEY = "tctc2.0-account_display"
 const AUTH_GUEST_BACKUP_KEY = "tctc2.0-guest_backup_anon_id"
