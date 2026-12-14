@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh_TW">
+<head>
+    <meta charset="UTF-8">
+    <script src="TCTC2-0-domain_redirect.js"></script>
+    <title>多人對戰 - TCTC 繁體中文打字練習中心</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="TCTC 多人即時連線打字對戰！建立房間分享房號，與好友同場競速比拼繁體中文 WPM 與正確率！">
+    <link rel="icon" href="tctc-icon-98x98.jpg" type="image/jpeg" sizes="98x98">
+    <link rel="apple-touch-icon" href="tctc-icon-98x98.jpg">
+
+    <link rel="stylesheet" href="TCTC2-0-intro_lobby.css">
+    <link rel="stylesheet" href="TCTC2-0-main_lobby.css">
+    <link rel="stylesheet" href="TCTC2-0-mobile.css">
+    <link rel="stylesheet" href="TCTC2-0-auth_ui.css">
+    <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
+    <link rel="stylesheet" href="TCTC2-0-battle.css">
+
+    <script src="TCTC2-0-theme.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav id="nav">
+        <img src="TCTC2.0 logo.png" class="logo_style" onclick="window.location.href='TCTC2-0-main.html'">
+        <div class="nav_css">
+            <div onclick="window.location.href='TCTC2-0-details.html'">常見問題</div>
+            <div class="nav_dropdown">
+                模式 <span class="nav_dropdown_arrow">≡</span>
+                <div class="nav_dropdown_menu">
+                    <div class="nav_dropdown_panel">
+                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-main.html'">主線模式</div>
+                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-challenge_lobby.html'">挑戰模式</div>
+                        <div class="nav_dropdown_item nav_dropdown_item_active" onclick="window.location.href='TCTC2-0-battle.html'">多人對戰</div>
+                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-custom.html'">自訂模式</div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav_dropdown">
+                更多 <span class="nav_dropdown_arrow">≡</span>
+                <div class="nav_dropdown_menu">
+                    <div class="nav_dropdown_panel">
+                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-ranking.html'">排行榜</div>
+                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-profile.html'">設定</div>
+                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-achievements.html'">個人榮譽牆</div>
+                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-classroom.html'">我的教室</div>
+                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-feedback.html'">回報問題</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="battle_page">
+        <!-- 原生左上角返回鍵（比照 classroom.html / main.html），進入對戰時隱藏 -->
+        <div class="main_lobby_main_frame battle_back_wrap" id="battle_back_wrap">
+            <div class="main_lobby_back_to_intro_button" onclick="window.location.href='TCTC2-0-main.html'">
+                <img src="back_pointer_gold.png" alt="返回">
+            </div>
+        </div>
+
+        <div class="battle_container" id="battle_container">
+
+            <!-- 頁首（比照 classroom.html：簡潔置中標題，進入對戰後自動隱藏） -->
+            <div class="battle_header" id="battle_header">
+                <h1 class="battle_title">多人對戰</h1>
+                <div class="battle_header_meta">
+                    <span class="battle_conn_badge" id="battle_conn_badge">
+                        <span class="conn_dot"></span>
+                        <span id="battle_conn_text">連線中...</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- 權限或錯誤提示區 -->
+            <div class="battle_alert is_hidden" id="battle_alert_box">
+                <div class="battle_alert_title" id="battle_alert_title">提示</div>
+                <div class="battle_alert_body" id="battle_alert_body"></div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 畫面一：對戰大廳 (Lobby)                     -->
+            <!-- ========================================== -->
+            <section class="battle_screen" id="screen_lobby">
+                <div class="battle_profile_bar">
+                    <div class="battle_name_group">
+                        <label for="battle_nickname_input">對戰暱稱</label>
+                        <input type="text" id="battle_nickname_input" maxlength="16" placeholder="輸入你的暱稱...">
+                    </div>
+                    <p class="battle_solo_tip"><span id="battle_device_tip">支援 2～6 人同場連線競速 · 隨機匹配自動依裝置分流</span></p>
+                </div>
+
+                <div class="battle_lobby_stack">
+                    <!-- 橫向卡片零：快速隨機匹配 1v1 -->
+                    <div class="battle_card battle_quick_card">
+                        <div class="battle_card_head">
+                            <div>
+                                <h2 class="battle_card_title">快速隨機匹配</h2>
+                                <p class="battle_card_desc">1v1 即時競速，自動配對實力相近的對手。</p>
+                            </div>
+                            <button class="battle_primary_btn battle_wide_cta" id="btn_quick_match">開始匹配</button>
+                        </div>
+
+                        <div class="battle_options_horizontal">
+                            <div class="battle_option_row">
+                                <span class="battle_option_label">難度與限時</span>
+                                <div class="battle_pill_row" id="quick_diff_pills">
+                                    <button class="battle_pill active" data-diff="easy">初級 · 60秒</button>
+                                    <button class="battle_pill" data-diff="medium">中級 · 90秒</button>
+                                    <button class="battle_pill" data-diff="hard">高級 · 120秒</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 橫向卡片一：建立對戰房間 -->
+                    <div class="battle_card">
+                        <div class="battle_card_head">
+                            <div>
+                                <h2 class="battle_card_title">建立對戰房間</h2>
+                                <p class="battle_card_desc">產生 6 碼房號與邀請連結，邀請好友同場即時競速。</p>
+                            </div>
+                            <button class="battle_primary_btn battle_wide_cta" id="btn_create_room">建立房間</button>
+                        </div>
+
+                        <div class="battle_options_horizontal">
+                            <div class="battle_option_row">
+                                <span class="battle_option_label">房間人數</span>
+                                <div class="battle_pill_row" id="create_players_pills">
+                                    <button class="battle_pill active" data-max="2">雙人對決</button>
+                                    <button class="battle_pill" data-max="4">最多 4 人</button>
+                                    <button class="battle_pill" data-max="6">最多 6 人</button>
+                                </div>
+                            </div>
+
+                            <div class="battle_option_row">
+                                <span class="battle_option_label">難度與限時</span>
+                                <div class="battle_pill_row" id="create_diff_pills">
+                                    <button class="battle_pill active" data-diff="easy">初級 · 60秒</button>
+                                    <button class="battle_pill" data-diff="medium">中級 · 90秒</button>
+                                    <button class="battle_pill" data-diff="hard">高級 · 120秒</button>
+                                </div>
+                            </div>
+
+                            <div class="battle_option_row">
+                                <span class="battle_option_label">題目類型</span>
+                                <div class="battle_pill_row" id="create_type_pills">
+                                    <button class="battle_pill active" data-type="article">精選短文</button>
+                                    <button class="battle_pill" data-type="word">詞彙衝刺</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 橫向卡片二：加入好友房間 -->
+                    <div class="battle_card battle_join_row">
+                        <div class="battle_join_info">
+                            <h2 class="battle_card_title">加入好友房間</h2>
+                            <p class="battle_card_desc">輸入房主提供的 6 碼房號，立即進入等候室。</p>
+                        </div>
+
+                        <div class="battle_join_controls">
+                            <input
+                                type="text"
+                                id="join_room_code_input"
+                                maxlength="6"
+                                placeholder="輸入 6 碼房號"
+                                autocomplete="off"
+                                spellcheck="false"
+                            >
+                            <button class="battle_secondary_btn battle_wide_cta" id="btn_join_room">加入房間</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- 畫面一之二：隨機匹配等候中 (Matching)         -->
+            <!-- ========================================== -->
+            <section class="battle_screen is_hidden" id="screen_matching">
+                <div class="matching_card">
+                    <div class="matching_spinner" aria-hidden="true"></div>
+                    <h2 class="matching_title">正在尋找實力相近的對手...</h2>
+                    <p class="matching_meta" id="matching_meta_text">初級 · 60秒 · 1v1 隨機對戰</p>
+                    <p class="matching_timer" id="matching_timer_text">已等待 0 秒</p>
+                    <button class="battle_ghost_btn" id="btn_cancel_match">取消匹配</button>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- 畫面二：等候室 (Waiting Room)                -->
+            <!-- ========================================== -->
+            <section class="battle_screen is_hidden" id="screen_waiting">
+                <div class="waiting_top_bar">
+                    <div class="room_code_box">
+                        <span class="room_code_label">房號</span>
+                        <span class="room_code_value" id="waiting_room_code">------</span>
+                        <div class="room_code_actions">
+                            <button class="battle_mini_btn" id="btn_copy_code">複製房號</button>
+                            <button class="battle_mini_btn" id="btn_copy_link">複製連結</button>
+                        </div>
+                    </div>
+                    <div class="room_meta_box">
+                        <span class="room_meta_badge" id="waiting_capacity_badge">1 / 2 人</span>
+                        <span class="room_meta_badge" id="waiting_mode_badge">初級 · 精選短文 · 60秒</span>
+                        <span class="room_meta_chars" id="waiting_char_count">字數：-- 字</span>
+                        <button class="battle_mini_btn is_hidden" id="btn_reroll_text">換一題</button>
+                    </div>
+                </div>
+
+                <!-- 動態多人玩家清單 -->
+                <div class="waiting_players_grid" id="waiting_players_grid"></div>
+
+                <!-- 題目預覽 -->
+                <div class="waiting_preview_box">
+                    <span class="waiting_preview_label">本局題目預覽</span>
+                    <p class="waiting_preview_text" id="waiting_text_preview">...</p>
+                </div>
+
+                <div class="waiting_actions">
+                    <button class="battle_primary_btn" id="btn_toggle_ready">準備完成</button>
+                    <button class="battle_secondary_btn is_hidden" id="btn_host_start_now">立即開始對戰</button>
+                    <button class="battle_ghost_btn" id="btn_leave_waiting">離開房間</button>
+                </div>
+                <p class="waiting_hint" id="waiting_hint_text">等待其他玩家加入...</p>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- 畫面三：即時對戰區 (比照挑戰模式乾淨專注版型)   -->
+            <!-- 順序：精簡狀態列 → 題目 → 輸入框 → 精簡進度條 -->
+            <!-- ========================================== -->
+            <section class="battle_screen is_hidden" id="screen_arena">
+                <!-- 1. 超精簡頂部狀態列 -->
+                <div class="arena_topbar">
+                    <div class="arena_timer_box">
+                        <span class="arena_timer_val" id="arena_timer">01:00</span>
+                    </div>
+                    <div class="arena_my_live_stats">
+                        <span>進度 <strong id="arena_char_progress">0 / 0</strong></span>
+                        <span>WPM <strong id="arena_me_wpm">0</strong></span>
+                        <span>正確率 <strong id="arena_me_acc">100%</strong></span>
+                    </div>
+                    <div class="arena_topbar_actions">
+                        <button class="battle_icon_btn battle_icon_sm" id="arena_sound_btn" title="切換打字音效">
+                            <img id="arena_sound_icon" src="medium-volume.png" alt="音效">
+                        </button>
+                        <button class="battle_mini_btn battle_danger_mini" id="btn_quit_arena">退出</button>
+                    </div>
+                </div>
+
+                <!-- 2. 題目顯示區（最上面、焦點所在） -->
+                <div class="arena_text_stage" id="arena_text_stage">
+                    <div class="arena_text_display" id="arena_text_display"></div>
+                </div>
+
+                <!-- 3. 打字輸入框（緊接在題目下方） -->
+                <div class="arena_input_wrap">
+                    <textarea
+                        id="arena_input"
+                        rows="2"
+                        placeholder="倒數結束後，請直接在此輸入繁體中文..."
+                        autocomplete="off"
+                        autocorrect="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        disabled
+                    ></textarea>
+                </div>
+
+                <!-- 4. 精簡版多人即時進度條（縮小置底，不干擾打字視線） -->
+                <div class="race_board_compact" id="race_board"></div>
+
+                <!-- 倒數覆蓋層 -->
+                <div class="countdown_overlay is_hidden" id="countdown_overlay">
+                    <div class="countdown_number" id="countdown_number">3</div>
+                    <div class="countdown_sub">手指就位，準備開打</div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- 畫面四：結算排名畫面 (Result Screen)          -->
+            <!-- ========================================== -->
+            <section class="battle_screen is_hidden" id="screen_result">
+                <div class="result_banner">
+                    <img src="trophy_gold.png" alt="" class="result_trophy_icon is_hidden" id="result_trophy_icon">
+                    <p class="result_sub_label" id="result_sub_label">對戰結算</p>
+                    <h2 class="result_headline" id="result_headline">對戰結束</h2>
+                    <p class="result_subtext" id="result_subtext">精彩對決！</p>
+                </div>
+
+                <!-- 多人結算排行榜 -->
+                <div class="result_rank_list" id="result_rank_list"></div>
+
+                <div class="result_actions">
+                    <button class="battle_primary_btn" id="btn_rematch">再來一局</button>
+                    <button class="battle_secondary_btn" id="btn_share_result">分享成績卡</button>
+                    <button class="battle_ghost_btn" id="btn_back_to_lobby">返回對戰大廳</button>
+                </div>
+                <p class="waiting_hint" id="rematch_hint_text"></p>
+            </section>
+
+        </div>
+    </main>
+
+    <footer class="intro_footer" id="battle_footer">
+        <div class="footer_div">
+            <div class="footer_col">
+                <p class="footer_col_title">回報問題</p>
+                <a class="footer_link" href="TCTC2-0-feedback.html">遇到bug？ 點我回報</a>
+            </div>
+            <div class="footer_col">
+                <p class="footer_col_title">聯絡我們</p>
+                <a class="footer_link" href="mailto:tctc.official.tw@gmail.com">✉ tctc.official.tw@gmail.com</a>
+            </div>
+            <div class="footer_col">
+                <p class="footer_col_title">平台連結</p>
+                <a class="footer_link" href="https://www.youtube.com/channel/UCIA5fwMrvGpvcQbG0ZX2ZLA" target="_blank" rel="noopener">Youtube</a>
+                <a class="footer_link" href="https://discord.gg/PQJyqPN5R" target="_blank" rel="noopener">Discord</a>
+            </div>
+        </div>
+        <div class="footer_copyright">
+            &copy; 2026 TCTC2.0 繁中打字中心. All Rights Reserved.
+        </div>
+    </footer>
+
+    <!-- 輕量提示 Toast -->
+    <div class="battle_toast is_hidden" id="battle_toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+    <script src="TCTC2-0-firebase.js?v=4"></script>
+    <script src="TCTC2-0-auth_ui.js"></script>
+    <script src="TCTC2-0-achv_data.js"></script>
+    <script src="TCTC2-0-achv_notify.js"></script>
+    <script src="TCTC2-0-online_time.js"></script>
+    <script src="TCTC2-0-challenge_data.js"></script>
+    <script src="TCTC2-0-typing_sound.js"></script>
+    <script src="TCTC2-0-share_card.js"></script>
+    <script src="TCTC2-0-bot_names.js"></script>
+    <script src="TCTC2-0-mobile_nav.js"></script>
+    <script src="TCTC2-0-battle.js"></script>
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>
+</body>
+</html>

@@ -1,0 +1,1181 @@
+/* ============================================================
+   TCTC 2.0 多人對戰樣式
+   完全沿用 TCTC2-0-classroom.css / TCTC2-0-challenge.html 的視覺語彙：
+   --darker-blue 頁面底色、--dark-blue 扁平卡片、1px 細金邊、無多餘陰影
+   ============================================================ */
+
+.is_hidden {
+    display: none !important;
+}
+
+body {
+    background-color: var(--darker-blue, #0b1a37);
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.92);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+    min-height: 100vh;
+    margin: 0;
+}
+
+.battle_page {
+    background-color: var(--darker-blue, #0b1a37);
+    min-height: calc(100vh - 63px);
+    padding: 0 1.2rem 4rem;
+    box-sizing: border-box;
+    position: relative;
+}
+
+/* 保留原生返回鍵容器但避免多餘高度佔位 */
+.battle_back_wrap {
+    min-height: 0 !important;
+    height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+/* 內容容器：透明無框無陰影，跟 classroom.css 的 .cls_container 一致 */
+.battle_container {
+    width: 100%;
+    max-width: 54rem;
+    margin: 0 auto;
+    padding-top: 3.5rem;
+    box-sizing: border-box;
+    position: relative;
+}
+
+/* 進入對戰區時撐寬到 76vw（比照挑戰模式 .cg_article_box） */
+.battle_container.is_arena_mode {
+    max-width: 1400px;
+    width: 76vw;
+    padding-top: 2.2rem;
+}
+
+/* ---------- 頁首（比照 classroom.css：乾淨置中大標題） ---------- */
+.battle_header {
+    text-align: center;
+    margin: 0 0 2rem;
+}
+
+.battle_title {
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.92);
+    font-family: "Noto Serif TC", serif;
+    font-size: 2.2rem;
+    font-weight: 500;
+    letter-spacing: 3px;
+    margin: 0 0 0.9rem;
+}
+
+.battle_header_meta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.battle_conn_badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    letter-spacing: 0.5px;
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.25);
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.72);
+}
+
+.conn_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #d9a043;
+}
+
+.battle_conn_badge.is_online .conn_dot {
+    background: #7fbf7f;
+}
+
+.battle_conn_badge.is_error .conn_dot {
+    background: var(--error-red, #c0392b);
+}
+
+.battle_icon_btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 4px;
+    background-color: transparent;
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 150ms ease;
+}
+
+.battle_icon_btn:hover {
+    border-color: var(--champagne-gold, #c9a84c);
+}
+
+.battle_icon_btn img {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    filter: brightness(0) invert(1) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.battle_icon_sm {
+    width: 28px;
+    height: 28px;
+}
+
+.battle_icon_sm img {
+    width: 15px;
+    height: 15px;
+}
+
+/* ---------- 錯誤／權限提醒區 ---------- */
+.battle_alert {
+    margin-bottom: 1.5rem;
+    padding: 1rem 1.4rem;
+    border-radius: 8px;
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid rgba(var(--error-rgb, 192, 57, 43), 0.6);
+}
+
+.battle_alert_title {
+    font-weight: 500;
+    color: var(--error-red, #c0392b);
+    margin-bottom: 0.4rem;
+    font-size: 0.95rem;
+}
+
+.battle_alert_body {
+    font-size: 0.86rem;
+    line-height: 1.65;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.8);
+}
+
+.battle_alert_body pre {
+    margin: 0.6rem 0 0;
+    padding: 0.7rem 0.9rem;
+    border-radius: 5px;
+    background-color: var(--darker-blue, #0b1a37);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    overflow-x: auto;
+    color: var(--champagne-gold, #c9a84c);
+}
+
+/* ---------- 畫面一：大廳（扁平乾淨卡片，比照 .cls_card） ---------- */
+.battle_profile_bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 1.1rem 1.5rem;
+    border-radius: 8px;
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.25);
+    margin-bottom: 1.4rem;
+}
+
+.battle_name_group {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.battle_name_group label {
+    font-size: 0.88rem;
+    letter-spacing: 1px;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.7);
+    white-space: nowrap;
+}
+
+.battle_name_group input {
+    background-color: var(--darker-blue, #0b1a37);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.4);
+    border-radius: 5px;
+    padding: 0.5rem 0.8rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.92);
+    font-family: inherit;
+    font-size: 0.92rem;
+    letter-spacing: 1px;
+    width: 180px;
+    outline: none;
+    transition: background-color 150ms ease;
+}
+
+.battle_name_group input:focus {
+    background-color: var(--light-blue, #0e243e);
+}
+
+.battle_solo_tip {
+    margin: 0;
+    font-size: 0.8rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.48);
+    letter-spacing: 0.3px;
+}
+
+.battle_lobby_stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+}
+
+.battle_card {
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.25);
+    border-radius: 8px;
+    padding: 1.6rem 1.8rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.battle_card_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.2rem;
+    padding-bottom: 1.1rem;
+    margin-bottom: 1.2rem;
+    border-bottom: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.2);
+}
+
+.battle_card_title {
+    margin: 0 0 0.35rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.92);
+    font-size: 1.15rem;
+    font-weight: 500;
+    letter-spacing: 2px;
+}
+
+.battle_card_desc {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.5);
+}
+
+.battle_wide_cta {
+    min-width: 128px;
+    flex-shrink: 0;
+}
+
+.battle_options_horizontal {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.battle_option_row {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.battle_option_label {
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.65);
+}
+
+.battle_pill_row {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.battle_pill {
+    min-width: 108px;
+    padding: 0.5rem 1rem;
+    border-radius: 5px;
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.3);
+    background-color: transparent;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.72);
+    font-family: inherit;
+    font-size: 0.86rem;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 150ms ease;
+}
+
+.battle_pill:hover {
+    border-color: var(--champagne-gold, #c9a84c);
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.92);
+}
+
+.battle_pill.active {
+    background-color: var(--light-blue, #0e243e);
+    border-color: var(--champagne-gold, #c9a84c);
+    color: var(--champagne-gold, #c9a84c);
+    font-weight: 500;
+}
+
+.battle_join_row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.battle_join_info {
+    flex: 1;
+}
+
+.battle_join_controls {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    flex-shrink: 0;
+}
+
+#join_room_code_input {
+    width: 210px;
+    box-sizing: border-box;
+    padding: 0.6rem 0.9rem;
+    border-radius: 5px;
+    background-color: var(--darker-blue, #0b1a37);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.4);
+    color: var(--champagne-gold, #c9a84c);
+    font-family: inherit;
+    font-size: 1.1rem;
+    letter-spacing: 4px;
+    text-align: center;
+    text-transform: uppercase;
+    outline: none;
+    transition: background-color 150ms ease;
+}
+
+#join_room_code_input::placeholder {
+    letter-spacing: 1px;
+    font-size: 0.88rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.35);
+}
+
+#join_room_code_input:focus {
+    background-color: var(--light-blue, #0e243e);
+}
+
+/* ---------- 通用按鈕（比照 classroom.css：扁平、無漸層無陰影） ---------- */
+.battle_primary_btn {
+    padding: 0.6rem 1.4rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 1px;
+    font-family: inherit;
+    white-space: nowrap;
+    background-color: var(--champagne-gold, #c9a84c);
+    color: var(--darker-blue, #0b1a37);
+    border: 1px solid var(--champagne-gold, #c9a84c);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: opacity 150ms ease;
+}
+
+.battle_primary_btn:hover:not(:disabled) {
+    opacity: 0.88;
+}
+
+.battle_primary_btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.battle_primary_btn.is_ready {
+    background-color: transparent;
+    color: #7fbf7f;
+    border-color: #7fbf7f;
+}
+
+.battle_secondary_btn {
+    padding: 0.6rem 1.4rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 1px;
+    font-family: inherit;
+    white-space: nowrap;
+    background-color: transparent;
+    color: var(--champagne-gold, #c9a84c);
+    border: 1px solid var(--champagne-gold, #c9a84c);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+}
+
+.battle_secondary_btn:hover:not(:disabled) {
+    background-color: var(--light-blue, #0e243e);
+}
+
+.battle_ghost_btn {
+    padding: 0.6rem 1.3rem;
+    font-size: 0.88rem;
+    letter-spacing: 1px;
+    font-family: inherit;
+    background-color: transparent;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.7);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.3);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 150ms ease;
+}
+
+.battle_ghost_btn:hover {
+    border-color: var(--champagne-gold, #c9a84c);
+    color: var(--champagne-gold, #c9a84c);
+}
+
+.battle_mini_btn {
+    padding: 0.3rem 0.7rem;
+    font-size: 0.76rem;
+    letter-spacing: 1px;
+    font-family: inherit;
+    background-color: transparent;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.75);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.35);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 150ms ease;
+}
+
+.battle_mini_btn:hover {
+    border-color: var(--champagne-gold, #c9a84c);
+    color: var(--champagne-gold, #c9a84c);
+}
+
+.battle_danger_mini {
+    color: var(--error-red, #c0392b);
+    border-color: rgba(var(--error-rgb, 192, 57, 43), 0.55);
+}
+
+.battle_danger_mini:hover {
+    border-color: var(--error-red, #c0392b);
+    color: var(--error-red, #c0392b);
+}
+
+/* ---------- 隨機匹配等候畫面 ---------- */
+.matching_card {
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.25);
+    border-radius: 8px;
+    padding: 3rem 1.8rem;
+    text-align: center;
+    max-width: 34rem;
+    margin: 1rem auto 0;
+}
+
+.matching_spinner {
+    width: 38px;
+    height: 38px;
+    margin: 0 auto 1.4rem;
+    border-radius: 50%;
+    border: 2px solid rgba(var(--accent-rgb, 201, 168, 76), 0.2);
+    border-top-color: var(--champagne-gold, #c9a84c);
+    animation: battleSpin 0.9s linear infinite;
+}
+
+@keyframes battleSpin {
+    to { transform: rotate(360deg); }
+}
+
+.matching_title {
+    margin: 0 0 0.5rem;
+    font-family: "Noto Serif TC", serif;
+    font-size: 1.35rem;
+    font-weight: 400;
+    letter-spacing: 2px;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.92);
+}
+
+.matching_meta {
+    margin: 0 0 0.4rem;
+    font-size: 0.85rem;
+    color: var(--champagne-gold, #c9a84c);
+    letter-spacing: 1px;
+}
+
+.matching_timer {
+    margin: 0 0 1.8rem;
+    font-size: 0.82rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.5);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 畫面二：等候室 ---------- */
+.waiting_top_bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 1.2rem 1.5rem;
+    border-radius: 8px;
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.25);
+    margin-bottom: 1.3rem;
+}
+
+.room_code_box {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+}
+
+.room_code_label {
+    font-size: 0.84rem;
+    letter-spacing: 1px;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.6);
+}
+
+.room_code_value {
+    font-size: 1.4rem;
+    font-weight: 500;
+    letter-spacing: 4px;
+    color: var(--champagne-gold, #c9a84c);
+}
+
+.room_code_actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.room_meta_box {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.room_meta_badge {
+    padding: 0.25rem 0.65rem;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    color: var(--champagne-gold, #c9a84c);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.35);
+}
+
+.room_meta_chars {
+    font-size: 0.78rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.55);
+}
+
+.waiting_players_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.2rem;
+}
+
+.player_slot_card {
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.25);
+    border-radius: 8px;
+    padding: 1.2rem 1rem;
+    text-align: center;
+    transition: border-color 150ms ease;
+}
+
+.player_slot_card.is_me {
+    border-color: rgba(var(--accent-rgb, 201, 168, 76), 0.55);
+}
+
+.player_slot_card.is_ready {
+    border-color: #7fbf7f;
+}
+
+.player_slot_card.is_empty {
+    border-style: dashed;
+    opacity: 0.55;
+}
+
+.player_role_badge {
+    font-size: 0.74rem;
+    letter-spacing: 1px;
+    color: var(--champagne-gold, #c9a84c);
+    margin-bottom: 0.7rem;
+}
+
+.player_avatar_circle {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 0.65rem;
+    border-radius: 50%;
+    background-color: var(--darker-blue, #0b1a37);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Noto Serif TC", serif;
+    font-size: 1.15rem;
+    color: var(--champagne-gold, #c9a84c);
+}
+
+.player_slot_name {
+    font-size: 0.96rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.player_ready_status {
+    display: inline-block;
+    padding: 0.18rem 0.65rem;
+    border-radius: 4px;
+    font-size: 0.74rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.6);
+    border: 1px solid rgba(var(--text-rgb, 255, 255, 255), 0.14);
+}
+
+.player_slot_card.is_ready .player_ready_status {
+    color: #7fbf7f;
+    border-color: rgba(127, 191, 127, 0.5);
+}
+
+.waiting_preview_box {
+    padding: 1rem 1.3rem;
+    border-radius: 8px;
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.2);
+    margin-bottom: 1.3rem;
+}
+
+.waiting_preview_label {
+    display: block;
+    font-size: 0.76rem;
+    letter-spacing: 1px;
+    color: var(--champagne-gold, #c9a84c);
+    margin-bottom: 0.4rem;
+}
+
+.waiting_preview_text {
+    margin: 0;
+    font-family: "Noto Serif TC", serif;
+    font-size: 0.94rem;
+    line-height: 1.7;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.68);
+}
+
+.waiting_actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+}
+
+.waiting_hint {
+    text-align: center;
+    margin: 0.9rem 0 0;
+    font-size: 0.82rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.5);
+}
+
+/* ============================================================
+   畫面三：即時對戰區（比照 TCTC2-0-challenge.html 的乾淨風格）
+   順序：精簡狀態列 → 題目 → 輸入框 → 精簡多人進度條
+   ============================================================ */
+.arena_topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.4rem;
+}
+
+.arena_timer_val {
+    font-family: "Noto Serif TC", serif;
+    font-size: 2.3rem;
+    font-weight: 300;
+    letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.95);
+    transition: color 150ms ease;
+}
+
+.arena_timer_val.is_warn {
+    color: #e07a5f;
+}
+
+.arena_my_live_stats {
+    display: flex;
+    align-items: center;
+    gap: 1.6rem;
+    font-family: "Noto Serif TC", serif;
+    font-size: 0.88rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.55);
+}
+
+.arena_my_live_stats strong {
+    font-size: 1.25rem;
+    font-weight: 400;
+    color: var(--champagne-gold, #c9a84c);
+    margin-left: 0.35rem;
+}
+
+.arena_topbar_actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+/* 題目顯示區（鎖定禁止反白與拖曳防作弊） */
+.arena_text_stage {
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.25);
+    border-radius: 8px;
+    padding: 1.4rem 2rem;
+    max-height: calc(1.55rem * 2.2 * 5 + 2.8rem);
+    overflow-y: auto;
+    margin-bottom: 1rem;
+    scroll-behavior: smooth;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -webkit-user-drag: none;
+}
+
+.arena_text_display {
+    font-family: "Noto Serif TC", serif;
+    font-size: 1.55rem;
+    font-weight: 400;
+    line-height: 2.2;
+    letter-spacing: 1px;
+    word-break: break-all;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.45);
+}
+
+.b_char {
+    display: inline;
+    border-radius: 3px;
+    transition: color 120ms ease, background-color 120ms ease;
+}
+
+.b_char.is_correct {
+    color: rgb(140, 220, 140);
+}
+
+.b_char.is_wrong {
+    color: #fff;
+    background-color: rgba(200, 60, 60, 0.65);
+}
+
+.b_char.is_current {
+    outline: 2px solid var(--champagne-gold, #c9a84c);
+    background-color: rgba(var(--accent-rgb, 201, 168, 76), 0.15);
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.95);
+}
+
+/* 輸入框（比照挑戰模式 .cg_input_box） */
+.arena_input_wrap {
+    margin-bottom: 1.2rem;
+}
+
+.arena_input_wrap textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.95rem 1.3rem;
+    border-radius: 6px;
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.3);
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.94);
+    font-family: "Noto Serif TC", serif;
+    font-size: 1.35rem;
+    line-height: 1.6;
+    resize: none;
+    outline: none;
+    transition: border-color 150ms ease;
+}
+
+.arena_input_wrap textarea:focus {
+    border-color: var(--champagne-gold, #c9a84c);
+}
+
+.arena_input_wrap textarea:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* 精簡版多人即時進度條（置底、低干擾） */
+.race_board_compact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.9rem 1.2rem;
+    border-radius: 6px;
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.2);
+}
+
+.race_row {
+    display: grid;
+    grid-template-columns: 36px 150px 1fr 125px;
+    align-items: center;
+    gap: 0.8rem;
+    font-size: 0.84rem;
+}
+
+.race_row.is_offline {
+    opacity: 0.42;
+}
+
+.race_rank_num {
+    font-family: "Noto Serif TC", serif;
+    font-size: 0.8rem;
+    text-align: center;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.48);
+}
+
+.race_row.is_leader .race_rank_num {
+    color: var(--champagne-gold, #c9a84c);
+    font-weight: 500;
+}
+
+.race_row_name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.82);
+}
+
+.race_row.is_me .race_row_name {
+    color: var(--champagne-gold, #c9a84c);
+    font-weight: 500;
+}
+
+.race_track_slim {
+    width: 100%;
+    height: 5px;
+    border-radius: 3px;
+    background-color: var(--darker-blue, #0b1a37);
+    overflow: hidden;
+}
+
+.race_fill_slim {
+    height: 100%;
+    border-radius: 3px;
+    background-color: rgba(var(--text-rgb, 255, 255, 255), 0.42);
+    transition: width 220ms ease-out;
+}
+
+.race_row.is_me .race_fill_slim {
+    background-color: var(--champagne-gold, #c9a84c);
+}
+
+.race_row_meta {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.65);
+    white-space: nowrap;
+}
+
+.race_row.is_me .race_row_meta {
+    color: var(--champagne-gold, #c9a84c);
+}
+
+/* ---------- 倒數覆蓋層（全螢幕） ---------- */
+.countdown_overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 12, 26, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+}
+
+.countdown_number {
+    font-family: "Noto Serif TC", serif;
+    font-size: 10.5rem;
+    font-weight: 200;
+    line-height: 1;
+    color: var(--champagne-gold, #c9a84c);
+    animation: popScale 0.42s ease;
+}
+
+.countdown_sub {
+    margin-top: 1.5rem;
+    font-family: "Noto Serif TC", serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.2em;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+@keyframes popScale {
+    0% { transform: scale(1.35); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* ---------- 畫面四：結算排名（比照挑戰模式結算風格） ---------- */
+.result_banner {
+    text-align: center;
+    padding: 0.6rem 1rem 1.8rem;
+}
+
+.result_trophy_icon {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    margin-bottom: 0.6rem;
+    filter: brightness(0) invert(1) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+}
+
+.result_sub_label {
+    margin: 0 0 0.35rem;
+    font-family: "Noto Serif TC", serif;
+    font-size: 0.82rem;
+    letter-spacing: 3px;
+    color: var(--champagne-gold, #c9a84c);
+}
+
+.result_headline {
+    margin: 0;
+    font-family: "Noto Serif TC", serif;
+    font-size: 2rem;
+    font-weight: 200;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.95);
+    letter-spacing: 2px;
+}
+
+.result_subtext {
+    margin: 0.6rem 0 0;
+    font-size: 0.88rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.55);
+}
+
+.result_rank_list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    margin-bottom: 1.8rem;
+}
+
+.result_rank_row {
+    display: grid;
+    grid-template-columns: 56px 1fr repeat(3, 86px);
+    align-items: center;
+    gap: 0.8rem;
+    padding: 1rem 1.3rem;
+    border-radius: 8px;
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.22);
+}
+
+.result_rank_row.is_me {
+    border-color: var(--champagne-gold, #c9a84c);
+}
+
+.result_rank_row.is_first {
+    background-color: var(--light-blue, #0e243e);
+}
+
+.result_rank_badge {
+    font-family: "Noto Serif TC", serif;
+    font-size: 0.95rem;
+    letter-spacing: 1px;
+    text-align: center;
+    color: var(--champagne-gold, #c9a84c);
+}
+
+.result_row_player {
+    font-size: 0.98rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.result_row_player span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.result_me_pill {
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.55);
+    color: var(--champagne-gold, #c9a84c);
+    flex-shrink: 0;
+}
+
+.result_dc_pill {
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(var(--error-rgb, 192, 57, 43), 0.55);
+    color: var(--error-red, #c0392b);
+    flex-shrink: 0;
+}
+
+.result_metric_cell {
+    text-align: right;
+}
+
+.result_metric_val {
+    display: block;
+    font-family: "Noto Serif TC", serif;
+    font-size: 1.25rem;
+    font-weight: 300;
+    color: var(--champagne-gold, #c9a84c);
+}
+
+.result_metric_lbl {
+    display: block;
+    font-size: 0.7rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.5);
+}
+
+.result_actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.9rem;
+}
+
+/* ---------- Toast 通知 ---------- */
+.battle_toast {
+    position: fixed;
+    bottom: 26px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.55rem 1.3rem;
+    border-radius: 5px;
+    background-color: var(--dark-blue, #0B1E36);
+    border: 1px solid var(--champagne-gold, #c9a84c);
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.92);
+    font-size: 0.86rem;
+    z-index: 999;
+}
+
+/* ---------- RWD（手機介面優化，鍵盤彈出時保留題目與輸入框可視） ---------- */
+@media (max-width: 760px) {
+    .battle_page {
+        padding: 58px 0.85rem 3rem;
+    }
+    .battle_container {
+        padding-top: 1.4rem;
+    }
+    .battle_container.is_arena_mode {
+        width: 100%;
+        padding-top: 0.9rem;
+    }
+    .battle_title {
+        font-size: 1.75rem;
+    }
+    .battle_profile_bar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0.95rem 1rem;
+    }
+    .battle_name_group {
+        width: 100%;
+    }
+    .battle_name_group input {
+        flex: 1;
+        width: auto;
+        font-size: 16px;
+    }
+    .battle_card {
+        padding: 1.15rem 1rem;
+    }
+    .battle_card_head,
+    .battle_join_row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .battle_option_row {
+        grid-template-columns: 1fr;
+        gap: 0.45rem;
+    }
+    .battle_pill,
+    .battle_primary_btn,
+    .battle_secondary_btn,
+    .battle_ghost_btn,
+    .battle_mini_btn {
+        touch-action: manipulation;
+    }
+    .battle_pill {
+        min-width: 0;
+        flex: 1 1 auto;
+        padding: 0.55rem 0.65rem;
+        font-size: 0.82rem;
+    }
+    .battle_join_controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    #join_room_code_input {
+        width: 100%;
+        font-size: 16px;
+    }
+    .waiting_top_bar {
+        padding: 1rem;
+        gap: 10px;
+    }
+    .room_code_box {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .arena_topbar {
+        gap: 0.5rem;
+        margin-bottom: 0.8rem;
+    }
+    .arena_timer_val {
+        font-size: 1.75rem;
+    }
+    .arena_my_live_stats {
+        gap: 0.85rem;
+        font-size: 0.78rem;
+    }
+    .arena_my_live_stats strong {
+        font-size: 1rem;
+    }
+    .arena_text_stage {
+        padding: 0.9rem 1rem;
+        max-height: 28vh;
+        margin-bottom: 0.75rem;
+    }
+    .arena_text_display {
+        font-size: 1.18rem;
+        line-height: 1.95;
+    }
+    .arena_input_wrap {
+        margin-bottom: 0.85rem;
+    }
+    .arena_input_wrap textarea {
+        font-size: 16px;
+        padding: 0.75rem 0.9rem;
+    }
+    .battle_page.is_kb_open .arena_text_stage {
+        max-height: 22vh;
+    }
+    .battle_page.is_kb_open .race_board_compact {
+        padding: 0.55rem 0.8rem;
+        gap: 0.35rem;
+    }
+    .race_row {
+        grid-template-columns: 32px 86px 1fr 90px;
+        gap: 0.45rem;
+        font-size: 0.78rem;
+    }
+    .result_rank_row {
+        grid-template-columns: 44px 1fr repeat(3, 62px);
+        padding: 0.85rem 0.75rem;
+        gap: 0.35rem;
+    }
+    .result_actions {
+        flex-wrap: wrap;
+    }
+    .countdown_number {
+        font-size: 6.5rem;
+    }
+}
