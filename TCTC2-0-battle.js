@@ -1852,8 +1852,16 @@
             }
         }, 500);
 
-        // 隨機自然等待 5.5～10.5 秒：若無真人匹配，無縫轉入擬真對手對戰
-        const fallbackDelayMs = 5500 + Math.random() * 5000;
+        // 三段式自然隨機等待：有時秒配（2.2～4.8秒）、有時普通（5～10.5秒）、有時等久一點（11～17.5秒）
+        const waitRoll = Math.random();
+        let fallbackDelayMs;
+        if (waitRoll < 0.35) {
+            fallbackDelayMs = 2200 + Math.random() * 2600;
+        } else if (waitRoll < 0.75) {
+            fallbackDelayMs = 5000 + Math.random() * 5500;
+        } else {
+            fallbackDelayMs = 11000 + Math.random() * 6500;
+        }
         matchingFallbackTimer = setTimeout(() => {
             if (!isMatching) return;
             cleanupMatchQueue();
