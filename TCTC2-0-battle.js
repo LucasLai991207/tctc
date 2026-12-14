@@ -67,6 +67,9 @@
     // 玩家對戰模式歷史平均 WPM（由 Firebase player_stats + localStorage 同步）
     let cachedPlayerBattleAvgWpm = 0;
     let hasRecordedThisMatch = false;
+    let cachedPlayerDisplayName = (localStorage.getItem("username") || "").trim();
+    let roomSessionWins = {};
+    let winRecordedForCurrentRound = false;
 
     // 對戰進行中狀態
     let targetText = "";
@@ -120,7 +123,6 @@
     const matchingTimerText = $("matching_timer_text");
     const btnCancelMatch = $("btn_cancel_match");
 
-    const nicknameInput = $("battle_nickname_input");
     const joinCodeInput = $("join_room_code_input");
     const btnCreateRoom = $("btn_create_room");
     const btnJoinRoom = $("btn_join_room");
@@ -130,6 +132,12 @@
     const waitingModeBadge = $("waiting_mode_badge");
     const waitingCharCount = $("waiting_char_count");
     const btnRerollText = $("btn_reroll_text");
+    const btnCustomTextToggle = $("btn_custom_text_toggle");
+    const customTextPanel = $("custom_text_panel");
+    const customTextInput = $("custom_text_input");
+    const customTextHint = $("custom_text_hint");
+    const btnApplyCustomText = $("btn_apply_custom_text");
+    const btnCancelCustomText = $("btn_cancel_custom_text");
     const btnCopyCode = $("btn_copy_code");
     const btnCopyLink = $("btn_copy_link");
     const waitingPlayersGrid = $("waiting_players_grid");
@@ -225,9 +233,25 @@
     }
 
     function getMyNickname() {
-        const val = (nicknameInput.value || "").trim();
+        const val = (cachedPlayerDisplayName || localStorage.getItem("username") || "").trim();
         if (val) return val.slice(0, 16);
-        return "神秘打字手";
+        return "玩家";
+    }
+
+    // 過濾自訂題目：僅保留繁體中文字元與中文標準標點，自動轉全形並剔除英數與特殊符號
+    function sanitizeCustomChineseText(raw) {
+        if (!raw) return "";
+        const mapped = String(raw)
+            .replace(/,/g, "，")
+            .replace(/\./g, "。")
+            .replace(/!/g, "！")
+            .replace(/\?/g, "？")
+            .replace(/;/g, "；")
+            .replace(/:/g, "：")
+            .replace(/\(/g, "（")
+            .replace(/\)/g, "）");
+        const cleaned = mapped.replace(/[^\u4E00-\u9FFF，。、；：！？「」『』（）—…]/g, "");
+        return cleaned.slice(0, 300);
     }
 
     function generateRoomCode() {
@@ -324,24 +348,9 @@
 
         if (arenaSoundBtn) arenaSoundBtn.addEventListener("click", toggleSound);
 
-        const savedBattleName = sessionStorage.getItem("tctc_battle_nickname");
-        const savedUsername = (localStorage.getItem("username") || "").trim();
-        if (savedBattleName) {
-            nicknameInput.value = savedBattleName;
-        } else if (savedUsername) {
-            nicknameInput.value = savedUsername;
-        } else {
-            nicknameInput.value = "玩家" + Math.floor(100 + Math.random() * 900);
-        }
-        nicknameInput.addEventListener("input", () => {
-            sessionStorage.setItem("tctc_battle_nickname", nicknameInput.value.trim());
-        });
-
-        if (!savedBattleName && !savedUsername && typeof Get_Player_Display_Name === "function") {
+        if (typeof Get_Player_Display_Name === "function") {
             Get_Player_Display_Name((name) => {
-                if (name && !sessionStorage.getItem("tctc_battle_nickname")) {
-                    nicknameInput.value = name;
-                }
+                if (name) cachedPlayerDisplayName = String(name).trim().slice(0, 16);
             });
         }
 
@@ -676,6 +685,8 @@
         localBotConfig = null;
         botPostMatchScheduled = false;
         botPostMatchIntent = "wait";
+        roomSessionWins = {};
+        winRecordedForCurrentRound = false;
         matchStarted = false;
         matchFinished = false;
         hasRecordedThisMatch = false;
@@ -765,6 +776,15 @@
             if (!matchFinished) {
                 finishLocalMatch(room);
             }
+            if (!winRecordedForCurrentRound && room.winnerId && room.winnerId !== "DRAW") {
+                winRecordedForCurrentRound = true;
+                const winnerObj = allPlayers.find((p) => p.id === room.winnerId);
+                const nextWins = Math.max(roomSessionWins[room.winnerId] || 0, (winnerObj && winnerObj.wins) || 0) + 1;
+                roomSessionWins[room.winnerId] = nextWins;
+                if (!isLocalBotMatch && currentRoomRef && myRole === "host") {
+                    currentRoomRef.child(`players/${room.winnerId}/wins`).set(nextWins).catch(() => {});
+                }
+            }
             showScreen(screenResult);
             renderResultScreen(room, allPlayers, onlinePlayers, me);
 
@@ -796,6 +816,12 @@
         waitingTextPreview.textContent = preview + ((room.text || "").length > 56 ? "..." : "");
 
         btnRerollText.classList.toggle("is_hidden", myRole !== "host");
+        if (btnCustomTextToggle) {
+            btnCustomTextToggle.classList.toggle("is_hidden", myRole !== "host");
+        }
+        if (myRole !== "host" && customTextPanel) {
+            customTextPanel.classList.add("is_hidden");
+        }
 
         // 排序：房主第一，其餘照加入順序
         const sorted = onlinePlayers.slice().sort((a, b) => (b.isHost ? 1 : 0) - (a.isHost ? 1 : 0));
@@ -806,11 +832,13 @@
             const roleLabel = p.isHost ? "房主 · P1" : `玩家 · P${idx + 1}`;
             const statusText = p.ready ? "✓ 已準備" : "準備中...";
             const initial = (p.name || "玩").slice(0, 1);
+            const wins = Math.max(p.wins || 0, roomSessionWins[p.id] || 0);
             html += `
                 <div class="player_slot_card ${p.ready ? "is_ready" : ""} ${isMe ? "is_me" : ""}">
                     <div class="player_role_badge">${roleLabel}${isMe ? " (你)" : ""}</div>
                     <div class="player_avatar_circle">${escapeHtml(initial)}</div>
                     <div class="player_slot_name">${escapeHtml(p.name || "玩家")}</div>
+                    <div class="player_win_count ${wins > 0 ? "has_wins" : ""}">本房 ${wins} 勝</div>
                     <div class="player_ready_status">${statusText}</div>
                 </div>
             `;
@@ -879,6 +907,51 @@
         });
     });
 
+    if (btnCustomTextToggle && customTextPanel && customTextInput) {
+        const refreshCustomHint = () => {
+            const raw = customTextInput.value || "";
+            const cleaned = sanitizeCustomChineseText(raw);
+            const hadInvalid = raw.replace(/\s+/g, "").length > cleaned.length;
+            if (customTextHint) {
+                customTextHint.textContent = hadInvalid
+                    ? `過濾後 ${cleaned.length} 字（已自動剔除英數或特殊符號，需 20～300 字）`
+                    : `${cleaned.length} 字（需 20～300 字，自動過濾英數與特殊符號）`;
+            }
+        };
+
+        btnCustomTextToggle.addEventListener("click", () => {
+            customTextPanel.classList.toggle("is_hidden");
+            if (!customTextPanel.classList.contains("is_hidden")) {
+                refreshCustomHint();
+                customTextInput.focus();
+            }
+        });
+
+        customTextInput.addEventListener("input", refreshCustomHint);
+
+        if (btnCancelCustomText) {
+            btnCancelCustomText.addEventListener("click", () => {
+                customTextPanel.classList.add("is_hidden");
+            });
+        }
+
+        if (btnApplyCustomText) {
+            btnApplyCustomText.addEventListener("click", () => {
+                if (!currentRoomRef || myRole !== "host") return;
+                const cleaned = sanitizeCustomChineseText(customTextInput.value);
+                if (cleaned.length < 20) {
+                    showToast("英文數字與特殊符號是不被允許的 / 最少需達到20個中文字");
+                    return;
+                }
+                currentRoomRef.child("text").set(cleaned).then(() => {
+                    customTextPanel.classList.add("is_hidden");
+                    customTextInput.value = "";
+                    showToast(`已套用自訂題目（${cleaned.length} 字）！`);
+                }).catch((err) => handleFirebaseError(err, "套用自訂題目"));
+            });
+        }
+    }
+
     btnToggleReady.addEventListener("click", () => {
         if (!currentRoomRef || !currentRoomData) return;
         const me = currentRoomData.players && currentRoomData.players[myPlayerId];
@@ -925,6 +998,7 @@
         arenaMeAcc.textContent = "100%";
         lastCountdownNum = null;
         hasRecordedThisMatch = false;
+        winRecordedForCurrentRound = false;
         botPostMatchScheduled = false;
     }
 
@@ -1575,6 +1649,7 @@
         targetText = "";
         charSpans = [];
         latestStatsPayload = null;
+        winRecordedForCurrentRound = false;
         currentRoomRef.update(updates).catch((err) => handleFirebaseError(err, "重置房間"));
     }
 
