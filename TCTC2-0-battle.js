@@ -72,6 +72,8 @@
     let targetText = "";
     let charSpans = [];
     let isComposing = false;
+    let compUpdateSteps = 0;
+    let compSawKeystrokeChars = false;
     let matchStarted = false;
     let matchFinished = false;
     let matchStartLocalMs = 0;
@@ -155,6 +157,7 @@
     const resultSubtext = $("result_subtext");
     const resultRankList = $("result_rank_list");
     const btnRematch = $("btn_rematch");
+    const btnBackToWaiting = $("btn_back_to_waiting");
     const btnShareResult = $("btn_share_result");
     const btnBackToLobby = $("btn_back_to_lobby");
     const rematchHintText = $("rematch_hint_text");
@@ -1063,18 +1066,34 @@
 
     arenaInput.addEventListener("compositionstart", () => {
         isComposing = true;
+        compUpdateSteps = 0;
+        compSawKeystrokeChars = false;
+    });
+
+    arenaInput.addEventListener("compositionupdate", (e) => {
+        compUpdateSteps++;
+        if (e.data && /[\u3105-\u312F\u02D9\u02CA\u02C7\u02CBa-zA-Z0-9]/.test(e.data)) {
+            compSawKeystrokeChars = true;
+        }
     });
 
     arenaInput.addEventListener("compositionend", () => {
         isComposing = false;
+        const addedLen = arenaInput.value.length - lastValidInputValue.length;
+        if (IS_MOBILE_DEVICE && (addedLen >= 6 || (addedLen >= 3 && !compSawKeystrokeChars && compUpdateSteps < 2))) {
+            arenaInput.value = lastValidInputValue;
+            showToast("這種遊戲都要作弊？");
+            return;
+        }
         updateTypingMetrics(true);
     });
 
     arenaInput.addEventListener("input", (e) => {
-        // 額外保險：攔截單次非組字異常大量灌字（例如外掛腳本或瀏覽器繞過拖曳）
-        if (!isComposing && arenaInput.value.length - lastValidInputValue.length >= 12) {
+        // 攔截單次非組字異常大量灌字（含手機語音聽寫或外掛腳本）
+        const burstLimit = IS_MOBILE_DEVICE ? 5 : 12;
+        if (!isComposing && arenaInput.value.length - lastValidInputValue.length >= burstLimit) {
             arenaInput.value = lastValidInputValue;
-            showToast("偵測到異常批次輸入，已攔截！");
+            showToast(IS_MOBILE_DEVICE ? "偵測到語音輸入或異常批次輸入，已攔截！" : "偵測到異常批次輸入，已攔截！");
             return;
         }
         updateTypingMetrics(!isComposing);
@@ -1374,6 +1393,12 @@
     }
 
     btnQuitArena.addEventListener("click", () => {
+        if (!isLocalBotMatch && currentRoomRef && currentRoomData && myRole === "host") {
+            if (confirm("要結束本局並讓房間回到準備階段嗎？（不會解散房間）")) {
+                resetRoomForRematch(currentRoomData);
+            }
+            return;
+        }
         if (confirm("確定要中途退出這場對戰嗎？")) {
             leaveRoom(true);
         }
@@ -1468,6 +1493,10 @@
         const myRematch = !!(me && me.rematch);
         const readyRematchCount = onlinePlayers.filter((p) => p.rematch).length;
 
+        if (btnBackToWaiting) {
+            btnBackToWaiting.classList.toggle("is_hidden", isLocalBotMatch || !currentRoomRef);
+        }
+
         // 準備成績分享卡資料（給「分享成績卡」按鈕使用）
         const myTimeDisplay = (me && me.finished && me.finishTimeMs)
             ? `${(me.finishTimeMs / 1000).toFixed(1)} 秒`
@@ -1506,6 +1535,18 @@
 
     function resetRoomForRematch(room) {
         if (!currentRoomRef) return;
+        clearInterval(countdownTimerId);
+        clearInterval(elapsedTimerId);
+        clearTimeout(pendingSyncTimer);
+        clearTimeout(timeUpSettleTimer);
+        countdownTimerId = null;
+        elapsedTimerId = null;
+        pendingSyncTimer = null;
+        timeUpSettleTimer = null;
+        countdownOverlay.classList.add("is_hidden");
+        matchStarted = false;
+        matchFinished = false;
+
         const newText = pickPassage(room.difficulty, room.type);
         const updates = {
             status: "waiting",
@@ -1578,6 +1619,14 @@
         if (!currentRoomRef) return;
         currentRoomRef.child(`players/${myPlayerId}/rematch`).set(true);
     });
+
+    if (btnBackToWaiting) {
+        btnBackToWaiting.addEventListener("click", () => {
+            if (!isLocalBotMatch && currentRoomRef && currentRoomData) {
+                resetRoomForRematch(currentRoomData);
+            }
+        });
+    }
 
     if (btnShareResult) {
         btnShareResult.addEventListener("click", () => {
