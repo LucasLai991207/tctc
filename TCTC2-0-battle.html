@@ -84,14 +84,6 @@
             <!-- 畫面一：對戰大廳 (Lobby)                     -->
             <!-- ========================================== -->
             <section class="battle_screen" id="screen_lobby">
-                <div class="battle_profile_bar">
-                    <div class="battle_name_group">
-                        <label for="battle_nickname_input">對戰暱稱</label>
-                        <input type="text" id="battle_nickname_input" maxlength="16" placeholder="輸入你的暱稱...">
-                    </div>
-                    <p class="battle_solo_tip"><span id="battle_device_tip">支援 2～6 人同場連線競速 · 隨機匹配自動依裝置分流</span></p>
-                </div>
-
                 <div class="battle_lobby_stack">
                     <!-- 橫向卡片零：快速隨機匹配 1v1 -->
                     <div class="battle_card battle_quick_card">
@@ -207,16 +199,32 @@
                         <span class="room_meta_badge" id="waiting_mode_badge">初級 · 精選短文 · 60秒</span>
                         <span class="room_meta_chars" id="waiting_char_count">字數：-- 字</span>
                         <button class="battle_mini_btn is_hidden" id="btn_reroll_text">換一題</button>
+                        <button class="battle_mini_btn is_hidden" id="btn_custom_text_toggle">自訂題目</button>
                     </div>
                 </div>
 
                 <!-- 動態多人玩家清單 -->
                 <div class="waiting_players_grid" id="waiting_players_grid"></div>
 
-                <!-- 題目預覽 -->
+                <!-- 題目預覽 + 房主自訂題目 -->
                 <div class="waiting_preview_box">
                     <span class="waiting_preview_label">本局題目預覽</span>
                     <p class="waiting_preview_text" id="waiting_text_preview">...</p>
+                    <div class="custom_text_panel is_hidden" id="custom_text_panel">
+                        <textarea
+                            id="custom_text_input"
+                            rows="3"
+                            maxlength="400"
+                            placeholder="貼上或輸入你想對戰的繁體中文文章（會自動濾掉英文、數字與特殊符號）..."
+                        ></textarea>
+                        <div class="custom_text_footer">
+                            <span class="custom_text_hint" id="custom_text_hint">0 字（需 20～300 字，自動過濾英數與特殊符號）</span>
+                            <div class="custom_text_btns">
+                                <button class="battle_mini_btn" id="btn_apply_custom_text">套用題目</button>
+                                <button class="battle_mini_btn" id="btn_cancel_custom_text">取消</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="waiting_actions">

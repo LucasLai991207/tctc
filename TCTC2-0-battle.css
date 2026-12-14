@@ -616,10 +616,20 @@ body {
 .player_slot_name {
     font-size: 0.96rem;
     font-weight: 500;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.25rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.player_win_count {
+    font-size: 0.78rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.52);
+    margin-bottom: 0.55rem;
+}
+
+.player_win_count.has_wins {
+    color: var(--champagne-gold, #c9a84c);
 }
 
 .player_ready_status {
@@ -658,6 +668,50 @@ body {
     font-size: 0.94rem;
     line-height: 1.7;
     color: rgba(var(--text-rgb, 255, 255, 255), 0.68);
+}
+
+.custom_text_panel {
+    margin-top: 0.9rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.18);
+}
+
+#custom_text_input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.75rem 0.9rem;
+    border-radius: 5px;
+    background-color: var(--darker-blue, #0b1a37);
+    border: 1px solid rgba(var(--accent-rgb, 201, 168, 76), 0.4);
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.94);
+    font-family: "Noto Serif TC", serif;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    resize: vertical;
+    outline: none;
+}
+
+#custom_text_input:focus {
+    border-color: var(--champagne-gold, #c9a84c);
+}
+
+.custom_text_footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.6rem;
+}
+
+.custom_text_hint {
+    font-size: 0.78rem;
+    color: rgba(var(--text-rgb, 255, 255, 255), 0.56);
+}
+
+.custom_text_btns {
+    display: flex;
+    gap: 0.5rem;
 }
 
 .waiting_actions {
@@ -1115,6 +1169,9 @@ body {
     }
     #join_room_code_input {
         width: 100%;
+        font-size: 16px;
+    }
+    #custom_text_input {
         font-size: 16px;
     }
     .waiting_top_bar {
