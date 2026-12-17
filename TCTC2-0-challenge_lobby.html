@@ -6,20 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
 
-    <link rel="stylesheet" href="TCTC2-0-intro_lobby.css">
-    <link rel="stylesheet" href="TCTC2-0-main_lobby.css">
-    <link rel="stylesheet" href="TCTC2-0-mobile.css">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300;400;500;700&display=swap" rel="stylesheet">
-
     <meta name="description" content="TCTC 提供最流暢的繁體中文打字練習環境！專為'學生與打字初學者'設計，具備錯字即時分析、精準 WPM 速度統計，快來挑戰你的打字極限！">
     <meta name="keywords" content="打字練習, 中文打字, 繁體中文打字, 練打字, WPM, TCTC, 打字測試, 打字, 打字網站, 練習打字, 初學者打字, tctc, typing club, 中文, 繁體中文, 繁中打字, 繁體中文打字網站">
-    <meta name="robots" content="index, follow">    
+    <meta name="robots" content="index, follow">
 
     <!--google驗證-->
-    <meta name="google-site-verification" content="fHfTpW9ouqdLEFGEQhLvwelT1xdZ7Sxmi-iKBHY7S_8" /> 
+    <meta name="google-site-verification" content="fHfTpW9ouqdLEFGEQhLvwelT1xdZ7Sxmi-iKBHY7S_8" />
     <meta name="google-site-verification" content="TCoafv_OWOGsDLs525AY-SGwS7PqMUy2BLx3JLYJY74" />
 
     <!--瀏覽器分頁小圖-->
@@ -27,236 +19,81 @@
     <link rel="apple-touch-icon" href="tctc-icon-98x98.jpg">
     <link rel="canonical" href="https://tctc-typing.pages.dev/TCTC2-0-challenge_lobby.html">
     <meta property="og:site_name" content="TCTC 繁體中文打字練習中心">
-<!-- 社群分享預覽圖-->
     <meta property="og:image" content="https://tctc-typing.pages.dev/os_image.png">
-
-    <!--分享時顯示的title-->
     <meta property="og:title" content="TCTC 繁體中文打字中心">
-
     <meta property="og:description" content="最適合學生的線上中打測試網站，快來挑戰你的速度極限！">
     <meta property="og:type" content="website">
 
-    <link rel="stylesheet" href="TCTC2-0-intro_lobby.css">
-    <link rel="stylesheet" href="TCTC2-0-main_lobby.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
 
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300;400;500;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300;400;500&display=swap" rel="stylesheet">
-
-    <!-- 【新增】帳號系統彈窗樣式 -->
     <link rel="stylesheet" href="TCTC2-0-auth_ui.css">
     <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
-
-    <!-- 【新增】全站配色主題系統：務必放在 CSS 之後、其他 script 之前，同步載入避免換色閃爍 -->
-    <script src="TCTC2-0-theme.js"></script>
-
-    <!-- ===== 【新增】挑戰模式專用樣式：難度選擇卡（簡單／普通／困難／極限）=====
-         獨立寫在這裡（不動 main_lobby.css），避免影響主線模式原本的三卡難度選單版型 -->
-    <style>
-        .cg_difficulty_selector{
-            display: flex;
-            gap: 16px;
-
-            width: 60vw;
-            max-width: 900px;
-            margin-bottom: 15px;
-
-            box-sizing: border-box;
-        }
-        .cg_difficulty_card{
-            position: relative;
-            flex: 1;
-            min-width: 0;
-
-            padding: 1rem 1rem 0.8rem;
-            background-color: var(--dark-blue);
-
-            border-radius: 6px;
-            border: 2px solid rgba(var(--accent-rgb), 0.5);
-            border-left: 3px solid var(--champagne-gold);
-
-            cursor: pointer;
-            transition: all 200ms ease-out;
-        }
-        .cg_difficulty_card:hover{
-            background-color: var(--light-blue);
-        }
-        .cg_difficulty_card_level{
-            color: var(--champagne-gold);
-            font-size: 0.75rem;
-            letter-spacing: 2px;
-        }
-        .cg_difficulty_card_name{
-            color: whitesmoke;
-            font-size: 1.5rem;
-            font-weight: 400;
-            margin-top: 0.2rem;
-        }
-
-        /* 四種難度分別用不同左邊條顏色標示強度，簡單→極限 由平靜到警示 */
-        .cg_difficulty_card[data-difficulty="easy"]{ border-left-color: #7fbf7f; }
-        .cg_difficulty_card[data-difficulty="medium"]{ border-left-color: var(--champagne-gold); }
-        .cg_difficulty_card[data-difficulty="hard"]{ border-left-color: #d98a4a; }
-        .cg_difficulty_card[data-difficulty="extreme"]{ border-left-color: #d95a5a; }
-
-        .cg_difficulty_card.cg_difficulty_selected{
-            transition: all 300ms ease-out;
-            box-shadow: 0px 1.5px 4px var(--champagne-gold) !important;
-            background-color: var(--light-blue);
-            border: 2px solid var(--champagne-gold);
-        }
-
-        @media (max-width: 900px){
-            .cg_difficulty_selector{ flex-wrap: wrap; }
-            .cg_difficulty_card{ min-width: 45%; }
-        }
-        /* 窄螢幕：跟 main_lobby.css 讓 wpm/acc 讓出空間給名稱的斷點對齊，
-           積分欄位也一起縮，三個數字才不會把名稱擠到換行 */
-        @media (max-width: 46rem){
-            .cg_profileblock_points{ width: 3rem; }
-        }
-
-        
-        .cg_profileblock_points{
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 0.2rem;
-
-            flex-shrink: 0;
-            width: 4rem;
-
-            order: 2;   /* 排在名稱右邊、正確率/WPM 左邊 */
-        }
-        
-        .main_lobby_main_frame_profileblock_acc{ order: 3; }
-        .main_lobby_main_frame_profileblock_wpm{ order: 4; }
-
-        /* ===== 【新增】時間長度按鈕旁的積分標示 ===== */
-        .cg_chapter_points{
-            margin-left: auto;
-            margin-right: 1rem;
-            color: var(--champagne-gold);
-            font-size: 0.85rem;
-            letter-spacing: 1px;
-        }
-
-        /* ===== 時間清單拆成「文章模式／單詞模式」兩個分組，
-             各自有一個明顯的大標題，兩組之間留足夠間距，不會擠在一起 ===== */
-        .cg_stage_group{
-            margin-bottom: 1.4rem;
-        }
-        .cg_stage_group:last-child{
-            margin-bottom: 0;
-        }
-        .cg_stage_group_label{
-            display: flex;
-            align-items: center;
-            gap: 10px;
-
-            color: var(--champagne-gold);
-            font-size: 1rem;
-            font-weight: 500;
-            letter-spacing: 3px;
-            margin: 0 0 0.7rem 0.2rem;
-        }
-
-        .cg_stage_group .chapter_frame{
-            margin-bottom: 0.5rem;
-        }
-        .cg_stage_group .chapter_frame:last-child{
-            margin-bottom: 0;
-        }
-        /* ===== 【修正】選中的時間按鈕，積分數字跟其他按鈕對不齊 =====
-           main_lobby.css 的 .chapter_selected 會把選中的那一列寬度變成
-           103%（讓選中狀態的背景色/上框線稍微「溢出」一點，是原本設計給
-           沒有「積分」欄位的舊版章節清單用的視覺效果）。但這一列同時是
-           flex 容器，積分數字（.cg_chapter_points）是靠 margin-left:auto
-           貼齊右邊界——列一變寬 3%，右邊界跟著往右移，選中那一列的積分
-           數字就會比其他未選中列的積分數字更往右一點，一整排看起來歪一邊。
-           只在這個頁面的時間選單裡把寬度蓋回 100%，不動 main_lobby.css
-           本身（那邊的章節選單沒有積分欄位，不會有這個問題，不需要跟著改）。 */
-        #minute_list .chapter_selected{
-            width: 100%;
-        }
-
-        /* ===== 【調整】進步曲線區塊：放在 challenge_stage_container 裡、關卡卡片「上方」=====
-           寬度故意用 100%（不是寫死的 px/vw），讓它自動跟著 main_lobby_main_frame_mainblock
-           這個外層容器的寬度走，不用去猜 main_lobby.css 裡沒公開的確切數字。
-           同一個容器裡的 .main_lobby_map_stage 也強制加上同一套 width/box-sizing，
-           確保兩者永遠同寬，不會因為 main_lobby.css 裡關卡卡片本身的寫死寬度而對不齊。 */
-        #challenge_stage_container .cg_progress_chart,
-        #challenge_stage_container .main_lobby_map_stage{
-            width: 100%;
-            box-sizing: border-box;
-        }
-        .cg_progress_chart{
-            margin-bottom: 1rem;
-
-            background-color: var(--dark-blue);
-            border: 1px solid rgba(var(--accent-rgb),0.25);
-            border-radius: 6px;
-            padding: 1rem 1.2rem;
-        }
-        .cg_progress_title{
-            margin: 0 0 2rem 0;
-            color: rgba(255,255,255,0.65);
-            font-size: 1.2rem;
-            letter-spacing: 2px;
-        }
-        .cg_progress_svg{
-            display: block;
-            width: 100%;
-            height: 90px;
-        }
-        .cg_progress_label{
-            margin: 0.5rem 0 0 0;
-            color: rgba(255,255,255,0.55);
-            font-size: 0.8rem;
-            letter-spacing: 1px;
-        }
-
-    </style>
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css">
 </head>
-<body>
-    <nav id="nav">
-        <img src="TCTC2.0 logo.png" class="logo_style" onclick="window.location.href='TCTC2-0-main.html'">
-        <div class="nav_css">
-            <!-- <div>登入</div> -->
-            <div onclick="window.location.href='TCTC2-0-details.html'">常見問題</div>
-            <!-- ===== 【修改】把「挑戰模式」單一連結，改成跟「更多」同一套 .nav_dropdown 元件 =====
-                 之後要加新模式，只要在 .nav_dropdown_panel 裡多加一個 .nav_dropdown_item 就好 -->
-            <div class="nav_dropdown">
-                模式 <span class="nav_dropdown_arrow">≡</span>
-                <div class="nav_dropdown_menu">
-                    <div class="nav_dropdown_panel">
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-main.html'">主線模式</div>
-                        <div class="nav_dropdown_item nav_dropdown_item_active" onclick="window.location.href='TCTC2-0-challenge_lobby.html'">挑戰模式</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-battle.html'">多人對戰</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-custom.html'">自訂模式</div>
+<body class="paper_lobby paper_challenge">
+    <header class="site_nav">
+        <div class="nav_inner">
+            <a href="index.html" class="nav_brand">
+                <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                <span>TCTC.</span>
+            </a>
+
+            <nav class="nav_links" aria-label="主要功能">
+                <a href="TCTC2-0-main.html">主線模式</a>
+                <a href="TCTC2-0-challenge_lobby.html" class="is_active">挑戰模式</a>
+                <a href="TCTC2-0-battle.html">多人對戰</a>
+                <div class="nav_more_wrap" id="nav_more_wrap">
+                    <button type="button" class="nav_more_btn" id="nav_more_btn" aria-expanded="false">
+                        <span>更多</span>
+                        <span class="nav_more_caret" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="nav_more_menu">
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-ranking.html">排行榜</a>
+                        <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+                        <a href="TCTC2-0-profile.html">外觀與設定</a>
+                        <a href="TCTC2-0-feedback.html">回報問題</a>
                     </div>
                 </div>
+            </nav>
+
+            <div class="nav_actions">
+                <a href="TCTC2-0-details.html" class="nav_faq_link">常見問題</a>
             </div>
-            <div class="nav_dropdown">
-                更多 <span class="nav_dropdown_arrow">≡</span>
-                <div class="nav_dropdown_menu">
-                    <div class="nav_dropdown_panel">
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-ranking.html'">排行榜</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-profile.html'">設定</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-achievements.html'">個人榮譽牆</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-classroom.html'">我的教室</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-feedback.html'">回報問題</div>
-                    </div>
-                </div>
-            </div>
+
+            <button type="button" class="nav_mobile_toggle" id="nav_mobile_toggle" aria-label="開啟選單">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
         </div>
-    </nav>
+
+        <div class="nav_mobile_drawer" id="nav_mobile_drawer">
+            <a href="TCTC2-0-main.html">主線模式</a>
+            <a href="TCTC2-0-challenge_lobby.html" class="is_active">挑戰模式</a>
+            <a href="TCTC2-0-battle.html">多人對戰</a>
+            <a href="TCTC2-0-custom.html">自訂模式</a>
+            <a href="TCTC2-0-classroom.html">我的教室</a>
+            <a href="TCTC2-0-ranking.html">排行榜</a>
+            <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+            <a href="TCTC2-0-profile.html">外觀與設定</a>
+            <a href="TCTC2-0-feedback.html">回報問題</a>
+            <a href="TCTC2-0-details.html">常見問題</a>
+        </div>
+    </header>
 
     <main id="main_lobby_frame">
         <section id="main_lobby_main_frame">
             <div class="main_lobby_main_frame">
-                <div class="main_lobby_back_to_intro_button" onclick="window.location.href='TCTC2-0-main.html'">
-                    <img src="back_pointer_gold.png" alt="返回">
+                <div class="lobby_top_bar">
+                    <h1 class="lobby_page_title">挑戰模式</h1>
+                    <div class="main_lobby_back_to_intro_button" onclick="window.location.href='index.html'">
+                        <img src="back_pointer_gold.png" alt="返回">
+                        <span>返回首頁</span>
+                    </div>
                 </div>
 
                 <div class="main_lobby_main_frame_profileblock">
@@ -269,30 +106,27 @@
                         <div class="main_lobby_main_frame_player_profile_left_div">
                             <p class="main_lobby_main_frame_player_profile_left_div_name">
                                 <span class="main_lobby_main_frame_player_profile_left_div_username">玩家</span>
-                                <!-- 【新增】LV 標籤，xp_display.js 會自動填入並在下方插入 XP 進度條 -->
                                 <span class="main_lobby_main_frame_player_profile_left_div_LV">LV 0</span>
                             </p>
-                            <p class="main_lobby_main_frame_player_profile_left_div_rank">挑戰模式</p>
+                            <p class="main_lobby_main_frame_player_profile_left_div_rank">限時測速與積分</p>
                         </div>
 
-                        <!-- ===== 【新增】WPM / 正確率 / 積分（跟主線大廳同款式）===== -->
                         <div class="main_lobby_main_frame_profileblock_wpm">
-                            <div id="cg_profile_wpm" style="font-size: 1.4rem;color: var(--champagne-gold);letter-spacing:3px">0</div>
-                            <div style="color: lightgray;">字/分</div>
+                            <div id="cg_profile_wpm">0</div>
+                            <div>字/分</div>
                         </div>
                         <div class="main_lobby_main_frame_profileblock_acc">
-                            <div id="cg_profile_acc" style="font-size: 1.4rem;color: var(--champagne-gold);letter-spacing:3px">0%</div>
-                            <div style="color: lightgray;">正確率</div>
+                            <div id="cg_profile_acc">0%</div>
+                            <div>正確率</div>
                         </div>
                         <div class="cg_profileblock_points">
-                            <div id="cg_profile_points" style="font-size: 1.4rem;color: var(--champagne-gold);letter-spacing:3px">0</div>
-                            <div style="color: lightgray;">積分</div>
+                            <div id="cg_profile_points">0</div>
+                            <div>積分</div>
                         </div>
                     </div>
                 </div>
 
-
-                <!-- ===== 【新增】難度選擇（簡單／普通／困難／極限）===== -->
+                <!-- 難度選擇（簡單／普通／困難／極限） -->
                 <div class="cg_difficulty_selector" id="cg_difficulty_selector">
                     <div class="cg_difficulty_card" data-difficulty="easy">
                         <div class="cg_difficulty_card_level">LEVEL I</div>
@@ -312,10 +146,8 @@
                     </div>
                 </div>
 
-                <div class="main_lobby_main_frame_row"> <!-- 左右槽 -->
-                    <div class="main_lobby_main_frame_mainblock" id="challenge_stage_container"> <!--關卡：只會有一張卡-->
-                    </div>
-                    <div class="main_lobby_main_frame_map_selector" id="challenge_minute_selector"> <!--章節變成時間長度-->
+                <div class="main_lobby_main_frame_row">
+                    <div class="main_lobby_main_frame_map_selector" id="challenge_minute_selector">
                         <p class="main_lobby_chapter_selector_text1">選擇挑戰時間</p>
                         <div class="main_lobby_chapter_list_style" id="minute_list">
                             <div class="cg_stage_group">
@@ -387,30 +219,84 @@
                             </div>
                         </div>
                     </div>
+                    <div class="main_lobby_main_frame_mainblock" id="challenge_stage_container"></div>
                 </div>
             </div>
         </section>
     </main>
 
-    <footer class="intro_footer">
-        <div class="footer_div">
-            <div style="display: flex;justify-content: flex-start;flex-direction: column;gap: 0.7rem;">
-                <p style="margin: 0;font-size: larger;">關於我們</p>
+    <footer class="site_footer">
+        <div class="footer_inner">
+            <div class="footer_top">
+                <div class="footer_brand_col">
+                    <a href="index.html" class="nav_brand">
+                        <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                        <span>TCTC.</span>
+                    </a>
+                    <p>專為繁體中文使用者設計的線上打字訓練與即時對戰平台。</p>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">練習模式</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-main.html">主線模式</a>
+                        <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+                        <a href="TCTC2-0-battle.html">多人對戰</a>
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">更多功能</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-ranking.html">全站排行榜</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+                        <a href="TCTC2-0-profile.html">外觀與設定</a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">聯絡與支援</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-details.html">常見問題</a>
+                        <a href="TCTC2-0-feedback.html">回報問題</a>
+                        <a href="mailto:tctc.official.tw@gmail.com">tctc.official.tw@gmail.com</a>
+                        <a href="https://discord.gg/PQJyqPN5R" target="_blank" rel="noopener">Discord</a>
+                        <a href="https://www.youtube.com/channel/UCIA5fwMrvGpvcQbG0ZX2ZLA" target="_blank" rel="noopener">YouTube</a>
+                    </div>
+                </div>
             </div>
-            <div style="display: flex;justify-content: flex-start;flex-direction: column;gap: 0.7rem;">
-                <p style="margin: 0;font-size: larger;">聯絡我們</p>
-                <a style="font-size: 0.8rem;">✉ tctc.official.tw@gmail.com</a>
+            <div class="footer_bottom">
+                <span>&copy; 2026 TCTC2.0 繁中打字中心. All Rights Reserved.</span>
+                <span>Traditional Chinese Typing Center</span>
             </div>
-            <div style="display: flex;justify-content: flex-start;flex-direction: column;gap: 0.7rem;">
-                <p style="margin: 0;font-size: larger;">平台連結</p>
-                <a style="font-size: 0.8rem;" href="https://www.youtube.com/channel/UCIA5fwMrvGpvcQbG0ZX2ZLA">Youtube</a>
-                <a class="footer_link" href="https://discord.gg/PQJyqPN5R" target="_blank" rel="noopener">Discord</a>  
-            </div>
-        </div>
-        <div style="margin-top: 2rem; font-size: 0.8rem; color: #555; letter-spacing: 1px;">
-            &copy; 2026 TCTC2.0 繁體中文打字中心. All Rights Reserved.
         </div>
     </footer>
+
+    <script>
+        (function () {
+            const toggle = document.getElementById("nav_mobile_toggle");
+            const drawer = document.getElementById("nav_mobile_drawer");
+            if (toggle && drawer) {
+                toggle.addEventListener("click", function () {
+                    drawer.classList.toggle("is_open");
+                });
+            }
+            const moreWrap = document.getElementById("nav_more_wrap");
+            const moreBtn = document.getElementById("nav_more_btn");
+            if (moreWrap && moreBtn) {
+                moreBtn.addEventListener("click", function (e) {
+                    e.stopPropagation();
+                    const open = moreWrap.classList.toggle("is_open");
+                    moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+                });
+                document.addEventListener("click", function (e) {
+                    if (!moreWrap.contains(e.target)) {
+                        moreWrap.classList.remove("is_open");
+                        moreBtn.setAttribute("aria-expanded", "false");
+                    }
+                });
+            }
+        })();
+    </script>
 
     <!-- 【新增】在線時長追蹤（全站共用，每個頁面都要載入）
          這個頁面沒有載入 Firebase，時間會先記在本機，等下次造訪
@@ -433,7 +319,6 @@
     <!-- 【新增】把玩家在設定頁面上傳的頭像顯示在這裡的頭像框裡（只讀 localStorage，不碰 Firebase） -->
     <script src="TCTC2-0-avatar_display.js"></script>
     <script src="TCTC2-0-challenge_lobby.js"></script>
-    <script src="TCTC2-0-mobile_nav.js"></script>    
     <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>
 
 </body>

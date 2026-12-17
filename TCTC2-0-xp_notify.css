@@ -2,29 +2,16 @@
    TCTC2-0-xp_notify.css
    XP 增加 / 升級提示卡
 
-   配色跟 achv_notify.css 完全一致（champagne gold + deep navy），
-   但故意放在畫面「底部」置中，跟 achv_notify（頂部）分開——
-   主線/挑戰模式結算常常同時觸發「XP 增加」跟「成就解鎖」兩種通知，
-   分開上下兩處堆疊，才不會兩套通知擠在同一個位置互相搶版面。
+   使用語意化主題變數（由 TCTC2-0-paper_design.css 統一提供，並支援
+   data-theme="dark" 等未來深色/自訂主題切換），放置於畫面底部置中。
    ============================================================ */
-:root{
-    --darker-blue : #0b1a37;
-    --dark-blue : #0B1E36;
-    --champagne-gold : #c9a84c;
-    --accent-rgb : 201, 168, 76;
-    --text-rgb : 255, 255, 255;
-}
 
 .xp_notify_stack{
     position: fixed;
-    bottom: 1.2rem;
+    bottom: 1.4rem;
     left: 50%;
     transform: translateX(-50%);
-    /* 【修正】原本設 9998（比 achv_notify_stack 低一階），但 game.html 自己的
-       結算畫面 #game_result 用的是 9999，把提示卡整個蓋住、完全看不到。
-       改成明確高於目前站上所有已知的 z-index（結算畫面 9999、achv_notify
-       9999、auth 彈窗 10000），不再假設「比 9999 低一點」就夠安全。 */
-    z-index: 10010;
+    z-index: 30000;
 
     display: flex;
     flex-direction: column-reverse;   /* 新的提示卡從下往上疊，最新一張永遠貼在畫面最下面 */
@@ -40,10 +27,11 @@
     align-items: center;
     gap: 0.6rem;
 
-    background-color: var(--dark-blue);
-    border: 1px solid rgba(var(--accent-rgb), 0.4);
+    background-color: var(--toast-bg, var(--bg-surface, #FFFFFF));
+    border: 1px solid var(--toast-border, rgba(var(--accent-rgb, 169, 131, 46), 0.4));
     border-radius: 999px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--toast-shadow, 0 8px 22px rgba(20, 20, 20, 0.12));
+    font-family: "Noto Sans TC", sans-serif;
 
     padding: 0.45rem 1rem;
 
@@ -64,9 +52,9 @@
 
 .xp_notify_plain_text{
     margin: 0;
-    color: var(--champagne-gold);
+    color: var(--accent-gold, var(--champagne-gold, #A9832E));
     font-size: 0.85rem;
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: 1px;
     white-space: nowrap;
 }
@@ -78,10 +66,10 @@
     position: relative;
     overflow: hidden;   /* 讓下面的光帶只在卡片內部滑過，不溢出卡片邊界 */
 
-    border: 1px solid var(--champagne-gold);
-    border-radius: 10px;
+    border: 1px solid var(--accent-gold, var(--champagne-gold, #A9832E));
+    border-radius: 12px;
     padding: 0.7rem 1.3rem;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(var(--accent-rgb), 0.25);
+    box-shadow: var(--toast-shadow, 0 10px 28px rgba(20, 20, 20, 0.14));
 }
 /* 光帶本體：斜切的漸層色塊，預設停在卡片左側外面，顯示時才掃到右側外面 */
 .xp_notify_toast_levelup::before{
@@ -125,10 +113,10 @@
     height: 2.6rem;
     border-radius: 50%;
 
-    background: linear-gradient(135deg, #b08d57, var(--champagne-gold));
-    color: var(--darker-blue);
+    background: linear-gradient(135deg, var(--tier-bronze, #9C6B3B), var(--accent-gold, #A9832E));
+    color: #FFFFFF;
 
-    font-family: "Noto Serif TC", serif;
+    font-family: "Noto Sans TC", sans-serif;
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.5px;
@@ -137,21 +125,22 @@
 .xp_notify_body{ min-width: 0; }
 .xp_notify_eyebrow{
     margin: 0;
-    color: var(--champagne-gold);
+    color: var(--accent-gold, var(--champagne-gold, #A9832E));
     font-size: 0.68rem;
+    font-weight: 600;
     letter-spacing: 2px;
 }
 .xp_notify_name{
     margin: 0.1rem 0 0;
-    color: rgba(var(--text-rgb), 0.94);
+    color: var(--ink-primary, rgba(var(--text-rgb, 20, 20, 20), 0.94));
     font-size: 0.95rem;
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: 0.5px;
     white-space: nowrap;
 }
 .xp_notify_sub{
     margin: 0.1rem 0 0;
-    color: rgba(var(--text-rgb), 0.55);
+    color: var(--ink-secondary, rgba(var(--text-rgb, 20, 20, 20), 0.6));
     font-size: 0.76rem;
     letter-spacing: 0.5px;
 }

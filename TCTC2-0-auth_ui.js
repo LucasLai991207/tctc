@@ -469,10 +469,18 @@
             setTimeout(function () { Show_Auth_Toast(pending_toast) }, 300)
         }
 
-        document.querySelectorAll(".nav_css").forEach(function (nav_css_el) {
-            const item = Build_Nav_Account_Item()
-            nav_css_el.insertBefore(item, nav_css_el.firstChild)
-        })
+        const legacyNavs = document.querySelectorAll(".nav_css")
+        if (legacyNavs.length > 0) {
+            legacyNavs.forEach(function (nav_css_el) {
+                const item = Build_Nav_Account_Item()
+                nav_css_el.insertBefore(item, nav_css_el.firstChild)
+            })
+        } else {
+            document.querySelectorAll(".site_nav .nav_actions").forEach(function (actions_el) {
+                const item = Build_Nav_Account_Item()
+                actions_el.insertBefore(item, actions_el.firstChild)
+            })
+        }
         Refresh_Nav_Account_State()
     })
 

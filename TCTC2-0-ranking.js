@@ -416,7 +416,6 @@ let player_metric = "avg_wpm"
 
 const player_metric_buttons = {
     avg_wpm: document.getElementById("ranking_player_metric_wpm"),
-    avg_acc: document.getElementById("ranking_player_metric_acc"),
     online_seconds: document.getElementById("ranking_player_metric_online"),
     total_points: document.getElementById("ranking_player_metric_points"),
 
@@ -864,7 +863,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const url_metric = search_params.get("metric")
 
     if (url_mode === "player") {
-        const valid_metrics = ["avg_wpm", "avg_acc", "online_seconds", "total_points", "page_views", "streak_longest", "streak_total_days", "achievements_unlocked", "xp"]
+        const valid_metrics = ["avg_wpm", "online_seconds", "total_points", "page_views", "streak_longest", "streak_total_days", "achievements_unlocked", "xp"]
         player_metric = valid_metrics.includes(url_metric) ? url_metric : "avg_wpm"
         Switch_Ranking_Mode("player")
         return

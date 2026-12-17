@@ -9,68 +9,84 @@
     <link rel="icon" href="tctc-icon-98x98.jpg" type="image/jpeg" sizes="98x98">
     <link rel="apple-touch-icon" href="tctc-icon-98x98.jpg">
 
-    <link rel="stylesheet" href="TCTC2-0-intro_lobby.css">
-    <link rel="stylesheet" href="TCTC2-0-main_lobby.css">
-    <link rel="stylesheet" href="TCTC2-0-mobile.css">
     <link rel="stylesheet" href="TCTC2-0-auth_ui.css">
     <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css">
     <link rel="stylesheet" href="TCTC2-0-battle.css">
-
-    <script src="TCTC2-0-theme.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
 </head>
-<body>
-    <nav id="nav">
-        <img src="TCTC2.0 logo.png" class="logo_style" onclick="window.location.href='TCTC2-0-main.html'">
-        <div class="nav_css">
-            <div style="color: black" onclick="window.location.href='TCTC2-0-details.html'">常見問題</div>
-            <div class="nav_dropdown">
-                模式 <span class="nav_dropdown_arrow">≡</span>
-                <div class="nav_dropdown_menu">
-                    <div class="nav_dropdown_panel">
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-main.html'">主線模式</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-challenge_lobby.html'">挑戰模式</div>
-                        <div class="nav_dropdown_item nav_dropdown_item_active" onclick="window.location.href='TCTC2-0-battle.html'">多人對戰</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-custom.html'">自訂模式</div>
+<body class="paper_battle">
+    <header class="site_nav">
+        <div class="nav_inner">
+            <a href="index.html" class="nav_brand">
+                <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                <span>TCTC.</span>
+            </a>
+
+            <nav class="nav_links" aria-label="主要功能">
+                <a href="TCTC2-0-main.html">主線模式</a>
+                <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+                <a href="TCTC2-0-battle.html" class="is_active">多人對戰</a>
+                <div class="nav_more_wrap" id="nav_more_wrap">
+                    <button type="button" class="nav_more_btn" id="nav_more_btn" aria-expanded="false">
+                        <span>更多</span>
+                        <span class="nav_more_caret" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="nav_more_menu">
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-ranking.html">排行榜</a>
+                        <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+                        <a href="TCTC2-0-profile.html">外觀與設定</a>
+                        <a href="TCTC2-0-feedback.html">回報問題</a>
                     </div>
                 </div>
+            </nav>
+
+            <div class="nav_actions">
+                <a href="TCTC2-0-details.html" class="nav_faq_link">常見問題</a>
             </div>
-            <div class="nav_dropdown">
-                更多 <span class="nav_dropdown_arrow">≡</span>
-                <div class="nav_dropdown_menu">
-                    <div class="nav_dropdown_panel">
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-ranking.html'">排行榜</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-profile.html'">設定</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-achievements.html'">個人榮譽牆</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-classroom.html'">我的教室</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-feedback.html'">回報問題</div>
-                    </div>
-                </div>
-            </div>
+
+            <button type="button" class="nav_mobile_toggle" id="nav_mobile_toggle" aria-label="開啟選單">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
         </div>
-    </nav>
+
+        <div class="nav_mobile_drawer" id="nav_mobile_drawer">
+            <a href="TCTC2-0-main.html">主線模式</a>
+            <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+            <a href="TCTC2-0-battle.html" class="is_active">多人對戰</a>
+            <a href="TCTC2-0-custom.html">自訂模式</a>
+            <a href="TCTC2-0-classroom.html">我的教室</a>
+            <a href="TCTC2-0-ranking.html">排行榜</a>
+            <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+            <a href="TCTC2-0-profile.html">外觀與設定</a>
+            <a href="TCTC2-0-feedback.html">回報問題</a>
+            <a href="TCTC2-0-details.html">常見問題</a>
+        </div>
+    </header>
 
     <main class="battle_page">
-        <!-- 原生左上角返回鍵（比照 classroom.html / main.html），進入對戰時隱藏 -->
-        <div class="main_lobby_main_frame battle_back_wrap" id="battle_back_wrap">
-            <div class="main_lobby_back_to_intro_button" onclick="window.location.href='TCTC2-0-main.html'">
-                <img src="back_pointer_gold.png" alt="返回">
-            </div>
-        </div>
-
         <div class="battle_container" id="battle_container">
-
-            <!-- 頁首（比照 classroom.html：簡潔置中標題，進入對戰後自動隱藏） -->
+            <!-- 頁首（比照主線與挑戰大廳：左標題＋連線狀態，右返回首頁；進入對戰後自動隱藏） -->
             <div class="battle_header" id="battle_header">
-                <h1 class="battle_title">多人對戰</h1>
-                <div class="battle_header_meta">
+                <div class="battle_header_left">
+                    <h1 class="lobby_page_title">多人對戰</h1>
                     <span class="battle_conn_badge" id="battle_conn_badge">
                         <span class="conn_dot"></span>
                         <span id="battle_conn_text">連線中...</span>
                     </span>
+                </div>
+                <div id="battle_back_wrap">
+                    <div class="main_lobby_back_to_intro_button" onclick="window.location.href='index.html'">
+                        <img src="back_pointer_gold.png" alt="返回">
+                        <span>返回首頁</span>
+                    </div>
                 </div>
             </div>
 
@@ -107,62 +123,70 @@
                         </div>
                     </div>
 
-                    <!-- 橫向卡片一：建立對戰房間 -->
-                    <div class="battle_card">
-                        <div class="battle_card_head">
-                            <div>
-                                <h2 class="battle_card_title">建立對戰房間</h2>
-                                <p class="battle_card_desc">產生 6 碼房號與邀請連結，邀請好友同場即時競速。</p>
-                            </div>
-                            <button class="battle_primary_btn battle_wide_cta" id="btn_create_room">建立房間</button>
-                        </div>
+                    <!-- 對戰表現趨勢圖表（自動記錄近期對戰 WPM 與勝率） -->
+                    <div class="battle_progress_chart" id="battle_progress_chart"></div>
 
-                        <div class="battle_options_horizontal">
-                            <div class="battle_option_row">
-                                <span class="battle_option_label">房間人數</span>
-                                <div class="battle_pill_row" id="create_players_pills">
-                                    <button class="battle_pill active" data-max="2">雙人對決</button>
-                                    <button class="battle_pill" data-max="4">最多 4 人</button>
-                                    <button class="battle_pill" data-max="6">最多 6 人</button>
+                    <div class="battle_secondary_section">
+                        <p class="battle_section_label">好友開房對戰</p>
+                        <div class="battle_secondary_grid">
+                            <!-- 建立對戰房間 -->
+                            <div class="battle_card">
+                                <div class="battle_card_head">
+                                    <div>
+                                        <h2 class="battle_card_title">建立對戰房間</h2>
+                                        <p class="battle_card_desc">產生 6 碼房號與邀請連結，邀請好友同場即時競速。</p>
+                                    </div>
+                                    <button class="battle_primary_btn battle_wide_cta" id="btn_create_room">建立房間</button>
+                                </div>
+
+                                <div class="battle_options_horizontal">
+                                    <div class="battle_option_row">
+                                        <span class="battle_option_label">房間人數</span>
+                                        <div class="battle_pill_row" id="create_players_pills">
+                                            <button class="battle_pill active" data-max="2">雙人對決</button>
+                                            <button class="battle_pill" data-max="4">最多 4 人</button>
+                                            <button class="battle_pill" data-max="6">最多 6 人</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="battle_option_row">
+                                        <span class="battle_option_label">難度與限時</span>
+                                        <div class="battle_pill_row" id="create_diff_pills">
+                                            <button class="battle_pill active" data-diff="easy">初級 · 60秒</button>
+                                            <button class="battle_pill" data-diff="medium">中級 · 90秒</button>
+                                            <button class="battle_pill" data-diff="hard">高級 · 120秒</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="battle_option_row">
+                                        <span class="battle_option_label">題目類型</span>
+                                        <div class="battle_pill_row" id="create_type_pills">
+                                            <button class="battle_pill active" data-type="article">精選短文</button>
+                                            <button class="battle_pill" data-type="word">詞彙衝刺</button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="battle_option_row">
-                                <span class="battle_option_label">難度與限時</span>
-                                <div class="battle_pill_row" id="create_diff_pills">
-                                    <button class="battle_pill active" data-diff="easy">初級 · 60秒</button>
-                                    <button class="battle_pill" data-diff="medium">中級 · 90秒</button>
-                                    <button class="battle_pill" data-diff="hard">高級 · 120秒</button>
+                            <!-- 加入好友房間 -->
+                            <div class="battle_card battle_join_row">
+                                <div class="battle_join_info">
+                                    <h2 class="battle_card_title">加入好友房間</h2>
+                                    <p class="battle_card_desc">輸入房主提供的 6 碼房號，立即進入等候室。</p>
+                                </div>
+
+                                <div class="battle_join_controls">
+                                    <input
+                                        type="text"
+                                        id="join_room_code_input"
+                                        maxlength="6"
+                                        placeholder="輸入 6 碼房號"
+                                        autocomplete="off"
+                                        spellcheck="false"
+                                    >
+                                    <button class="battle_secondary_btn battle_wide_cta" id="btn_join_room">加入房間</button>
                                 </div>
                             </div>
-
-                            <div class="battle_option_row">
-                                <span class="battle_option_label">題目類型</span>
-                                <div class="battle_pill_row" id="create_type_pills">
-                                    <button class="battle_pill active" data-type="article">精選短文</button>
-                                    <button class="battle_pill" data-type="word">詞彙衝刺</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 橫向卡片二：加入好友房間 -->
-                    <div class="battle_card battle_join_row">
-                        <div class="battle_join_info">
-                            <h2 class="battle_card_title">加入好友房間</h2>
-                            <p class="battle_card_desc">輸入房主提供的 6 碼房號，立即進入等候室。</p>
-                        </div>
-
-                        <div class="battle_join_controls">
-                            <input
-                                type="text"
-                                id="join_room_code_input"
-                                maxlength="6"
-                                placeholder="輸入 6 碼房號"
-                                autocomplete="off"
-                                spellcheck="false"
-                            >
-                            <button class="battle_secondary_btn battle_wide_cta" id="btn_join_room">加入房間</button>
                         </div>
                     </div>
                 </div>
@@ -313,30 +337,81 @@
         </div>
     </main>
 
-    <footer class="intro_footer" id="battle_footer">
-        <div class="footer_div">
-            <div class="footer_col">
-                <p class="footer_col_title">回報問題</p>
-                <a class="footer_link" href="TCTC2-0-feedback.html">遇到bug？ 點我回報</a>
+    <footer class="site_footer" id="battle_footer">
+        <div class="footer_inner">
+            <div class="footer_top">
+                <div class="footer_brand_col">
+                    <a href="index.html" class="nav_brand">
+                        <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                        <span>TCTC.</span>
+                    </a>
+                    <p>專為繁體中文使用者設計的線上打字訓練與即時對戰平台。</p>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">練習模式</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-main.html">主線模式</a>
+                        <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+                        <a href="TCTC2-0-battle.html">多人對戰</a>
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">更多功能</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-ranking.html">全站排行榜</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+                        <a href="TCTC2-0-profile.html">外觀與設定</a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">聯絡與支援</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-details.html">常見問題</a>
+                        <a href="TCTC2-0-feedback.html">回報問題</a>
+                        <a href="mailto:tctc.official.tw@gmail.com">tctc.official.tw@gmail.com</a>
+                        <a href="https://discord.gg/PQJyqPN5R" target="_blank" rel="noopener">Discord</a>
+                        <a href="https://www.youtube.com/channel/UCIA5fwMrvGpvcQbG0ZX2ZLA" target="_blank" rel="noopener">YouTube</a>
+                    </div>
+                </div>
             </div>
-            <div class="footer_col">
-                <p class="footer_col_title">聯絡我們</p>
-                <a class="footer_link" href="mailto:tctc.official.tw@gmail.com">✉ tctc.official.tw@gmail.com</a>
+            <div class="footer_bottom">
+                <span>&copy; 2026 TCTC2.0 繁中打字中心. All Rights Reserved.</span>
+                <span>Traditional Chinese Typing Center</span>
             </div>
-            <div class="footer_col">
-                <p class="footer_col_title">平台連結</p>
-                <a class="footer_link" href="https://www.youtube.com/channel/UCIA5fwMrvGpvcQbG0ZX2ZLA" target="_blank" rel="noopener">Youtube</a>
-                <a class="footer_link" href="https://discord.gg/PQJyqPN5R" target="_blank" rel="noopener">Discord</a>
-            </div>
-        </div>
-        <div class="footer_copyright">
-            &copy; 2026 TCTC2.0 繁中打字中心. All Rights Reserved.
         </div>
     </footer>
 
     <!-- 輕量提示 Toast -->
     <div class="battle_toast is_hidden" id="battle_toast"></div>
 
+    <script>
+        (function () {
+            const toggle = document.getElementById("nav_mobile_toggle");
+            const drawer = document.getElementById("nav_mobile_drawer");
+            if (toggle && drawer) {
+                toggle.addEventListener("click", function () {
+                    drawer.classList.toggle("is_open");
+                });
+            }
+            const moreWrap = document.getElementById("nav_more_wrap");
+            const moreBtn = document.getElementById("nav_more_btn");
+            if (moreWrap && moreBtn) {
+                moreBtn.addEventListener("click", function (e) {
+                    e.stopPropagation();
+                    const open = moreWrap.classList.toggle("is_open");
+                    moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+                });
+                document.addEventListener("click", function (e) {
+                    if (!moreWrap.contains(e.target)) {
+                        moreWrap.classList.remove("is_open");
+                        moreBtn.setAttribute("aria-expanded", "false");
+                    }
+                });
+            }
+        })();
+    </script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
@@ -349,7 +424,6 @@
     <script src="TCTC2-0-typing_sound.js"></script>
     <script src="TCTC2-0-share_card.js"></script>
     <script src="TCTC2-0-bot_names.js"></script>
-    <script src="TCTC2-0-mobile_nav.js"></script>
     <script src="TCTC2-0-battle.js"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>
 </body>

@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="zh_TW">
 <head>
+    <meta charset="UTF-8">
     <title>TCTC 繁體中文打字練習中心 | 最適合初學者的打字網站</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="TCTC 提供最流暢的繁體中文打字練習環境！專為'學生與打字初學者'設計，具備錯字即時分析、精準 WPM 速度統計，快來挑戰你的打字極限！">
     <meta name="keywords" content="打字練習, 中文打字, 繁體中文打字, 練打字, WPM, TCTC, 打字測試, 打字, 打字網站, 練習打字, 初學者打字, tctc, typing club, 中文, 繁體中文, 繁中打字, 繁體中文打字網站">
-    <meta name="robots" content="index, follow">    
-    
+    <meta name="robots" content="index, follow">
+
     <script src="TCTC2-0-domain_redirect.js"></script>
-    
-    <meta name="google-site-verification" content="fHfTpW9ouqdLEFGEQhLvwelT1xdZ7Sxmi-iKBHY7S_8" /> 
+
+    <meta name="google-site-verification" content="fHfTpW9ouqdLEFGEQhLvwelT1xdZ7Sxmi-iKBHY7S_8" />
     <meta name="google-site-verification" content="TCoafv_OWOGsDLs525AY-SGwS7PqMUy2BLx3JLYJY74" />
 
-    
     <link rel="icon" href="tctc-icon-98x98.jpg" type="image/jpeg" sizes="98x98">
     <link rel="apple-touch-icon" href="tctc-icon-98x98.jpg">
     <link rel="canonical" href="https://tctc-typing.pages.dev/">
@@ -27,211 +27,847 @@
       "url": "https://tctc-typing.pages.dev/"
     }
     </script>
-<meta property="og:image" content="https://tctc-typing.pages.dev/os_image.png">
-
-    
+    <meta property="og:image" content="https://tctc-typing.pages.dev/os_image.png">
     <meta property="og:title" content="TCTC 繁體中文打字中心">
-
     <meta property="og:description" content="最適合學生的線上中打測試網站，快來挑戰你的速度極限！">
     <meta property="og:type" content="website">
 
-    <link rel="stylesheet" href="TCTC2-0-intro_lobby.css">
-    <link rel="stylesheet" href="TCTC2-0-mobile.css">
-    <link rel="stylesheet" href="TCTC2-0-main_lobby.css">
-    
-    <link rel="stylesheet" href="TCTC2-0-auth_ui.css">
-    <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
-
-    
-    <script src="TCTC2-0-theme.js"></script>
-
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300;400;500;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300;400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css">
+
+    <style>
+        /* ---------- Hero Section (Warm Cream Ambient Gradient) ---------- */
+        .hero_section {
+            position: relative;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 18% 18%, rgba(217, 189, 130, 0.34) 0%, transparent 52%),
+                radial-gradient(circle at 82% 24%, rgba(233, 224, 204, 0.78) 0%, transparent 54%),
+                linear-gradient(155deg, #FAF8F4 0%, #F4F2EE 52%, #EFE9DC 100%);
+            padding: 88px 28px 0;
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        .hero_inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .hero_kicker {
+            display: inline-block;
+            font-size: 0.84rem;
+            font-weight: 500;
+            letter-spacing: 0.06em;
+            color: var(--ink-secondary);
+            margin-bottom: 14px;
+        }
+
+        .hero_title {
+            margin: 0 auto 18px;
+            max-width: 780px;
+            font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+            font-weight: 500;
+            line-height: 1.22;
+            letter-spacing: -0.025em;
+            color: var(--ink-primary);
+        }
+
+        .hero_subtitle {
+            margin: 0 auto 30px;
+            max-width: 560px;
+            font-size: 1.02rem;
+            font-weight: 400;
+            color: var(--ink-secondary);
+        }
+
+        .hero_cta_row {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 22px;
+            margin-bottom: 58px;
+            flex-wrap: wrap;
+        }
+
+        .hero_text_link {
+            font-size: 0.94rem;
+            font-weight: 500;
+            color: var(--ink-primary);
+            padding-bottom: 2px;
+            border-bottom: 1px solid rgba(20, 20, 20, 0.35);
+            transition: border-color 0.18s ease, color 0.18s ease;
+        }
+
+        .hero_text_link:hover {
+            color: var(--accent-gold);
+            border-color: var(--accent-gold);
+        }
+
+        /* Centered Browser Window Showcase */
+        .hero_mockup_stage {
+            position: relative;
+            max-width: 940px;
+            margin: 0 auto;
+        }
+
+        .browser_frame {
+            background: var(--bg-surface);
+            border-radius: 16px 16px 0 0;
+            border: 1px solid var(--border-hairline);
+            border-bottom: none;
+            box-shadow: 0 28px 70px rgba(20, 20, 20, 0.14);
+            overflow: hidden;
+        }
+
+        .browser_bar {
+            height: 36px;
+            padding: 0 14px;
+            background: var(--bg-warm);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        .browser_dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(var(--text-rgb), 0.22);
+        }
+
+        .browser_url {
+            margin-left: 10px;
+            font-size: 0.72rem;
+            color: var(--ink-muted);
+            letter-spacing: 0.02em;
+        }
+
+        .browser_screen {
+            position: relative;
+            aspect-ratio: 16 / 9;
+            background: var(--bg-canvas);
+            overflow: hidden;
+        }
+
+        .hero_live_mock {
+            height: 100%;
+            padding: 24px 30px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            text-align: left;
+            background: var(--bg-canvas);
+        }
+
+        .hero_mock_head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--ink-secondary);
+        }
+
+        .hero_mock_pills {
+            display: flex;
+            gap: 8px;
+        }
+
+        .hero_mock_pill {
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            color: var(--ink-primary);
+            font-weight: 500;
+        }
+
+        .hero_mock_passage {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 14px;
+            padding: 20px 24px;
+            font-size: 1.2rem;
+            line-height: 2;
+            color: var(--ink-muted);
+            box-shadow: 0 8px 24px rgba(20, 20, 20, 0.05);
+        }
+
+        .hero_mock_kb {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .hero_mock_kb_row {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+        }
+
+        .hero_mock_key {
+            flex: 1;
+            max-width: 44px;
+            height: 26px;
+            border-radius: 5px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-hairline);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: var(--ink-secondary);
+        }
+
+        .hero_mock_key.is_target {
+            background: var(--kb-key-current-bg);
+            border-color: var(--accent-gold);
+            color: var(--kb-key-current-ink);
+            font-weight: 700;
+        }
+
+        .browser_screen img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top center;
+            display: block;
+        }
+
+        .hero_float_badge {
+            position: absolute;
+            right: -18px;
+            bottom: 34px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 14px;
+            padding: 14px 20px;
+            box-shadow: 0 18px 40px rgba(20, 20, 20, 0.14);
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .float_stat_block strong {
+            display: block;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--ink-primary);
+            line-height: 1.2;
+        }
+
+        .float_stat_block span {
+            font-size: 0.75rem;
+            color: var(--ink-muted);
+        }
+
+        .float_divider {
+            width: 1px;
+            height: 28px;
+            background: var(--border-hairline);
+        }
+
+        /* ---------- Alternating 50/50 Split Showcases ---------- */
+        .showcase_band {
+            padding: 120px 28px;
+        }
+
+        .showcase_stack {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 120px;
+        }
+
+        .split_row {
+            display: grid;
+            grid-template-columns: 1.08fr 0.92fr;
+            align-items: center;
+            gap: 64px;
+        }
+
+        .split_row.is_reversed {
+            grid-template-columns: 0.92fr 1.08fr;
+        }
+
+        .split_row.is_reversed .split_media {
+            order: 2;
+        }
+
+        .split_row.is_reversed .split_copy {
+            order: 1;
+        }
+
+        .pastel_backing {
+            border-radius: 24px;
+            padding: 36px;
+            position: relative;
+        }
+
+        .pastel_backing.is_blue { background-color: var(--pastel-1); }
+        .pastel_backing.is_pink { background-color: var(--pastel-2); }
+        .pastel_backing.is_sage { background-color: var(--pastel-3); }
+
+        .shot_window {
+            background: var(--bg-surface);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 48px rgba(20, 20, 20, 0.12);
+            border: 1px solid var(--border-hairline);
+        }
+
+        .shot_screen {
+            position: relative;
+            aspect-ratio: 16 / 10;
+            background: var(--bg-canvas);
+            overflow: hidden;
+        }
+
+        .shot_screen img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top center;
+            display: block;
+        }
+
+        .ui_fallback {
+            position: absolute;
+            inset: 0;
+            padding: 22px 24px;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            background: var(--bg-canvas);
+            color: var(--ink-primary);
+            text-align: left;
+        }
+
+        .ui_fallback.is_visible {
+            display: flex;
+        }
+
+        .mock_kicker {
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            color: var(--accent-gold);
+            margin-bottom: 10px;
+        }
+
+        .mock_card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            box-shadow: 0 6px 18px rgba(20, 20, 20, 0.04);
+        }
+
+        .mock_text {
+            font-size: 0.95rem;
+            line-height: 1.75;
+            color: var(--ink-muted);
+        }
+
+        .mock_hl_ok {
+            color: var(--char-ok-ink);
+            background: var(--char-ok-bg);
+            border-radius: 3px;
+            padding: 0 2px;
+        }
+
+        .mock_hl_cur {
+            border: 1.5px solid var(--accent-gold);
+            background: rgba(var(--accent-rgb), 0.16);
+            color: var(--ink-primary);
+            padding: 0 2px;
+            border-radius: 3px;
+        }
+
+        .mock_bar_row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.76rem;
+            margin-bottom: 8px;
+            color: var(--ink-secondary);
+        }
+
+        .mock_bar_track {
+            flex: 1;
+            height: 6px;
+            border-radius: 99px;
+            background: var(--bg-warm);
+            overflow: hidden;
+        }
+
+        .mock_bar_fill {
+            height: 100%;
+            border-radius: 99px;
+            background: var(--accent-gold);
+        }
+
+        .mock_bar_fill.is_alt {
+            background: var(--ink-primary);
+        }
+
+        .split_kicker {
+            display: block;
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: var(--accent-gold);
+            margin-bottom: 10px;
+        }
+
+        .split_heading {
+            margin: 0 0 16px;
+            font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+            font-weight: 500;
+            line-height: 1.3;
+            letter-spacing: -0.02em;
+            color: var(--ink-primary);
+        }
+
+        .split_desc {
+            margin: 0 0 26px;
+            font-size: 0.98rem;
+            line-height: 1.75;
+            color: var(--ink-secondary);
+        }
+
+        /* ---------- Full-Width Rounded Warm Ink CTA Band ---------- */
+        .cta_section {
+            padding: 0 28px 110px;
+        }
+
+        .cta_card {
+            max-width: 1120px;
+            margin: 0 auto;
+            border-radius: 24px;
+            background-color: #1C1A17;
+            padding: 72px 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 36px;
+            color: #F4F2EE;
+        }
+
+        .cta_copy h2 {
+            margin: 0 0 10px;
+            font-size: clamp(1.75rem, 3vw, 2.4rem);
+            font-weight: 500;
+            letter-spacing: -0.02em;
+        }
+
+        .cta_copy p {
+            margin: 0;
+            font-size: 1rem;
+            color: rgba(244, 242, 238, 0.76);
+        }
+
+        .btn_white {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px 32px;
+            border-radius: 10px;
+            background: #C9A84C;
+            color: #141414;
+            font-size: 0.96rem;
+            font-weight: 600;
+            flex-shrink: 0;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .btn_white:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+        }
+
+        @media (max-width: 900px) {
+            .split_row,
+            .split_row.is_reversed {
+                grid-template-columns: 1fr;
+                gap: 32px;
+            }
+            .split_row.is_reversed .split_media,
+            .split_row.is_reversed .split_copy {
+                order: initial;
+            }
+            .cta_card {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 44px 30px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .hero_section {
+                padding: 58px 18px 0;
+            }
+            .hero_float_badge {
+                display: none;
+            }
+            .showcase_band {
+                padding: 72px 18px;
+            }
+            .showcase_stack {
+                gap: 72px;
+            }
+            .pastel_backing {
+                padding: 18px;
+                border-radius: 18px;
+            }
+            .cta_section {
+                padding: 0 18px 72px;
+            }
+            .hero_live_mock {
+                padding: 12px 14px;
+                gap: 8px;
+            }
+            .hero_mock_head {
+                font-size: 0.68rem;
+            }
+            .hero_mock_pill {
+                padding: 2px 8px;
+                font-size: 0.66rem;
+            }
+            .hero_mock_passage {
+                padding: 10px 12px;
+                font-size: 0.88rem;
+                line-height: 1.65;
+                border-radius: 10px;
+            }
+            .hero_mock_kb {
+                padding: 6px 8px;
+                gap: 4px;
+                border-radius: 8px;
+            }
+            .hero_mock_key {
+                height: 18px;
+                font-size: 0.6rem;
+            }
+        }
+    </style>
 </head>
 <body>
-    
-    <nav id="nav">
-        <img src="TCTC2.0 logo.png" class="logo_style" onclick="window.location.href='TCTC2-0-main.html'">
-        <div class="nav_css">
-            
-            <div onclick="window.location.href='TCTC2-0-details.html'" style="color: black;">常見問題</div>
-            <div class="nav_dropdown">
-                模式 <span class="nav_dropdown_arrow">≡</span>
-                <div class="nav_dropdown_menu">
-                    <div class="nav_dropdown_panel">
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-main.html'">主線模式</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-challenge_lobby.html'">挑戰模式</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-battle.html'">多人對戰</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-custom.html'">自訂模式</div>
 
+    <header class="site_nav">
+        <div class="nav_inner">
+            <a href="TCTC2-0-main.html" class="nav_brand">
+                <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                <span>TCTC.</span>
+            </a>
+
+            <nav class="nav_links" aria-label="主要功能">
+                <a href="TCTC2-0-main.html">主線模式</a>
+                <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+                <a href="TCTC2-0-battle.html">多人對戰</a>
+                <div class="nav_more_wrap" id="nav_more_wrap">
+                    <button type="button" class="nav_more_btn" id="nav_more_btn" aria-expanded="false">
+                        <span>更多</span>
+                        <span class="nav_more_caret" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="nav_more_menu">
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-ranking.html">排行榜</a>
+                        <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+                        <a href="TCTC2-0-profile.html">外觀與設定</a>
+                        <a href="TCTC2-0-feedback.html">回報問題</a>
                     </div>
                 </div>
+            </nav>
+
+            <div class="nav_actions">
+                <a href="TCTC2-0-details.html" class="nav_faq_link">常見問題</a>
+                <a href="TCTC2-0-main.html" class="btn_black">開始練習</a>
             </div>
-            <div class="nav_dropdown">
-                更多 <span class="nav_dropdown_arrow">≡</span>
-                <div class="nav_dropdown_menu">
-                    <div class="nav_dropdown_panel">
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-ranking.html'">排行榜</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-profile.html'">設定</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-achievements.html'">個人榮譽獎</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-classroom.html'">我的教室</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-feedback.html'">回報問題</div>
-                    </div>
-                </div>
-            </div>
+
+            <button type="button" class="nav_mobile_toggle" id="nav_mobile_toggle" aria-label="開啟選單">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
         </div>
-    </nav>
+
+        <div class="nav_mobile_drawer" id="nav_mobile_drawer">
+            <a href="TCTC2-0-main.html">主線模式</a>
+            <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+            <a href="TCTC2-0-battle.html">多人對戰</a>
+            <a href="TCTC2-0-custom.html">自訂模式</a>
+            <a href="TCTC2-0-classroom.html">我的教室</a>
+            <a href="TCTC2-0-ranking.html">排行榜</a>
+            <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+            <a href="TCTC2-0-profile.html">外觀與設定</a>
+            <a href="TCTC2-0-feedback.html">回報問題</a>
+            <a href="TCTC2-0-details.html">常見問題</a>
+        </div>
+    </header>
+
     <main>
-        <section class="intro_first_section" id="section1">
-                <div class="intro_first_section_text1_and_img">
-                    <div class="intro_first_section_text0">
-                        <p class="intro_first_section_text0-0">
-                            TRADITIONAL CHINESE TYPING CENTER
-                        </p>
-                        <p class="intro_first_section_text0-1">
-                            繁中打字中心
-                        </p>
+        <section class="hero_section">
+            <div class="hero_inner">
+                <span class="hero_kicker">繁體中文打字練習中心</span>
+                <h1 class="hero_title">為繁中使用者打造的<br>打字訓練與即時對戰平台</h1>
+                <p class="hero_subtitle">從注音指法基礎、限時測速衝榜，到隨時與好友連線競速，一頁開啟你的練習節奏。</p>
+
+                <div class="hero_cta_row">
+                    <a href="TCTC2-0-main.html" class="btn_black btn_black_lg">開始練習</a>
+                    <a href="TCTC2-0-battle.html" class="hero_text_link">進入多人對戰 →</a>
+                </div>
+
+                <div class="hero_mockup_stage">
+                    <div class="browser_frame">
+                        <div class="browser_bar">
+                            <span class="browser_dot"></span>
+                            <span class="browser_dot"></span>
+                            <span class="browser_dot"></span>
+                            <span class="browser_url">tctc-typing.pages.dev</span>
+                        </div>
+                        <div class="browser_screen">
+                            <img src="hero_screenshot.png" alt="TCTC 練習畫面">
+                        </div>
                     </div>
-                    <div class="intro_first_section_text1">
-                        <p class="intro_first_section_text1-1">
-                            手指記得的，比你想得還快</span><span class="intro_first_section_cursor" aria-hidden="true"></span>
-                        </p>
-                    </div>
-                    <div class="intro_first_section_text4">
-                        <p class="intro_first_section_text4-1">TCTC｜專為繁體中文使用者設計的打字訓練系統</p>
-                    </div>
-                    <div class="intro_first_section_text3-1"></div> 
-                    <div class="intro_first_section_text5">
-                        <a href="#section2" class="intro_first_section_text5_button si-btn">開始探索</a>
+
+                    <div class="hero_float_badge" aria-hidden="true">
+                        <div class="float_stat_block">
+                            <strong>27 字/分</strong>
+                            <span>即時速度統計</span>
+                        </div>
+                        <div class="float_divider"></div>
+                        <div class="float_stat_block">
+                            <strong>64%</strong>
+                            <span>錯字即時分析</span>
+                        </div>
                     </div>
                 </div>
-        </section>
-        <section class="intro_second_section" id="section2">
-            <div class="intro_second_section_text1">
-                <p class="intro_second_section_text1-1">
-                    網站介紹<br>
-                    <span class="intro_second_section_text1-2">繁中打字中心</span>
-                </p>
-            </div>
-            <div class="intro_second_section_text2">
-                <p class="intro_second_section_text2-1">
-                    TCTC是一款注重繁體中文輸入的網站，在現代社會中，文字輸入<br>
-                    已然成爲每個人必須的技能之一。它不僅是人與人溝通的媒介，在這AI風靡<br>
-                    的時代，它同時也是人類與電腦溝通的最佳途徑。
-                </p>
-            </div>
-            <div class="si-next-wrap">
-                <a href="#section_features" class="si-scroll-cta si-btn">下一頁</a>
             </div>
         </section>
-        <section class="intro_features_section" id="section_features">
-            <div class="intro_third_section_text1">
-                <p class="intro_third_section_text1-1">
-                    核心功能
-                <p class="intro_third_section_text1-2">三大特殊功能</p>
-                </p>
-            </div>
-            <div class="si-feature_grid">
-                <div class="si-feature_card">
-                    <div class="si-feature_icon">即時錯字分析系統</div><br>
-                    <div class="si-feature_desc">打字過程中即時標示錯誤的字，<br>立即修正手感與習慣。</div>
+
+        <section class="showcase_band">
+            <div class="showcase_stack">
+                <div class="split_row">
+                    <div class="split_media">
+                        <div class="pastel_backing is_blue">
+                            <div class="shot_window">
+                                <div class="browser_bar">
+                                    <span class="browser_dot"></span>
+                                    <span class="browser_dot"></span>
+                                    <span class="browser_dot"></span>
+                                    <span class="browser_url">主線練習模式</span>
+                                </div>
+                                <div class="shot_screen">
+                                    <img src="home_main.png" alt="主線練習截圖" onerror="this.style.display='none'; this.nextElementSibling.classList.add('is_visible');">
+                                    <div class="ui_fallback">
+                                        <span class="mock_kicker">主線模式 · 全注音 / 半注音 / 無注音</span>
+                                        <div class="mock_card">
+                                            <div class="mock_text">
+                                                <span class="mock_hl_ok">當手指記住每個注音的位置之後，</span><span class="mock_hl_cur">打</span>字速度自然就會越來越流暢。
+                                            </div>
+                                        </div>
+                                        <div style="font-size: 0.78rem; color: var(--ink-muted);">
+                                            即時虛擬鍵盤指法提示 ＋ 溫和錯字標記
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="split_copy">
+                        <span class="split_kicker">循序漸進</span>
+                        <h2 class="split_heading">三階注音輔助，<br>把指法練成肌肉記憶</h2>
+                        <p class="split_desc">從全注音提示、半注音過渡到無輔助盲打，搭配虛擬鍵盤指法高亮與即時錯字分析，讓初學者也能穩定建立不看鍵盤的輸入習慣。</p>
+                        <a href="TCTC2-0-main.html" class="btn_black">前往主線模式</a>
+                    </div>
                 </div>
-                <div class="si-feature_card">
-                    <div class="si-feature_icon">數據記錄圖表</div><br>
-                    <div class="si-feature_desc">每次練習結束自動計算速度<br>了解自己進步曲線。</div>
+
+                <div class="split_row is_reversed">
+                    <div class="split_media">
+                        <div class="pastel_backing is_pink">
+                            <div class="shot_window">
+                                <div class="browser_bar">
+                                    <span class="browser_dot"></span>
+                                    <span class="browser_dot"></span>
+                                    <span class="browser_dot"></span>
+                                    <span class="browser_url">多人連線對戰</span>
+                                </div>
+                                <div class="shot_screen">
+                                    <img src="home_battle.png" alt="多人對戰截圖" onerror="this.style.display='none'; this.nextElementSibling.classList.add('is_visible');">
+                                    <div class="ui_fallback">
+                                        <span class="mock_kicker">MULTIPLAYER · 1V1 與 2–6 人房</span>
+                                        <div class="mock_card">
+                                            <div class="mock_bar_row">
+                                                <span>你</span>
+                                                <div class="mock_bar_track"><div class="mock_bar_fill" style="width: 78%;"></div></div>
+                                                <span>78%</span>
+                                            </div>
+                                            <div class="mock_bar_row" style="margin-bottom: 0;">
+                                                <span>對手</span>
+                                                <div class="mock_bar_track"><div class="mock_bar_fill is_alt" style="width: 64%;"></div></div>
+                                                <span>64%</span>
+                                            </div>
+                                        </div>
+                                        <div style="font-size: 0.78rem; color: var(--ink-muted);">
+                                            1v1 隨機匹配 / 好友開房 / 本房勝場與成績趨勢
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="split_copy">
+                        <span class="split_kicker">即時競速</span>
+                        <h2 class="split_heading">1v1 隨機匹配，<br>或邀好友開房同場對決</h2>
+                        <p class="split_desc">支援 2 至 6 人房號開局、房主自訂練習題目與本房勝場累計；電腦與手機各自獨立配對，打完直接產生專屬成績卡分享。</p>
+                        <a href="TCTC2-0-battle.html" class="btn_black">進入多人對戰</a>
+                    </div>
                 </div>
-                <div class="si-feature_card">
-                    <div class="si-feature_icon">客製化三種難度</div><br>
-                    <div class="si-feature_desc">依照程度選擇練習內容，<br>從初級到高級挑戰循序漸進。</div>
+
+                <div class="split_row">
+                    <div class="split_media">
+                        <div class="pastel_backing is_sage">
+                            <div class="shot_window">
+                                <div class="browser_bar">
+                                    <span class="browser_dot"></span>
+                                    <span class="browser_dot"></span>
+                                    <span class="browser_dot"></span>
+                                    <span class="browser_url">挑戰與班級教室</span>
+                                </div>
+                                <div class="shot_screen">
+                                    <img src="home_challenge.png" alt="挑戰與教室截圖" onerror="this.style.display='none'; this.nextElementSibling.classList.add('is_visible');">
+                                    <div class="ui_fallback">
+                                        <span class="mock_kicker">CHALLENGE &amp; CLASSROOM</span>
+                                        <div class="mock_card">
+                                            <div class="mock_text" style="font-size: 0.88rem;">
+                                                30 秒～10 分鐘限時衝榜 · 全站排行榜 · 我的教室任務追蹤
+                                            </div>
+                                        </div>
+                                        <div style="font-size: 0.78rem; color: var(--ink-muted);">
+                                            支援老師開班指派任務、個人榮譽牆與成就徽章
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="split_copy">
+                        <span class="split_kicker">測速與教學</span>
+                        <h2 class="split_heading">限時挑戰衝榜，<br>也能建立你的專屬教室</h2>
+                        <p class="split_desc">想測極限可進入 30 秒至 10 分鐘挑戰模式搶進排行榜；老師則能透過「我的教室」發放代碼、指派進度任務並追蹤全班成長。</p>
+                        <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+                            <a href="TCTC2-0-challenge_lobby.html" class="btn_black">開始限時挑戰</a>
+                            <a href="TCTC2-0-classroom.html" class="hero_text_link">查看我的教室 →</a>
+                        </div>
+                    </div>
                 </div>
-            </div>
-            <div class="si-next-wrap">
-                <a href="#section3" class="si-scroll-cta si-btn">下一頁</a>
             </div>
         </section>
-        <section class="intro_third_section" id="section3">
-            <div class="intro_third_section_style">
-                <div class="intro_third_section_text1">
-                    <p class="intro_third_section_text1-1">
-                        選擇你的程度
-                    <p class="intro_third_section_text1-2">客製化自選難度</p>
-                    </p>
+
+        <section class="cta_section">
+            <div class="cta_card">
+                <div class="cta_copy">
+                    <h2>現在就打開鍵盤，測出你的真實打字速度</h2>
+                    <p>免安裝任何軟體，支援電腦盲打訓練與手機即時對戰。</p>
                 </div>
-                <div class="intro_third_section_flex">
-                    <div class="si-difficulty_card" onclick="window.location.href='TCTC2-0-main.html'">
-                        <div class="si-difficulty_level">LEVEL I</div>
-                        <div class="si-difficulty_name">初級</div>
-                        <div class="si-difficulty_desc">
-                            適合剛接觸中文打字的初學者或是學生<br>
-                            著重基礎指法熟悉與正確率培養，<br>
-                            先不追求速度，反而強調穩定。
-                        </div>
-                        <div class="si-difficulty_wpm">建議速度 ｜ 0 - 30 WPM</div>
-                    </div>
-                    <div class="si-difficulty_card" onclick="window.location.href='TCTC2-0-main.html'">
-                        <div class="si-difficulty_level">LEVEL II</div>
-                        <div class="si-difficulty_name">中級（推薦）</div>
-                        <div class="si-difficulty_desc">
-                            適合原本已經有基礎的使用者，<br>
-                            開始加入更長句子與標點符號，<br>
-                            訓練速度與準確率的平衡。
-                        </div>
-                        <div class="si-difficulty_wpm">建議速度 ｜ 30 - 75 WPM</div>
-                    </div>
-                    <div class="si-difficulty_card" onclick="window.location.href='TCTC2-0-main.html'">
-                        <div class="si-difficulty_level">LEVEL III</div>
-                        <div class="si-difficulty_name">高級</div>
-                        <div class="si-difficulty_desc">
-                            挑戰超高壓力情境，<br>
-                            內容包含複雜詞彙、部分英文、數字與長篇文章，<br>
-                            適合追求速度的玩家。
-                        </div>
-                        <div class="si-difficulty_wpm">建議速度 ｜ 75 WPM 以上</div>
-                    </div>
-                </div>
-                <div class="si-next-wrap">
-                    <a href="TCTC2-0-main.html" class="intro_first_section_text5_button si-btn">開始你的第一堂課程</a>
-                </div>
+                <a href="TCTC2-0-main.html" class="btn_white">立即免費開始</a>
             </div>
         </section>
     </main>
-    <footer class="intro_footer">
-        <div class="footer_div">
-            <div class="footer_col">
-                <p class="footer_col_title">回報問題</p>
-                <a class="footer_link" href="TCTC2-0-feedback.html">遇到問題或有建議？點我回報</a>
+
+    <footer class="site_footer">
+        <div class="footer_inner">
+            <div class="footer_top">
+                <div class="footer_brand_col">
+                    <a href="TCTC2-0-main.html" class="nav_brand">
+                        <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                        <span>TCTC.</span>
+                    </a>
+                    <p>專為繁體中文使用者設計的線上打字訓練與即時對戰平台。</p>
+                </div>
+
+                <div>
+                    <h3 class="footer_col_head">練習模式</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-main.html">主線模式</a>
+                        <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+                        <a href="TCTC2-0-battle.html">多人對戰</a>
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="footer_col_head">更多功能</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-ranking.html">全站排行榜</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+                        <a href="TCTC2-0-profile.html">外觀與設定</a>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="footer_col_head">聯絡與支援</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-details.html">常見問題</a>
+                        <a href="TCTC2-0-feedback.html">回報問題</a>
+                        <a href="mailto:tctc.official.tw@gmail.com">tctc.official.tw@gmail.com</a>
+                        <a href="https://discord.gg/PQJyqPN5R" target="_blank" rel="noopener">Discord</a>
+                        <a href="https://www.youtube.com/channel/UCIA5fwMrvGpvcQbG0ZX2ZLA" target="_blank" rel="noopener">YouTube</a>
+                    </div>
+                </div>
             </div>
-            <div class="footer_col">
-                <p class="footer_col_title">聯絡我們</p>
-                <a class="footer_link" href="mailto:tctc.official.tw@gmail.com">✉ tctc.official.tw@gmail.com</a>   
+
+            <div class="footer_bottom">
+                <span>&copy; 2026 TCTC2.0 繁中打字中心. All Rights Reserved.</span>
+                <span>Traditional Chinese Typing Center</span>
             </div>
-            <div class="footer_col">
-                <p class="footer_col_title">平台連結</p>
-                <a class="footer_link" href="https://www.youtube.com/channel/UCIA5fwMrvGpvcQbG0ZX2ZLA" target="_blank" rel="noopener">Youtube</a> 
-                <a class="footer_link" href="https://discord.gg/PQJyqPN5R" target="_blank" rel="noopener">Discord</a>  
-            </div>
-        </div>
-        
-        <div class="footer_copyright">
-            &copy; 2026 TCTC2.0 繁中打字中心. All Rights Reserved.
         </div>
     </footer>
-    <script src="TCTC2-0-mobile_nav.js"></script>    
-    <script src="TCTC2-0.js"></script>
-    <script src="TCTC2-0-difficulty_selet.js"></script>
-    <script src="TCTC2-0-level_data.js"></script>
 
-    
-    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
-    <script src="TCTC2-0-firebase.js?v=3"></script>
-    <script src="TCTC2-0-auth_ui.js"></script>
-    <script src="TCTC2-0-achv_data.js"></script>
-    <script src="TCTC2-0-achv_notify.js"></script>
-
+    <script>
+        (function () {
+            const toggle = document.getElementById("nav_mobile_toggle");
+            const drawer = document.getElementById("nav_mobile_drawer");
+            if (toggle && drawer) {
+                toggle.addEventListener("click", function () {
+                    drawer.classList.toggle("is_open");
+                });
+            }
+            const moreWrap = document.getElementById("nav_more_wrap");
+            const moreBtn = document.getElementById("nav_more_btn");
+            if (moreWrap && moreBtn) {
+                moreBtn.addEventListener("click", function (e) {
+                    e.stopPropagation();
+                    const open = moreWrap.classList.toggle("is_open");
+                    moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+                });
+                document.addEventListener("click", function (e) {
+                    if (!moreWrap.contains(e.target)) {
+                        moreWrap.classList.remove("is_open");
+                        moreBtn.setAttribute("aria-expanded", "false");
+                    }
+                });
+            }
+        })();
+    </script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>
 </body>
 </html>
