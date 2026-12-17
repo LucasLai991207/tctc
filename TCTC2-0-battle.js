@@ -67,6 +67,9 @@
     // 玩家對戰模式歷史平均 WPM（由 Firebase player_stats + localStorage 同步）
     let cachedPlayerBattleAvgWpm = 0;
     let hasRecordedThisMatch = false;
+    let hasRecordedBattleHistoryThisMatch = false;
+    const BATTLE_HISTORY_KEY = "tctc2.0-battle_history";
+    const BATTLE_CHART_POINTS = 40;
     let cachedPlayerDisplayName = (localStorage.getItem("username") || "").trim();
     let roomSessionWins = {};
     let winRecordedForCurrentRound = false;
@@ -353,6 +356,8 @@
                 if (name) cachedPlayerDisplayName = String(name).trim().slice(0, 16);
             });
         }
+
+        renderBattleProgressChart();
 
         if (typeof tctc_db !== "undefined") {
             tctc_db.ref(".info/serverTimeOffset").on("value", (snap) => {
@@ -690,6 +695,7 @@
         matchStarted = false;
         matchFinished = false;
         hasRecordedThisMatch = false;
+        hasRecordedBattleHistoryThisMatch = false;
         lastCountdownNum = null;
     }
 
@@ -998,6 +1004,7 @@
         arenaMeAcc.textContent = "100%";
         lastCountdownNum = null;
         hasRecordedThisMatch = false;
+        hasRecordedBattleHistoryThisMatch = false;
         winRecordedForCurrentRound = false;
         botPostMatchScheduled = false;
     }
@@ -1162,6 +1169,29 @@
         updateTypingMetrics(true);
     });
 
+    const BATTLE_NON_TYPING_KEYS = new Set([
+        "Tab", "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight",
+        "AltLeft", "AltRight", "CapsLock", "Escape", "MetaLeft", "MetaRight",
+        "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
+        "Home", "End", "PageUp", "PageDown", "Delete", "Insert",
+        "ContextMenu", "NumLock", "ScrollLock", "Pause", "PrintScreen"
+    ]);
+
+    arenaInput.addEventListener("keydown", (e) => {
+        if (!matchStarted || matchFinished) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.code === "Space") {
+            if (typeof Play_Space_Sound === "function") Play_Space_Sound();
+            return;
+        }
+        if (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Backspace") {
+            if (typeof Play_Enter_Sound === "function") Play_Enter_Sound();
+            return;
+        }
+        if (BATTLE_NON_TYPING_KEYS.has(e.code) || /^F([1-9]|1[0-9]|2[0-4])$/.test(e.code)) return;
+        if (typeof Play_Correct_Sound === "function") Play_Correct_Sound();
+    });
+
     arenaInput.addEventListener("input", (e) => {
         // 攔截單次非組字異常大量灌字（含手機語音聽寫或外掛腳本）
         const burstLimit = IS_MOBILE_DEVICE ? 5 : 12;
@@ -1206,14 +1236,8 @@
 
         if (shouldPlaySoundAndCheckFinish && typed.length > prevTypedLen) {
             const lastIdx = typed.length - 1;
-            if (lastIdx < targetLen) {
-                if (typed[lastIdx] === targetText[lastIdx]) {
-                    if (typed[lastIdx] === " " && typeof Play_Space_Sound === "function") {
-                        Play_Space_Sound();
-                    } else if (typeof Play_Correct_Sound === "function") {
-                        Play_Correct_Sound();
-                    }
-                } else if (typeof Play_Wrong_Sound === "function") {
+            if (lastIdx < targetLen && typed[lastIdx] !== targetText[lastIdx]) {
+                if (typeof Play_Wrong_Sound === "function") {
                     Play_Wrong_Sound();
                 }
             }
@@ -1501,6 +1525,17 @@
         const myRankIdx = ranked.findIndex((p) => p.id === myPlayerId);
         const myRank = myRankIdx >= 0 ? myRankIdx + 1 : ranked.length;
 
+        if (!hasRecordedBattleHistoryThisMatch && me && (Number(me.typedChars) || 0) >= 5 && (Number(me.wpm) || 0) > 0) {
+            hasRecordedBattleHistoryThisMatch = true;
+            appendBattleHistory({
+                wpm: Math.min(299, Math.round(Number(me.wpm) || 0)),
+                acc: me.acc !== undefined ? Math.round(Number(me.acc)) : 100,
+                win: Boolean(iWon),
+                diff: room.difficulty || "easy",
+                date: Date.now()
+            });
+        }
+
         if (resultTrophyIcon) {
             resultTrophyIcon.classList.toggle("is_hidden", !iWon);
         }
@@ -1719,6 +1754,95 @@
     });
 
     // ---------- 11. 玩家對戰平均速度紀錄 ＋ 快速隨機匹配 1v1 ＋ 擬真對手引擎 ----------
+    function getBattleHistory() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(BATTLE_HISTORY_KEY));
+            return Array.isArray(raw) ? raw : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function appendBattleHistory(entry) {
+        const list = getBattleHistory();
+        list.push(entry);
+        const trimmed = list.slice(-BATTLE_CHART_POINTS);
+        try {
+            localStorage.setItem(BATTLE_HISTORY_KEY, JSON.stringify(trimmed));
+        } catch (e) {}
+        renderBattleProgressChart();
+    }
+
+    function renderBattleProgressChart() {
+        const chartEl = document.getElementById("battle_progress_chart");
+        if (!chartEl) return;
+
+        const history = getBattleHistory().slice(-BATTLE_CHART_POINTS);
+        if (history.length < 2) {
+            chartEl.innerHTML = `
+                <div class="battle_chart_head">
+                    <h3 class="battle_chart_title">對戰表現趨勢</h3>
+                    <span class="battle_chart_summary">${history.length === 1 ? `已完成 1 場 · ${history[0].wpm} WPM` : "尚無足夠對戰紀錄"}</span>
+                </div>
+                <div class="battle_chart_empty">完成 2 場以上多人對戰後，這裡會自動繪製你的 WPM 趨勢與勝率變化</div>
+                <p class="battle_chart_meta">&nbsp;</p>
+            `;
+            return;
+        }
+
+        const svgW = 480;
+        const svgH = 96;
+        const padX = 14;
+        const padY = 14;
+        const wpms = history.map((r) => Number(r.wpm) || 0);
+        const maxWpm = Math.max.apply(null, wpms);
+        const minWpm = Math.min.apply(null, wpms);
+        const range = Math.max(maxWpm - minWpm, 1);
+        const avgWpm = Math.round(wpms.reduce((a, b) => a + b, 0) / wpms.length);
+        const winCount = history.filter((r) => r.win).length;
+        const winRate = Math.round((winCount / history.length) * 100);
+
+        const coords = history.map((r, i) => {
+            const x = padX + (i / (history.length - 1)) * (svgW - padX * 2);
+            const y = svgH - padY - (((Number(r.wpm) || 0) - minWpm) / range) * (svgH - padY * 2);
+            return { x, y, r };
+        });
+
+        const points = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+        const dots = coords.map((c) => {
+            const d = c.r.date
+                ? new Date(c.r.date).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric" })
+                : "—";
+            const outcome = c.r.win ? "勝利" : "落敗";
+            const tip = `${d}｜${c.r.wpm} WPM｜正確率 ${c.r.acc}%｜${outcome}`;
+            return `
+                <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="var(--accent-gold, #A9832E)" pointer-events="none" />
+                <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="10" fill="transparent" style="cursor:pointer;">
+                    <title>${tip}</title>
+                </circle>
+            `;
+        }).join("");
+
+        chartEl.innerHTML = `
+            <div class="battle_chart_head">
+                <h3 class="battle_chart_title">對戰表現趨勢（最近 ${history.length} 場）</h3>
+                <span class="battle_chart_summary">最高 ${maxWpm} WPM · 平均 ${avgWpm} WPM · 勝率 ${winRate}%</span>
+            </div>
+            <svg class="battle_chart_svg" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="none">
+                <polyline
+                    points="${points}"
+                    fill="none"
+                    stroke="var(--accent-gold, #A9832E)"
+                    stroke-width="2.5"
+                    stroke-linejoin="round"
+                    stroke-linecap="round"
+                />
+                ${dots}
+            </svg>
+            <p class="battle_chart_meta">將滑鼠停留在圓點上可查看該場詳細成績</p>
+        `;
+    }
+
     function loadPlayerBattleAvgWpm() {
         const localCached = Number(localStorage.getItem(`tctc_battle_avg_wpm_${DEVICE_BUCKET}`) || 0);
         if (localCached >= 10 && localCached < 300) {

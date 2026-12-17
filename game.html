@@ -29,10 +29,9 @@
 
     <link rel="stylesheet" href="TCTC2-0-xp_notify.css">
 
-    <script src="TCTC2-0-theme.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300;400;500;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@200;300;400;500;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --darker-blue: var(--darker-blue);
@@ -1049,10 +1048,10 @@
             justify-content: center;
             gap: 0.8rem;
             padding: 1.5rem 1rem;
-            font-family: 'Noto Serif TC', serif;
+            font-family: 'Noto Sans TC', sans-serif;
         }
         .key_intro_progress {
-            color: rgba(255,255,255,0.55);
+            color: var(--ink-muted, #858078);
             font-size: 0.95rem;
             letter-spacing: 1px;
         }
@@ -1075,9 +1074,9 @@
             80% { transform: translateX(6px); }
         }
         .key_intro_hint {
-            color: #ffffff;
+            color: var(--ink-primary, #141414);
             font-size: 1.05rem;
-            font-weight: 300;
+            font-weight: 400;
         }
         .key_intro_feedback {
             min-height: 1.6rem;
@@ -1085,48 +1084,70 @@
             font-weight: 500;
         }
         .key_intro_feedback_ok {
-            color: rgb(140,220,140);
+            color: var(--feedback-ok, #2E7D4F);
         }
         .key_intro_feedback_bad {
-            color: rgb(240,120,120);
+            color: var(--feedback-bad, #B83A2D);
         }
 
         .tut_demo_btn:hover {
             background-color: rgba(var(--accent-rgb), 0.18) !important;
         }
     </style>
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css">
 </head>
-<body>
-    <nav id="nav">
-        <img src="TCTC2.0 logo.png" class="logo_style" onclick="window.location.href='TCTC2-0-main.html'">
-        <div class="nav_css">
+<body class="paper_game">
+    <header class="site_nav">
+        <div class="nav_inner">
+            <a href="index.html" class="nav_brand">
+                <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                <span>TCTC.</span>
+            </a>
 
-            <div onclick="window.location.href='index.html'">關於我們</div>
-            <div class="nav_dropdown">
-                模式 <span class="nav_dropdown_arrow">≡</span>
-                <div class="nav_dropdown_menu">
-                    <div class="nav_dropdown_panel">
-                        <div class="nav_dropdown_item nav_dropdown_item_active" onclick="window.location.href='TCTC2-0-main.html'">主線模式</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-challenge_lobby.html'">挑戰模式</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-battle.html'">多人對戰</div>
+            <nav class="nav_links" aria-label="主要功能">
+                <a href="TCTC2-0-main.html" class="is_active">主線模式</a>
+                <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+                <a href="TCTC2-0-battle.html">多人對戰</a>
+                <div class="nav_more_wrap" id="nav_more_wrap">
+                    <button type="button" class="nav_more_btn" id="nav_more_btn" aria-expanded="false">
+                        <span>更多</span>
+                        <span class="nav_more_caret" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="nav_more_menu">
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-ranking.html">排行榜</a>
+                        <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+                        <a href="TCTC2-0-profile.html">外觀與設定</a>
+                        <a href="TCTC2-0-feedback.html">回報問題</a>
                     </div>
                 </div>
-            </div>
-            <div class="nav_dropdown">
-                更多 <span class="nav_dropdown_arrow">≡</span>
-                <div class="nav_dropdown_menu">
-                    <div class="nav_dropdown_panel">
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-ranking.html'">排行榜</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-profile.html'">設定</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-achievements.html'">個人榮譽牆</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-classroom.html'">我的教室</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-feedback.html'">回報問題</div>
+            </nav>
 
-                    </div>
-                </div>
+            <div class="nav_actions">
+                <a href="TCTC2-0-details.html" class="nav_faq_link">常見問題</a>
             </div>
+
+            <button type="button" class="nav_mobile_toggle" id="nav_mobile_toggle" aria-label="開啟選單">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
         </div>
-    </nav>
+
+        <div class="nav_mobile_drawer" id="nav_mobile_drawer">
+            <a href="TCTC2-0-main.html" class="is_active">主線模式</a>
+            <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+            <a href="TCTC2-0-battle.html">多人對戰</a>
+            <a href="TCTC2-0-custom.html">自訂模式</a>
+            <a href="TCTC2-0-classroom.html">我的教室</a>
+            <a href="TCTC2-0-ranking.html">排行榜</a>
+            <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+            <a href="TCTC2-0-profile.html">外觀與設定</a>
+            <a href="TCTC2-0-feedback.html">回報問題</a>
+            <a href="TCTC2-0-details.html">常見問題</a>
+        </div>
+    </header>
 
     <div class="game_top_left_controls">
         <div class="game_back_btn" onclick="window.location.href='TCTC2-0-main.html'"><img src="back_pointer_gold.png" alt="返回"></div>
@@ -1311,7 +1332,7 @@
 
         <div id="black_overlay" style="
             width: 100vw;
-            height: 100vh;background-color: rgba(0,0,0,0.4);z-index: 9998;
+            height: 100vh;background-color: var(--overlay-backdrop, rgba(20,20,20,0.45));z-index: 19990;
             position:fixed;
             top: 0;
             left: 0;
@@ -1326,20 +1347,22 @@
             left: 50%;
 
             transform: translate(-50%, -50%);
-            background-color: var(--darker-blue);
+            background-color: var(--bg-surface, var(--dark-blue));
+            color: var(--ink-primary, #141414);
 
             border: 1px solid var(--champagne-gold);
-            border-radius: 12px;
+            border-radius: 14px;
+            box-shadow: var(--toast-shadow, 0 14px 36px rgba(20,20,20,0.16));
 
             padding: 2rem 2.5rem;
 
-            z-index: 9999;
+            z-index: 20000;
 
-            width: 50rem;
+            width: min(50rem, 90vw);
 
             text-align: center;
 
-            opacity: 0.9;
+            opacity: 1;
         ">
             <div style="font-size: 5rem; margin-bottom: 1rem;">⌨️</div>
 
@@ -1348,7 +1371,7 @@
             </p>
 
             <div style="
-                background-color: var(--light-blue);
+                background-color: var(--callout-bg, var(--light-blue));
                 border-left: 3px solid var(--champagne-gold);
                 border-radius: 6px;
                 padding: 0.8rem 1.2rem;
@@ -1359,7 +1382,7 @@
                 line-height: 2rem;
 
                 font-size: 0.9rem;
-                color: #ddd;
+                color: var(--ink-primary, #141414);
             ">
                 1. 請切換至<b style="color: var(--champagne-gold);">英文輸入法</b><br>
                 2. 確認 <b style="color: var(--champagne-gold);">Caps Lock 未開啟</b><br>
@@ -1370,19 +1393,20 @@
                 document.getElementById('ime_warning_popup').style.display='none';
                 document.getElementById('black_overlay').style.display='none';
             " style="
-                background-color: var(--champagne-gold);
+                background-color: var(--btn-primary-bg, var(--ink-primary));
 
                 border: none;
 
-                padding: 0.6rem 2rem;
-                border-radius: 4px;
+                padding: 0.65rem 2.2rem;
+                border-radius: 999px;
 
-                font-family: 'Noto Serif TC', serif;
+                font-family: 'Noto Sans TC', sans-serif;
                 font-size: 0.95rem;
+                font-weight: 500;
 
                 letter-spacing: 2px;
 
-                color: var(--dark-blue);
+                color: var(--btn-primary-ink, var(--bg-canvas));
 
                 transition: all 200ms ease;
                 cursor: pointer;
@@ -1399,15 +1423,17 @@
             top:40%;
             left:50%;
             transform:translate(-50%,-50%);
-            background-color:var(--darker-blue);
+            background-color:var(--bg-surface, var(--dark-blue));
+            color:var(--ink-primary, #141414);
             border:1px solid var(--champagne-gold);
-            border-radius:12px;
-            padding:2rem; z-index:9999;
-            width:30rem;
+            border-radius:14px;
+            box-shadow: var(--toast-shadow, 0 14px 36px rgba(20,20,20,0.16));
+            padding:2rem; z-index:20000;
+            width:min(30rem, 90vw);
             ">
 
-            <p style="color:var(--champagne-gold); font-size:1.2rem; margin-bottom:1rem;">名詞解釋</p>
-            <p style="color:white; line-height:2rem;">
+            <p style="color:var(--champagne-gold); font-size:1.2rem; margin-bottom:1rem; font-weight:600;">名詞解釋</p>
+            <p style="color:var(--ink-primary, #141414); line-height:2rem;">
                 <b style="color:var(--champagne-gold);">WPM</b>（每分鐘字數）<br>
                 每分鐘打幾個中文字，以每個字平均3個注音計算。<br><br>
                 <b style="color:var(--champagne-gold);">準確率</b><br>
@@ -1418,15 +1444,18 @@
                 document.getElementById('black_overlay').style.display = 'none'
                 "
                 style="margin-top:1.5rem;
-                background-color:var(--champagne-gold);
+                background-color:var(--btn-primary-bg, var(--ink-primary));
+                color:var(--btn-primary-ink, var(--bg-canvas));
+                font-family:'Noto Sans TC', sans-serif;
+                font-weight:500;
                 border:none;
-                padding:0.5rem 1.5rem;
-                border-radius:4px;
+                padding:0.55rem 1.8rem;
+                border-radius:999px;
                 cursor:pointer;
-                transition: all 200ms ease-in-out;
+                transition: opacity 200ms ease-in-out;
                 "
-                onmouseover="this.style.backgroundColor='#fff'; this.style.boxShadow='0 0 10px var(--champagne-gold)';"
-                onmouseout="this.style.backgroundColor='var(--champagne-gold)'; this.style.boxShadow='none';"
+                onmouseover="this.style.opacity='0.88';"
+                onmouseout="this.style.opacity='1';"
             >
                 我知道了
             </button>
@@ -1460,7 +1489,32 @@
     <script src="TCTC2-0-typing_sound.js"></script>
 
     <script src="TCTC2-0-share_card.js"></script>
-    <script src="TCTC2-0-mobile_nav.js"></script>
+    <script>
+        (function () {
+            const toggle = document.getElementById("nav_mobile_toggle");
+            const drawer = document.getElementById("nav_mobile_drawer");
+            if (toggle && drawer) {
+                toggle.addEventListener("click", function () {
+                    drawer.classList.toggle("is_open");
+                });
+            }
+            const moreWrap = document.getElementById("nav_more_wrap");
+            const moreBtn = document.getElementById("nav_more_btn");
+            if (moreWrap && moreBtn) {
+                moreBtn.addEventListener("click", function (e) {
+                    e.stopPropagation();
+                    const open = moreWrap.classList.toggle("is_open");
+                    moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+                });
+                document.addEventListener("click", function (e) {
+                    if (!moreWrap.contains(e.target)) {
+                        moreWrap.classList.remove("is_open");
+                        moreBtn.setAttribute("aria-expanded", "false");
+                    }
+                });
+            }
+        })();
+    </script>
 
     <script src="TCTC2-0-tutorial_data.js"></script>
     <script src="TCTC2-0-tutorial_engine.js"></script>
@@ -1940,8 +1994,8 @@
                 const num = i + 1
                 const is_target = highlight_num === num
                 html += '<div style="min-width:2.6rem; padding:0.4rem 0.3rem; border-radius:6px; text-align:center; font-size:1.1rem; ' +
-                    'border:1px solid ' + (is_target ? 'var(--champagne-gold)' : 'rgba(255,255,255,0.3)') + '; ' +
-                    'background:' + (is_target ? 'rgba(var(--accent-rgb),0.18)' : 'transparent') + '; color:white;">' +
+                    'border:1px solid ' + (is_target ? 'var(--champagne-gold)' : 'var(--border-hairline, rgba(20,20,20,0.2))') + '; ' +
+                    'background:' + (is_target ? 'rgba(var(--accent-rgb),0.18)' : 'transparent') + '; color:var(--ink-primary, #141414);">' +
                     '<div>' + c + '</div>' +
                     '<div style="font-size:0.75rem; color:var(--champagne-gold); margin-top:0.2rem;">' + num + '</div>' +
                     '</div>'
@@ -1957,8 +2011,8 @@
                 ime_sim_container.innerHTML = Ime_Sim_Wrap(
                     "1 / 5",
                     "請按 <b style='color:var(--champagne-gold);'>↓（方向鍵下）</b>，叫出選字視窗",
-                    '<div style="text-align:center; font-size:1.3rem; color:#eee;font-weight:500;">你想要打出「舞」這個字</div>',
-                    '<div style="text-align:center; font-size:1.3rem; color:#eee;font-weight:500;">你打了 <b style="color:var(--champagne-gold);">ㄨˇ</b>，系統自動選成了「<span style="text-decoration:underline wavy var(--error-red);">五</span>」</div>'
+                    '<div style="text-align:center; font-size:1.3rem; color:var(--ink-primary, #141414);font-weight:500;">你想要打出「舞」這個字</div>',
+                    '<div style="text-align:center; font-size:1.3rem; color:var(--ink-primary, #141414);font-weight:500;">你打了 <b style="color:var(--champagne-gold);">ㄨˇ</b>，系統自動選成了「<span style="text-decoration:underline wavy var(--error-red);">五</span>」</div>'
                 )
             } else if(ime_sim_state === 1){
                 ime_sim_container.innerHTML = Ime_Sim_Wrap(
@@ -1970,13 +2024,13 @@
                 ime_sim_container.innerHTML = Ime_Sim_Wrap(
                     "3 / 5",
                     "接著練習改錯字：請按 <b style='color:var(--champagne-gold);'>←（左方向鍵）兩次</b>，把游標移到錯字「門」後面（目前已按 " + ime_sim_left_count + " / 2 次）",
-                    '<div style="text-align:center; font-size:1.3rem; color:#eee;">我<span style="text-decoration:underline wavy var(--error-red);">門</span>要打字<span style="opacity:0.5;">|</span></div>'
+                    '<div style="text-align:center; font-size:1.3rem; color:var(--ink-primary, #141414);">我<span style="text-decoration:underline wavy var(--error-red);">門</span>要打字<span style="opacity:0.5;">|</span></div>'
                 )
             } else if(ime_sim_state === 3){
                 ime_sim_container.innerHTML = Ime_Sim_Wrap(
                     "4 / 5",
                     "游標已經移到「門」後面了！請按 <b style='color:var(--champagne-gold);'>↓（方向鍵下）</b>，叫出這個字的選字視窗",
-                    '<div style="text-align:center; font-size:1.3rem; color:#eee;">我門<span style="opacity:0.5;">|</span>要打字</div>'
+                    '<div style="text-align:center; font-size:1.3rem; color:var(--ink-primary, #141414);">我門<span style="opacity:0.5;">|</span>要打字</div>'
                 )
             } else if(ime_sim_state === 4){
                 ime_sim_container.innerHTML = Ime_Sim_Wrap(
@@ -1989,7 +2043,7 @@
                 ime_sim_container.innerHTML =
                     '<div style="text-align:center; padding:0.8rem 0;">' +
                         '<div style="color:var(--champagne-gold); font-size:1.2rem; margin-bottom:0.3rem;font-weight:500;">✓ 太棒了，修正完成！</div>' +
-                        '<div style="font-size:1.2rem; color:#eee;"></div>' +
+                        '<div style="font-size:1.2rem; color:var(--ink-primary, #141414);"></div>' +
                     '</div>'
                 if(typeof ime_sim_on_done === "function") ime_sim_on_done()
             }
@@ -3049,7 +3103,7 @@
             game_container_input.style.border = "none"
 
             game_container_input.style.fontSize = "1.35rem"
-            game_container_input.style.color = "#fff"
+            game_container_input.style.color = "var(--ink-primary, #141414)"
             game_container_input.style.letterSpacing = "1px"
 
             game_container_input.style.padding = "0.3rem 0.2rem"
@@ -3112,6 +3166,29 @@
             }
         }
 
+        function Show_Mobile_Easy_Blocked() {
+            let overlay = document.getElementById("mobile_easy_block_overlay")
+            if (!overlay) {
+                overlay = document.createElement("div")
+                overlay.id = "mobile_easy_block_overlay"
+                overlay.style.cssText = "position:fixed; inset:0; z-index:25000; background:var(--overlay-backdrop, rgba(20,20,20,0.55)); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:20px; box-sizing:border-box;"
+                overlay.innerHTML =
+                    '<div style="background:var(--bg-surface,#FFFFFF); color:var(--ink-primary,#141414); border:1px solid var(--border-hairline,rgba(20,20,20,0.1)); border-radius:20px; padding:28px 22px; max-width:360px; width:100%; text-align:center; box-shadow:var(--toast-shadow,0 24px 60px rgba(20,20,20,0.18)); font-family:\'Noto Sans TC\',sans-serif; box-sizing:border-box;">' +
+                        '<p style="margin:0 0 6px; font-size:0.74rem; font-weight:600; letter-spacing:0.14em; color:var(--accent-gold,#A9832E);">僅限電腦鍵盤</p>' +
+                        '<h2 style="margin:0 0 10px; font-size:1.3rem; font-weight:700; color:var(--ink-primary,#141414);">初級模式不支援手機版</h2>' +
+                        '<p style="margin:0 0 22px; font-size:0.88rem; line-height:1.65; color:var(--ink-secondary,#57534E);">初級模式為實體鍵盤注音指法練習，無法在手機螢幕操作。手機用戶推薦直接體驗「挑戰模式」或「多人對戰」！</p>' +
+                        '<button type="button" onclick="window.location.href=\'TCTC2-0-main.html\'" style="width:100%; height:44px; border:none; border-radius:999px; background:var(--btn-primary-bg,#141414); color:var(--btn-primary-ink,#F4F2EE); font-family:\'Noto Sans TC\',sans-serif; font-size:0.94rem; font-weight:600; cursor:pointer; margin-bottom:10px;">返回主線大廳</button>' +
+                        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
+                            '<button type="button" onclick="window.location.href=\'TCTC2-0-challenge_lobby.html\'" style="height:40px; border-radius:999px; background:var(--bg-canvas,#F4F2EE); border:1px solid var(--border-hairline,rgba(20,20,20,0.12)); color:var(--ink-primary,#141414); font-family:\'Noto Sans TC\',sans-serif; font-size:0.86rem; font-weight:500; cursor:pointer;">挑戰模式</button>' +
+                            '<button type="button" onclick="window.location.href=\'TCTC2-0-battle.html\'" style="height:40px; border-radius:999px; background:var(--bg-canvas,#F4F2EE); border:1px solid var(--border-hairline,rgba(20,20,20,0.12)); color:var(--ink-primary,#141414); font-family:\'Noto Sans TC\',sans-serif; font-size:0.86rem; font-weight:500; cursor:pointer;">多人對戰</button>' +
+                        '</div>' +
+                    '</div>'
+                document.body.appendChild(overlay)
+            } else {
+                overlay.style.display = "flex"
+            }
+        }
+
         function Init() {
 
             if(typeof TCTC_Integrity !== "undefined") TCTC_Integrity.markAttemptStart()
@@ -3129,6 +3206,12 @@
 
             if (!stage) {
                 document.getElementById("game_stage_name").textContent = "找不到關卡：" + stageId
+                return
+            }
+
+            const is_mobile_device = window.innerWidth <= 768 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
+            if (is_mobile_device && typeof get_difficulty_by_stageid === "function" && get_difficulty_by_stageid(stage.id) === "easy") {
+                Show_Mobile_Easy_Blocked()
                 return
             }
             if(!stage.name3){
@@ -3409,10 +3492,10 @@
                     input_style_bar.id = "bopomofo_input_bar"
                     input_style_bar.style.width = "100%"
                     input_style_bar.style.boxSizing = "border-box"
-                    input_style_bar.style.backgroundColor = "var(--darker-blue)"
+                    input_style_bar.style.backgroundColor = "transparent"
                     input_style_bar.style.border = "none"
                     input_style_bar.style.fontSize = "1.5rem"
-                    input_style_bar.style.color = "#fff"
+                    input_style_bar.style.color = "var(--ink-primary, #141414)"
                     input_style_bar.style.padding = "0 1rem 0.3rem 1rem"
                     input_style_bar.style.lineHeight = "2.2rem"
                     input_style_bar.style.letterSpacing = "2px"

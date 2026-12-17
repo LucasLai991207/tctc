@@ -18,7 +18,7 @@ function Render_Tutorial_Stage(stage, stageId, container){
     const data = TUTORIAL_DATA[stageId]
     if(!data || !data.screens || data.screens.length === 0){
         // 理論上不會發生（表示這關被歸類成教學關，但資料檔忘了補），保底顯示錯誤訊息，不要讓畫面整個空白
-        container.innerHTML = '<p style="color:gray;text-align:center;padding:2rem 0;">這一關的教學內容還沒有設定，請回報這個問題。</p>'
+        container.innerHTML = '<p style="color:var(--ink-secondary, #57534E);text-align:center;padding:2rem 0;">這一關的教學內容還沒有設定，請回報這個問題。</p>'
         return
     }
 
@@ -85,24 +85,24 @@ function Render_Tutorial_Screen(){
     // 底下的按鈕只留「返回大廳」，讓玩家自己回大廳選下一關——
     // 不是每頁都能翻到下一頁的「上一頁/下一頁」，到了最後一頁就只剩這一個選項。
     const nav_buttons_html = is_last
-        ? `<button onclick="window.location.href='${TUT_LOBBY_URL}'" style="width:10rem; height:3rem; background-color:var(--champagne-gold); display:flex; justify-content:center; align-items:center; color:var(--dark-blue); font-family:'Noto Serif TC',serif; font-size:1rem; letter-spacing:2px; border:none; border-radius:4px; cursor:pointer; transition:all 200ms ease;">返回大廳</button>`
+        ? `<button onclick="window.location.href='${TUT_LOBBY_URL}'" style="width:10rem; height:3rem; background-color:var(--btn-primary-bg, var(--ink-primary)); display:flex; justify-content:center; align-items:center; color:var(--btn-primary-ink, var(--bg-canvas)); font-family:'Noto Sans TC',sans-serif; font-weight:500; font-size:0.95rem; letter-spacing:2px; border:none; border-radius:999px; cursor:pointer; transition:all 200ms ease;">返回大廳</button>`
         : `
-            <button onclick="window.location.href='${TUT_LOBBY_URL}'" style="width:8rem; height:3rem; background-color:transparent; display:flex; justify-content:center; align-items:center; color:rgba(255,255,255,0.55); font-family:'Noto Serif TC',serif; font-size:0.95rem; letter-spacing:2px; border:1px solid rgba(255,255,255,0.3); border-radius:4px; cursor:pointer; transition:all 200ms ease;">返回大廳</button>
-            ${can_prev ? `<button onclick="Tutorial_Prev_Screen()" style="width:8rem; height:3rem; background-color:transparent; display:flex; justify-content:center; align-items:center; color:var(--champagne-gold); font-family:'Noto Serif TC',serif; font-size:1rem; letter-spacing:2px; border:1px solid var(--champagne-gold); border-radius:4px; cursor:pointer; transition:all 200ms ease;">← 上一頁</button>` : ``}
-            <button id="tut_next_btn" onclick="Tutorial_Next_Screen()" style="${unlocked ? '' : 'display:none;'} width:10rem; height:3rem; background-color:var(--champagne-gold); justify-content:center; align-items:center; color:var(--dark-blue); font-family:'Noto Serif TC',serif; font-size:1rem; letter-spacing:2px; border:none; border-radius:4px; cursor:pointer; transition:all 200ms ease;">
+            <button onclick="window.location.href='${TUT_LOBBY_URL}'" style="width:8rem; height:3rem; background-color:transparent; display:flex; justify-content:center; align-items:center; color:var(--ink-secondary, #57534E); font-family:'Noto Sans TC',sans-serif; font-size:0.95rem; letter-spacing:2px; border:1px solid var(--border-hairline, rgba(20,20,20,0.18)); border-radius:999px; cursor:pointer; transition:all 200ms ease;">返回大廳</button>
+            ${can_prev ? `<button onclick="Tutorial_Prev_Screen()" style="width:8rem; height:3rem; background-color:transparent; display:flex; justify-content:center; align-items:center; color:var(--accent-gold, var(--champagne-gold)); font-family:'Noto Sans TC',sans-serif; font-size:0.95rem; letter-spacing:2px; border:1px solid var(--accent-gold, var(--champagne-gold)); border-radius:999px; cursor:pointer; transition:all 200ms ease;">← 上一頁</button>` : ``}
+            <button id="tut_next_btn" onclick="Tutorial_Next_Screen()" style="${unlocked ? '' : 'display:none;'} width:10rem; height:3rem; background-color:var(--btn-primary-bg, var(--ink-primary)); justify-content:center; align-items:center; color:var(--btn-primary-ink, var(--bg-canvas)); font-family:'Noto Sans TC',sans-serif; font-weight:500; font-size:0.95rem; letter-spacing:2px; border:none; border-radius:999px; cursor:pointer; transition:all 200ms ease;">
                 下一頁 →
             </button>
         `
 
     TUT_container.innerHTML = `
-        <div style="text-align: left; max-width: 900px; margin: 0 auto; font-family: 'Noto Serif TC', serif; color: white; font-weight: 150; position: relative; font-size: 0.9rem;">
-            <p style="text-align:center; color:rgba(255,255,255,0.35); font-size:0.75rem; letter-spacing:2px; margin-bottom:1rem;">
+        <div style="text-align: left; max-width: 900px; margin: 0 auto; font-family: 'Noto Sans TC', sans-serif; color: var(--ink-primary, #141414); font-weight: 400; position: relative; font-size: 0.96rem; line-height: 1.75;">
+            <p style="text-align:center; color:var(--ink-muted, #858078); font-size:0.78rem; letter-spacing:2px; margin-bottom:1rem;">
                 ${TUT_idx + 1} / ${TUT_screens.length}
             </p>
 
             ${screen.html}
 
-            ${(screen.interactive && !unlocked) ? `<p id="tut_gate_hint" style="color: gray; font-size: 0.9rem; text-align: center; margin-top: 1.5rem;">完成上面的練習後，就可以繼續囉！</p>` : ``}
+            ${(screen.interactive && !unlocked) ? `<p id="tut_gate_hint" style="color: var(--ink-secondary, #57534E); font-size: 0.9rem; text-align: center; margin-top: 1.5rem;">完成上面的練習後，就可以繼續囉！</p>` : ``}
 
             <div style="display:flex; justify-content:center; align-items:center; gap:0.8rem; margin-top: 1.5rem; flex-wrap: wrap;">
                 ${nav_buttons_html}

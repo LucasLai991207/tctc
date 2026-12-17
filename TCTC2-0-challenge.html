@@ -29,12 +29,9 @@
     <!-- 【新增】XP 增加/升級提示卡樣式 -->
     <link rel="stylesheet" href="TCTC2-0-xp_notify.css">
 
-    <!-- 【新增】全站配色主題系統：務必放在 CSS 之後、其他 script 之前，同步載入避免換色閃爍 -->
-    <script src="TCTC2-0-theme.js"></script>
-
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@200;300;400;500;700&display=swap" rel="stylesheet">
 
     <style>
         body{
@@ -502,38 +499,60 @@
             margin-top: 1.5rem;
         }
     </style>
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css">
 </head>
-<body>
-    <nav id="nav">
-        <img src="TCTC2.0 logo.png" class="logo_style" onclick="window.location.href='TCTC2-0-main.html'">
-        <div class="nav_css">
-            <div onclick="window.location.href='TCTC2-0-details.html'">常見問題</div>
-            <div class="nav_dropdown">
-                模式 <span class="nav_dropdown_arrow">≡</span>
-                <div class="nav_dropdown_menu">
-                    <div class="nav_dropdown_panel">
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-main.html'">主線模式</div>
-                        <div class="nav_dropdown_item nav_dropdown_item_active" onclick="window.location.href='TCTC2-0-challenge_lobby.html'">挑戰模式</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-battle.html'">多人對戰</div>
-                        <!-- 【新增】自訂模式入口 -->
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-custom.html'">自訂模式</div>
+<body class="paper_challenge_play">
+    <header class="site_nav">
+        <div class="nav_inner">
+            <a href="index.html" class="nav_brand">
+                <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                <span>TCTC.</span>
+            </a>
+
+            <nav class="nav_links" aria-label="主要功能">
+                <a href="TCTC2-0-main.html">主線模式</a>
+                <a href="TCTC2-0-challenge_lobby.html" class="is_active">挑戰模式</a>
+                <a href="TCTC2-0-battle.html">多人對戰</a>
+                <div class="nav_more_wrap" id="nav_more_wrap">
+                    <button type="button" class="nav_more_btn" id="nav_more_btn" aria-expanded="false">
+                        <span>更多</span>
+                        <span class="nav_more_caret" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="nav_more_menu">
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-ranking.html">排行榜</a>
+                        <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+                        <a href="TCTC2-0-profile.html">外觀與設定</a>
+                        <a href="TCTC2-0-feedback.html">回報問題</a>
                     </div>
                 </div>
+            </nav>
+
+            <div class="nav_actions">
+                <a href="TCTC2-0-details.html" class="nav_faq_link">常見問題</a>
             </div>
-            <div class="nav_dropdown">
-                更多 <span class="nav_dropdown_arrow">≡</span>
-                <div class="nav_dropdown_menu">
-                    <div class="nav_dropdown_panel">
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-ranking.html'">排行榜</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-profile.html'">設定</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-achievements.html'">個人榮譽牆</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-classroom.html'">我的教室</div>
-                        <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-feedback.html'">回報問題</div>
-                    </div>
-                </div>
-            </div>
+
+            <button type="button" class="nav_mobile_toggle" id="nav_mobile_toggle" aria-label="開啟選單">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
         </div>
-    </nav>
+
+        <div class="nav_mobile_drawer" id="nav_mobile_drawer">
+            <a href="TCTC2-0-main.html">主線模式</a>
+            <a href="TCTC2-0-challenge_lobby.html" class="is_active">挑戰模式</a>
+            <a href="TCTC2-0-battle.html">多人對戰</a>
+            <a href="TCTC2-0-custom.html">自訂模式</a>
+            <a href="TCTC2-0-classroom.html">我的教室</a>
+            <a href="TCTC2-0-ranking.html">排行榜</a>
+            <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+            <a href="TCTC2-0-profile.html">外觀與設定</a>
+            <a href="TCTC2-0-feedback.html">回報問題</a>
+            <a href="TCTC2-0-details.html">常見問題</a>
+        </div>
+    </header>
 
     <div class="game_back_btn" onclick="Confirm_Leave_Challenge()"><img src="back_pointer_gold.png" alt="返回"></div>
     <!-- ===== 【新增】不用打完這關也能看排名的浮動按鈕，固定貼在返回鍵旁邊 =====
@@ -738,7 +757,32 @@
     <!-- 【新增】成績分享卡（共用模組，跟 game.html 用同一份） -->
     <script src="TCTC2-0-share_card.js"></script>
     <script src="TCTC2-0-challenge.js"></script>
-    <script src="TCTC2-0-mobile_nav.js"></script>    
+    <script>
+        (function () {
+            const toggle = document.getElementById("nav_mobile_toggle");
+            const drawer = document.getElementById("nav_mobile_drawer");
+            if (toggle && drawer) {
+                toggle.addEventListener("click", function () {
+                    drawer.classList.toggle("is_open");
+                });
+            }
+            const moreWrap = document.getElementById("nav_more_wrap");
+            const moreBtn = document.getElementById("nav_more_btn");
+            if (moreWrap && moreBtn) {
+                moreBtn.addEventListener("click", function (e) {
+                    e.stopPropagation();
+                    const open = moreWrap.classList.toggle("is_open");
+                    moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+                });
+                document.addEventListener("click", function (e) {
+                    if (!moreWrap.contains(e.target)) {
+                        moreWrap.classList.remove("is_open");
+                        moreBtn.setAttribute("aria-expanded", "false");
+                    }
+                });
+            }
+        })();
+    </script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>
 
 </body>

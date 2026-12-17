@@ -103,24 +103,65 @@ function Get_Typing_Sound_Enabled(){
 // 每次都用 createBufferSource() 建立一個新的播放節點——AudioBufferSourceNode
 // 是「用過即丟」的一次性節點，沒辦法重複播放，玩家連續打字（同一個音效很短時間內被
 // 呼叫很多次）才能疊在一起播放，不會互相打斷、也不會有「上一個還沒播完就被切掉」的問題。
+// ===== 內建合成鍵軸點擊備援：當音檔尚在載入或瀏覽器攔截本機 fetch 時，確保每個按鍵仍有清脆聲音 =====
+function _Play_Synth_Click(key){
+    if(!typing_sound_ctx || !typing_sound_enabled) return
+    const now = typing_sound_ctx.currentTime
+    const osc = typing_sound_ctx.createOscillator()
+    const gain = typing_sound_ctx.createGain()
+
+    if(key === "wrong"){
+        osc.type = "triangle"
+        osc.frequency.setValueAtTime(190, now)
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.08)
+        gain.gain.setValueAtTime(0.001, now)
+        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.008)
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09)
+        osc.connect(gain)
+        gain.connect(typing_sound_ctx.destination)
+        osc.start(now)
+        osc.stop(now + 0.095)
+        return
+    }
+
+    const freq = (key === "space") ? 185 : (key === "enter") ? 240 : (key === "click2" ? 420 : 480)
+    osc.type = "sine"
+    osc.frequency.setValueAtTime(freq, now)
+    osc.frequency.exponentialRampToValueAtTime(Math.max(80, freq * 0.45), now + 0.028)
+
+    gain.gain.setValueAtTime(0.001, now)
+    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.004)
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032)
+
+    osc.connect(gain)
+    gain.connect(typing_sound_ctx.destination)
+    osc.start(now)
+    osc.stop(now + 0.036)
+}
+
 function _Play_Buffer(key){
     if(!typing_sound_enabled) return
     if(!typing_sound_ctx) return   // 還沒 Init_Typing_Sound()，或瀏覽器不支援
 
     const buffer = typing_sound_buffers[key]
-    if(!buffer) return   // 音效還沒載完，或根本沒有這個檔案（例如 wrong 目前沒有音檔）
-
-    // 瀏覽器的自動播放政策：AudioContext 常常會是 suspended 狀態，
-    // 這裡的 resume() 是不需要 await 的，就算這次還沒 resume 完成、這一下沒發出聲音，
-    // 之後很快就會 resume 好，不影響接下來的打字音效。
-    if(typing_sound_ctx.state === "suspended"){
-        typing_sound_ctx.resume().catch(function(){})
+    const playNow = function(){
+        if(buffer){
+            const source = typing_sound_ctx.createBufferSource()
+            source.buffer = buffer
+            source.connect(typing_sound_ctx.destination)
+            source.start(0)
+        } else if(key !== "complete"){
+            _Play_Synth_Click(key)
+        }
     }
 
-    const source = typing_sound_ctx.createBufferSource()
-    source.buffer = buffer
-    source.connect(typing_sound_ctx.destination)
-    source.start(0)
+    // 若 AudioContext 尚在 suspended，必須先等 resume() 解析再播，否則前幾下會靜音
+    if(typing_sound_ctx.state === "suspended"){
+        typing_sound_ctx.resume().then(playNow).catch(function(){})
+        return
+    }
+
+    playNow()
 }
 
 // ===== 打對一般字：兩種音效隨機混音，避免一直重複同一個聲音聽起來很單調 =====

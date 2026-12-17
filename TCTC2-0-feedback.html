@@ -27,49 +27,74 @@
         <link rel="stylesheet" href="TCTC2-0-auth_ui.css">
         <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
 
-        <script src="TCTC2-0-theme.js"></script>
-
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300;400;500;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
-        <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300;400;500&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@200;300;400;500;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="TCTC2-0-paper_design.css">
     </head>
-    <body>
-        <nav id="nav">
-            <img src="TCTC2.0 logo.png" class="logo_style" onclick="window.location.href='TCTC2-0-main.html'">
-            <div class="nav_css">
-                <div onclick="window.location.href='TCTC2-0-details.html'">常見問題</div>
-                <div class="nav_dropdown">
-                    模式 <span class="nav_dropdown_arrow">≡</span>
-                    <div class="nav_dropdown_menu">
-                        <div class="nav_dropdown_panel">
-                            <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-main.html'">主線模式</div>
-                            <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-challenge_lobby.html'">挑戰模式</div>
-                            <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-battle.html'">多人對戰</div>
-                            <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-custom.html'">自訂模式</div>
-                        </div>
+    <body class="paper_subpage">
+    <header class="site_nav">
+        <div class="nav_inner">
+            <a href="index.html" class="nav_brand">
+                <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                <span>TCTC.</span>
+            </a>
+
+            <nav class="nav_links" aria-label="主要功能">
+                <a href="TCTC2-0-main.html">主線模式</a>
+                <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+                <a href="TCTC2-0-battle.html">多人對戰</a>
+                <div class="nav_more_wrap" id="nav_more_wrap">
+                    <button type="button" class="nav_more_btn" id="nav_more_btn" aria-expanded="false">
+                        <span>更多</span>
+                        <span class="nav_more_caret" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="nav_more_menu">
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-ranking.html">排行榜</a>
+                        <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+                        <a href="TCTC2-0-profile.html">外觀與設定</a>
+                        <a href="TCTC2-0-feedback.html" class="is_active">回報問題</a>
                     </div>
                 </div>
-                <div class="nav_dropdown">
-                    更多 <span class="nav_dropdown_arrow">≡</span>
-                    <div class="nav_dropdown_menu">
-                        <div class="nav_dropdown_panel">
-                            <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-ranking.html'">排行榜</div>
-                            <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-profile.html'">設定</div>
-                            <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-achievements.html'">個人榮譽牆</div>
-                            <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-classroom.html'">我的教室</div>
-                            <div class="nav_dropdown_item" onclick="window.location.href='TCTC2-0-feedback.html'">回報問題</div>
-                        </div>
-                    </div>
-                </div>
+            </nav>
+
+            <div class="nav_actions">
+                <a href="TCTC2-0-details.html" class="nav_faq_link">常見問題</a>
             </div>
-        </nav>
+
+            <button type="button" class="nav_mobile_toggle" id="nav_mobile_toggle" aria-label="開啟選單">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+
+        <div class="nav_mobile_drawer" id="nav_mobile_drawer">
+            <a href="TCTC2-0-main.html">主線模式</a>
+            <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+            <a href="TCTC2-0-battle.html">多人對戰</a>
+            <a href="TCTC2-0-custom.html">自訂模式</a>
+            <a href="TCTC2-0-classroom.html">我的教室</a>
+            <a href="TCTC2-0-ranking.html">排行榜</a>
+            <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+            <a href="TCTC2-0-profile.html">外觀與設定</a>
+            <a href="TCTC2-0-feedback.html" class="is_active">回報問題</a>
+            <a href="TCTC2-0-details.html">常見問題</a>
+        </div>
+    </header>
 
         <main class="profile_main_style" style="justify-content: flex-start;">
             <section class="profile_first_section">
-                <div class="profile_page_header" style="text-align: left; max-width: 46rem; margin: 3rem auto 2rem; padding: 0 1.2rem;">
-                    <h1 class="profile_page_title" style="margin-top: 0; text-align: center;">意見回報</h1>
-                    <p class="profile_page_subtitle">錯誤回報、功能建議，或任何想讓我們知道的事</p>
+                <div style="max-width: 46rem; margin: 0 auto; padding: 36px 1.2rem 0;">
+                    <div class="lobby_top_bar">
+                        <h1 class="lobby_page_title">意見回報</h1>
+                        <div class="main_lobby_back_to_intro_button" onclick="window.history.back()">
+                            <img src="back_pointer_gold.png" alt="返回">
+                            <span>返回</span>
+                        </div>
+                    </div>
                 </div>
 
                 <div style="max-width: 46rem; margin: 0 auto; padding: 0 1.2rem;">
@@ -107,22 +132,78 @@
 
         <div id="feedback_toast" class="profile_toast"></div>
 
-        <footer class="intro_footer">
-            <div class="footer_div">
-                <div class="footer_col">
-                    <p class="footer_col_title">聯絡我們</p>
-                    <a class="footer_link" href="mailto:tctc.official.tw@gmail.com">✉ tctc.official.tw@gmail.com</a>
+        <footer class="site_footer">
+        <div class="footer_inner">
+            <div class="footer_top">
+                <div class="footer_brand_col">
+                    <a href="index.html" class="nav_brand">
+                        <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                        <span>TCTC.</span>
+                    </a>
+                    <p>專為繁體中文使用者設計的線上打字訓練與即時對戰平台。</p>
                 </div>
-                <div class="footer_col">
-                    <p class="footer_col_title">平台連結</p>
-                    <a class="footer_link" href="https://www.youtube.com/channel/UCIA5fwMrvGpvcQbG0ZX2ZLA" target="_blank" rel="noopener">Youtube</a>
-                    <a class="footer_link" href="https://discord.gg/PQJyqPN5R" target="_blank" rel="noopener">Discord</a>
+                <div>
+                    <h3 class="footer_col_head">練習模式</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-main.html">主線模式</a>
+                        <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+                        <a href="TCTC2-0-battle.html">多人對戰</a>
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">更多功能</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-ranking.html">全站排行榜</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+                        <a href="TCTC2-0-profile.html">外觀與設定</a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">聯絡與支援</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-details.html">常見問題</a>
+                        <a href="TCTC2-0-feedback.html">回報問題</a>
+                        <a href="mailto:tctc.official.tw@gmail.com">tctc.official.tw@gmail.com</a>
+                        <a href="https://discord.gg/PQJyqPN5R" target="_blank" rel="noopener">Discord</a>
+                        <a href="https://www.youtube.com/channel/UCIA5fwMrvGpvcQbG0ZX2ZLA" target="_blank" rel="noopener">YouTube</a>
+                    </div>
                 </div>
             </div>
-            <div class="footer_copyright">
-                &copy; 2026 TCTC2.0 繁中打字中心. All Rights Reserved.
+            <div class="footer_bottom">
+                <span>&copy; 2026 TCTC2.0 繁中打字中心. All Rights Reserved.</span>
+                <span>Traditional Chinese Typing Center</span>
             </div>
-        </footer>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const toggle = document.getElementById("nav_mobile_toggle");
+            const drawer = document.getElementById("nav_mobile_drawer");
+            if (toggle && drawer) {
+                toggle.addEventListener("click", function () {
+                    drawer.classList.toggle("is_open");
+                });
+            }
+            const moreWrap = document.getElementById("nav_more_wrap");
+            const moreBtn = document.getElementById("nav_more_btn");
+            if (moreWrap && moreBtn) {
+                moreBtn.addEventListener("click", function (e) {
+                    e.stopPropagation();
+                    const open = moreWrap.classList.toggle("is_open");
+                    moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+                });
+                document.addEventListener("click", function (e) {
+                    if (!moreWrap.contains(e.target)) {
+                        moreWrap.classList.remove("is_open");
+                        moreBtn.setAttribute("aria-expanded", "false");
+                    }
+                });
+            }
+        })();
+    </script>
 
         <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
         <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
@@ -131,7 +212,6 @@
         <script src="TCTC2-0-auth_ui.js"></script>
         <script src="TCTC2-0-online_time.js"></script>
         <script src="TCTC2-0-feedback.js"></script>
-        <script src="TCTC2-0-mobile_nav.js"></script>
         <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>
     </body>
 </html>
