@@ -1145,6 +1145,9 @@
         }
     });
 
+    let lastCompEndAt = 0;
+    let recentKeydownTimes = [];
+
     arenaInput.addEventListener("compositionstart", () => {
         isComposing = true;
         compUpdateSteps = 0;
@@ -1161,11 +1164,14 @@
     arenaInput.addEventListener("compositionend", () => {
         isComposing = false;
         const addedLen = arenaInput.value.length - lastValidInputValue.length;
-        if (IS_MOBILE_DEVICE && (addedLen >= 6 || (addedLen >= 3 && !compSawKeystrokeChars && compUpdateSteps < 2))) {
+        // 允許手機正常注音先組完一整段再送出（會有注音符號與多次 compositionupdate）；
+        // 只攔截完全沒經過注音/按鍵組字步驟就瞬間灌入 4 字以上（典型語音聽寫）
+        if (IS_MOBILE_DEVICE && addedLen >= 4 && !compSawKeystrokeChars && compUpdateSteps <= 1) {
             arenaInput.value = lastValidInputValue;
-            showToast("這種遊戲都要作弊？");
+            showToast("偵測到非鍵盤語音輸入，已攔截！");
             return;
         }
+        lastCompEndAt = Date.now();
         updateTypingMetrics(true);
     });
 
@@ -1180,6 +1186,9 @@
     arenaInput.addEventListener("keydown", (e) => {
         if (!matchStarted || matchFinished) return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const now = Date.now();
+        recentKeydownTimes.push(now);
+        recentKeydownTimes = recentKeydownTimes.filter((t) => now - t <= 800);
         if (e.code === "Space") {
             if (typeof Play_Space_Sound === "function") Play_Space_Sound();
             return;
@@ -1193,9 +1202,14 @@
     });
 
     arenaInput.addEventListener("input", (e) => {
-        // 攔截單次非組字異常大量灌字（含手機語音聽寫或外掛腳本）
-        const burstLimit = IS_MOBILE_DEVICE ? 5 : 12;
-        if (!isComposing && arenaInput.value.length - lastValidInputValue.length >= burstLimit) {
+        const now = Date.now();
+        const justFinishedComp = (now - lastCompEndAt) < 120;
+        const addedLen = arenaInput.value.length - lastValidInputValue.length;
+        const burstLimit = IS_MOBILE_DEVICE ? 8 : 12;
+        recentKeydownTimes = recentKeydownTimes.filter((t) => now - t <= 800);
+        // 忽略剛通過 compositionend 驗證的緊接 input 事件；
+        // 僅在非組字、無正常按鍵紀錄卻瞬間灌入大量字元時攔截
+        if (!isComposing && !justFinishedComp && addedLen >= burstLimit && recentKeydownTimes.length < 2) {
             arenaInput.value = lastValidInputValue;
             showToast(IS_MOBILE_DEVICE ? "偵測到語音輸入或異常批次輸入，已攔截！" : "偵測到異常批次輸入，已攔截！");
             return;

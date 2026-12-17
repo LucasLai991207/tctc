@@ -1493,17 +1493,16 @@ body.paper_battle #join_room_code_input:focus {
 body.paper_battle .battle_primary_btn {
     padding: 11px 24px;
     border-radius: 10px;
-    background-color: var(--ink-primary);
-    border: 1px solid var(--ink-primary);
-    color: var(--bg-canvas);
+    background-color: var(--btn-primary-bg, var(--ink-primary));
+    border: 1px solid var(--btn-primary-bg, var(--ink-primary));
+    color: var(--btn-primary-ink, var(--bg-canvas));
     font-size: 0.92rem;
     font-weight: 500;
     letter-spacing: 0;
 }
 
 body.paper_battle .battle_primary_btn:hover:not(:disabled) {
-    background-color: #2C2A27;
-    opacity: 1;
+    opacity: 0.88;
 }
 
 body.paper_battle .battle_primary_btn.is_ready {

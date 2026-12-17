@@ -51,6 +51,13 @@
             border-bottom: 1px solid var(--border-hairline);
         }
 
+        :root[data-theme="dark"] .hero_section {
+            background:
+                radial-gradient(circle at 18% 18%, rgba(212, 178, 89, 0.14) 0%, transparent 52%),
+                radial-gradient(circle at 82% 24%, rgba(212, 178, 89, 0.08) 0%, transparent 54%),
+                linear-gradient(155deg, #171614 0%, #121210 55%, #1A1814 100%);
+        }
+
         .hero_inner {
             max-width: 1100px;
             margin: 0 auto;
@@ -98,7 +105,7 @@
             font-weight: 500;
             color: var(--ink-primary);
             padding-bottom: 2px;
-            border-bottom: 1px solid rgba(20, 20, 20, 0.35);
+            border-bottom: 1px solid rgba(var(--text-rgb), 0.35);
             transition: border-color 0.18s ease, color 0.18s ease;
         }
 
@@ -464,6 +471,12 @@
             justify-content: space-between;
             gap: 36px;
             color: #F4F2EE;
+        }
+
+        :root[data-theme="dark"] .cta_card {
+            background-color: var(--bg-surface);
+            border: 1px solid rgba(var(--accent-rgb), 0.32);
+            color: var(--ink-primary);
         }
 
         .cta_copy h2 {
