@@ -80,6 +80,10 @@
     let isComposing = false;
     let compUpdateSteps = 0;
     let compSawKeystrokeChars = false;
+    let lastCompEndAt = 0;
+    let recentKeydownTimes = [];
+    let voiceSuspicionChars = 0;
+    let lastVerifiedKeystrokeValue = "";
     let matchStarted = false;
     let matchFinished = false;
     let matchStartLocalMs = 0;
@@ -994,6 +998,10 @@
         arenaInput.disabled = true;
         prevTypedLen = 0;
         lastValidInputValue = "";
+        lastVerifiedKeystrokeValue = "";
+        voiceSuspicionChars = 0;
+        recentKeydownTimes = [];
+        lastCompEndAt = 0;
         isComposing = false;
         matchTimeLimitSec = DIFF_TIME_LIMITS[room.difficulty] || 60;
         lastEndTickSec = null;
@@ -1145,8 +1153,33 @@
         }
     });
 
-    let lastCompEndAt = 0;
-    let recentKeydownTimes = [];
+    function checkStreamingVoiceCheat(addedText, sawCompKeystrokes) {
+        if (!IS_MOBILE_DEVICE || !addedText) return false;
+        const hanCount = (addedText.match(/[\u4E00-\u9FFF]/g) || []).length;
+        if (hanCount <= 0) return false;
+
+        const now = Date.now();
+        recentKeydownTimes = recentKeydownTimes.filter((t) => now - t <= 1200);
+
+        // 有實際鍵盤按鍵或注音/字母組字過程 → 屬於正常打字，清零懷疑值
+        if (sawCompKeystrokes || recentKeydownTimes.length > 0) {
+            voiceSuspicionChars = 0;
+            lastVerifiedKeystrokeValue = arenaInput.value;
+            return false;
+        }
+
+        // 無按鍵紀錄且無注音組字卻連續冒出中文字（含分段串流式語音輸入）
+        voiceSuspicionChars += hanCount;
+        if (voiceSuspicionChars >= 3) {
+            arenaInput.value = lastVerifiedKeystrokeValue;
+            lastValidInputValue = lastVerifiedKeystrokeValue;
+            voiceSuspicionChars = 0;
+            showToast("偵測到語音輸入，已攔截！");
+            updateTypingMetrics(false);
+            return true;
+        }
+        return false;
+    }
 
     arenaInput.addEventListener("compositionstart", () => {
         isComposing = true;
@@ -1158,17 +1191,15 @@
         compUpdateSteps++;
         if (e.data && /[\u3105-\u312F\u02D9\u02CA\u02C7\u02CBa-zA-Z0-9]/.test(e.data)) {
             compSawKeystrokeChars = true;
+            voiceSuspicionChars = 0;
+            lastVerifiedKeystrokeValue = lastValidInputValue;
         }
     });
 
     arenaInput.addEventListener("compositionend", () => {
         isComposing = false;
-        const addedLen = arenaInput.value.length - lastValidInputValue.length;
-        // 允許手機正常注音先組完一整段再送出（會有注音符號與多次 compositionupdate）；
-        // 只攔截完全沒經過注音/按鍵組字步驟就瞬間灌入 4 字以上（典型語音聽寫）
-        if (IS_MOBILE_DEVICE && addedLen >= 4 && !compSawKeystrokeChars && compUpdateSteps <= 1) {
-            arenaInput.value = lastValidInputValue;
-            showToast("偵測到非鍵盤語音輸入，已攔截！");
+        const addedText = arenaInput.value.slice(lastValidInputValue.length);
+        if (checkStreamingVoiceCheat(addedText, compSawKeystrokeChars)) {
             return;
         }
         lastCompEndAt = Date.now();
@@ -1188,7 +1219,9 @@
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const now = Date.now();
         recentKeydownTimes.push(now);
-        recentKeydownTimes = recentKeydownTimes.filter((t) => now - t <= 800);
+        recentKeydownTimes = recentKeydownTimes.filter((t) => now - t <= 1200);
+        voiceSuspicionChars = 0;
+        lastVerifiedKeystrokeValue = arenaInput.value;
         if (e.code === "Space") {
             if (typeof Play_Space_Sound === "function") Play_Space_Sound();
             return;
@@ -1204,15 +1237,29 @@
     arenaInput.addEventListener("input", (e) => {
         const now = Date.now();
         const justFinishedComp = (now - lastCompEndAt) < 120;
-        const addedLen = arenaInput.value.length - lastValidInputValue.length;
-        const burstLimit = IS_MOBILE_DEVICE ? 8 : 12;
-        recentKeydownTimes = recentKeydownTimes.filter((t) => now - t <= 800);
-        // 忽略剛通過 compositionend 驗證的緊接 input 事件；
-        // 僅在非組字、無正常按鍵紀錄卻瞬間灌入大量字元時攔截
-        if (!isComposing && !justFinishedComp && addedLen >= burstLimit && recentKeydownTimes.length < 2) {
-            arenaInput.value = lastValidInputValue;
-            showToast(IS_MOBILE_DEVICE ? "偵測到語音輸入或異常批次輸入，已攔截！" : "偵測到異常批次輸入，已攔截！");
+        const addedText = arenaInput.value.slice(lastValidInputValue.length);
+        const addedLen = addedText.length;
+
+        // 桌機仍擋單次大量貼上/腳本灌字；手機改走累計無鍵盤語音串流偵測
+        if (!IS_MOBILE_DEVICE) {
+            if (!isComposing && addedLen >= 12) {
+                arenaInput.value = lastValidInputValue;
+                showToast("偵測到異常批次輸入，已攔截！");
+                return;
+            }
+            updateTypingMetrics(!isComposing);
             return;
+        }
+
+        if (!isComposing && !justFinishedComp && checkStreamingVoiceCheat(addedText, false)) {
+            return;
+        }
+        if (isComposing && addedLen > 0) {
+            // 部分手機語音輸入會卡在 isComposing=true 狀態下連續串流吐漢字（不含任何注音符號）
+            if (!compSawKeystrokeChars && checkStreamingVoiceCheat(addedText, false)) {
+                isComposing = false;
+                return;
+            }
         }
         updateTypingMetrics(!isComposing);
     });
