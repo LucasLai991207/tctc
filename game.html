@@ -1326,10 +1326,11 @@
             <div class="game_result_weak_keys" id="game_result_weak_keys"></div>
             <div class="game_result_primary_actions">
                 <button class="next_game_btn" onclick="Find_next_game(stageId)">下一關</button>
-                <button type="button" class="game_result_retry_secondary" id="result_retry_btn" onclick="window.location.reload()">再練一次</button>
             </div>
 
             <div class="game_result_share_rank_row">
+                <button type="button" class="rank_view_btn" id="result_retry_btn" onclick="window.location.reload()">再練一次</button>
+
                 <button class="rank_view_btn" id="rank_view_btn" onclick="window.location.href='TCTC2-0-ranking.html?stage=' + encodeURIComponent(stageId) + '&return_to=' + encodeURIComponent(window.location.href)">查看這關排名</button>
 
                 <button class="rank_view_btn" id="share_result_btn" onclick="Share_Current_Result()">分享成績卡</button>
@@ -1861,6 +1862,20 @@
         // 要先讓玩家在鍵盤上「實際按過一次」，有即時反饋，之後才正式進入計時練習，
         // 不要再用一大段純文字說明帶過。
         let key_intro_active = false          // true 時，下面兩個既有的 keydown 監聽器要整個忽略，不能影響正式練習的判斷邏輯
+
+        function Is_Blocking_Popup_Open(){
+            const imePopup = document.getElementById("ime_warning_popup")
+            if(imePopup && imePopup.style.display !== "none" && imePopup.style.display !== "") return true
+            const tutPopup = document.getElementById("tutorial_popup")
+            if(tutPopup && tutPopup.style.display !== "none" && tutPopup.style.display !== "") return true
+            const overlay = document.getElementById("black_overlay")
+            if(overlay && overlay.style.display !== "none" && overlay.style.display !== "") return true
+            const countdownOverlay = document.getElementById("countdown_modal_overlay")
+            if(countdownOverlay && countdownOverlay.classList.contains("is_open")) return true
+            const punctOverlay = document.getElementById("game_punct_modal_overlay")
+            if(punctOverlay && punctOverlay.classList.contains("is_open")) return true
+            return false
+        }
         let key_intro_shown_for_stage = false // 這次進到這一關，教學是否已經顯示過（「再試一次」/ 調整WPM 重跑 Init() 時不用再播一次）
         let key_intro_keys = []               // 這一關要教的新鍵，依序陣列，例如 ["ㄑ","ㄨ"]
         let key_intro_idx = 0                 // 目前教到第幾顆（從 0 開始）
@@ -2296,6 +2311,7 @@
         }
 
         document.addEventListener("keydown", function(event){
+            if(Is_Blocking_Popup_Open()) return
             if(!finger_quiz_active) return
             if(finger_quiz_awaiting_next) return
             if(finger_quiz_idx >= finger_quiz_items.length) return
@@ -2388,6 +2404,7 @@
 
         // 教學期間專用的按鍵監聽：跟正式練習完全分開判斷，不會動到 target / current
         document.addEventListener("keydown", function(event){
+            if(Is_Blocking_Popup_Open()) return
             if(!key_intro_active) return
             if(key_intro_idx >= key_intro_keys.length) return
 
@@ -3617,6 +3634,9 @@
                     boxes.push(box)
                 })
                 if(stage.id === "1-2-1" || stage.id === "1-1-1"){
+                    if(document.activeElement && typeof document.activeElement.blur === "function"){
+                        document.activeElement.blur()
+                    }
                     document.getElementById("ime_warning_popup").style.display = "block"
                     document.getElementById("black_overlay").style.display = "block"
                 }
@@ -4176,6 +4196,7 @@
         }
 
         document.addEventListener("keydown", function(event){
+            if(Is_Blocking_Popup_Open()) return
             if(key_intro_active) return
             if(event.key === "Enter"){
                 const next_btn = document.querySelector(".next_game_btn")
@@ -4258,6 +4279,7 @@
 
         document.addEventListener("keydown", function(event) {
 
+            if(Is_Blocking_Popup_Open()) return
             if(key_intro_active) return
             if(time_up) return
             if(game_over) return

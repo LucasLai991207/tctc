@@ -3433,8 +3433,8 @@ body.paper_game .game_result {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-hairline);
     border-radius: 20px;
-    padding: 24px 28px 22px;
-    width: min(500px, 92vw);
+    padding: 28px 34px 24px;
+    width: min(680px, 94vw);
     max-width: 100%;
     margin: 0 auto;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
@@ -3618,14 +3618,14 @@ body.paper_game .game_result_primary_actions {
 
 body.paper_game .game_result_primary_actions .next_game_btn {
     margin: 0 !important;
-    min-width: 150px;
-    height: 44px;
+    min-width: 220px;
+    height: 46px;
     border-radius: 10px;
     background-color: var(--btn-primary-bg);
     color: var(--btn-primary-ink);
     border: 1px solid transparent;
     font-family: "Noto Sans TC", sans-serif;
-    font-size: 0.95rem;
+    font-size: 0.96rem;
     font-weight: 600;
     cursor: pointer;
     touch-action: manipulation;
@@ -4018,19 +4018,50 @@ body.paper_game .next_game_btn.next_game_btn_retry {
     color: #FFFFFF;
 }
 
+body.paper_game .game_result_share_rank_row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 10px;
+    width: 100%;
+    margin-top: 4px;
+}
+
 body.paper_game .rank_view_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 10px 12px;
     background-color: var(--bg-surface);
     color: var(--ink-primary);
-    border: 1px solid rgba(20, 20, 20, 0.22);
+    border: 1px solid var(--border-hairline);
     border-radius: 10px;
     font-family: "Noto Sans TC", sans-serif !important;
+    font-size: 0.88rem;
     font-weight: 500;
     letter-spacing: 0.04em;
+    white-space: nowrap;
 }
 
 body.paper_game .rank_view_btn:hover {
-    border-color: var(--ink-primary);
+    border-color: var(--accent-gold);
     background-color: var(--bg-canvas);
+}
+
+@media (max-width: 560px) {
+    body.paper_game .game_result {
+        padding: 22px 18px 18px;
+    }
+    body.paper_game .game_result_share_rank_row {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    body.paper_game .game_result_share_rank_row .rank_view_btn {
+        flex: 1 1 calc(50% - 4px);
+    }
 }
 
 body.paper_game .key_intro_feedback_ok {
