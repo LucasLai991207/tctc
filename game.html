@@ -2474,11 +2474,15 @@
         // 基礎輸入關卡本來就是輸入框，一定回傳 true
         // 速度挑戰關卡（高級關卡）也一律是輸入框，沒有逐字注音選項，一定回傳 true
         // 綜合練習關卡（中級關卡）則要看玩家目前選擇的 medium_input_mode
+        function Is_Mobile_Device(){
+            return window.innerWidth <= 768 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
+        }
+
         function Is_Box_Input_Stage(stage){
             if(!stage) return false
             if(stage.type === "基礎輸入") return true
             if(stage.type === "速度挑戰") return true
-            if(stage.type === "綜合練習" && medium_input_mode === "box") return true
+            if(stage.type === "綜合練習" && (medium_input_mode === "box" || Is_Mobile_Device())) return true
             return false
         }
 
@@ -3101,7 +3105,7 @@
 
             const is_medium = get_difficulty_by_stageid(stage.id) === "medium"
 
-            if(!is_medium || stage.type !== "綜合練習"){
+            if(!is_medium || stage.type !== "綜合練習" || Is_Mobile_Device()){
                 wrap.classList.remove("show")
                 wrap.innerHTML = ""
                 return
