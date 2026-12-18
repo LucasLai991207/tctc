@@ -508,12 +508,36 @@ a {
 }
 
 @media (max-width: 900px) {
-    .nav_links,
-    .nav_actions {
+    .nav_links {
         display: none;
+    }
+    .nav_inner {
+        padding: 0 16px;
+        gap: 10px;
+    }
+    .nav_actions {
+        display: flex;
+        margin-left: auto;
+        gap: 8px;
+    }
+    .nav_actions .nav_faq_link,
+    .nav_actions .btn_black {
+        display: none;
+    }
+    .site_theme_toggle_btn {
+        width: 34px;
+        height: 34px;
+    }
+    .site_nav .nav_actions #auth_nav_item {
+        font-size: 0.78rem;
+        padding: 6px 10px;
+        max-width: 118px;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .nav_mobile_toggle {
         display: inline-flex;
+        flex-shrink: 0;
     }
     .footer_top {
         grid-template-columns: 1fr 1fr;
@@ -521,6 +545,10 @@ a {
 }
 
 @media (max-width: 600px) {
+    .nav_inner {
+        padding: 0 14px;
+        gap: 8px;
+    }
     .footer_top {
         grid-template-columns: 1fr;
         gap: 28px;
@@ -1731,6 +1759,290 @@ body.paper_challenge .cg_progress_svg {
     color: var(--ink-muted) !important;
 }
 
+body.paper_challenge svg.cg_progress_svg {
+    height: auto;
+}
+
+/* 圖表即時懸浮提示卡（供挑戰大廳／對戰趨勢圖共用） */
+.tctc_chart_stage {
+    position: relative;
+}
+
+.tctc_chart_tooltip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    z-index: 25;
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    opacity: 0;
+    transition: opacity 0.06s ease;
+}
+
+.tctc_chart_tooltip.is_visible {
+    opacity: 1;
+}
+
+.tctc_chart_tooltip_date {
+    color: var(--ink-muted);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.tctc_chart_tooltip_val {
+    color: var(--ink-primary);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 圖表頭部與指標切換（WPM / 正確率） */
+.tctc_chart_head_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+body.paper_challenge .tctc_chart_head_row .cg_progress_title {
+    margin: 0;
+}
+
+.tctc_chart_metric_tabs {
+    display: inline-flex;
+    align-items: center;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+}
+
+.tctc_chart_metric_btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.tctc_chart_metric_btn:hover {
+    color: var(--ink-primary);
+}
+
+.tctc_chart_metric_btn.is_active {
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    font-weight: 600;
+    border-color: var(--border-hairline);
+}
+
+/* 右下角浮動圓形等級進度圈 */
+.tctc_xp_ring_badge {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 950;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.tctc_xp_ring_badge:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-gold);
+}
+
+.tctc_xp_ring_badge.is_absorbing {
+    animation: tctc_xp_ring_absorb 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    border-color: var(--accent-gold);
+}
+
+.tctc_xp_ring_badge.is_levelup::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 2px solid var(--accent-gold);
+    pointer-events: none;
+    animation: tctc_xp_ring_ripple 720ms ease-out forwards;
+}
+
+@keyframes tctc_xp_ring_absorb {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.16); }
+    100% { transform: scale(1); }
+}
+
+@keyframes tctc_xp_ring_ripple {
+    from { transform: scale(1); opacity: 0.9; }
+    to   { transform: scale(1.55); opacity: 0; }
+}
+
+.tctc_xp_orb {
+    position: fixed;
+    z-index: 25000;
+    border-radius: 50%;
+    background-color: var(--accent-gold);
+    border: 1px solid var(--bg-surface);
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+.tctc_xp_ring_gain_float {
+    position: absolute;
+    bottom: 58px;
+    right: 0;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--accent-gold);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 999px;
+    padding: 3px 9px;
+    pointer-events: none;
+    animation: tctc_xp_gain_rise 1150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes tctc_xp_gain_rise {
+    0%   { opacity: 0; transform: translateY(8px) scale(0.92); }
+    18%  { opacity: 1; transform: translateY(0) scale(1); }
+    78%  { opacity: 1; transform: translateY(-8px) scale(1); }
+    100% { opacity: 0; transform: translateY(-16px) scale(0.96); }
+}
+
+.tctc_xp_ring_svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.tctc_xp_ring_track {
+    stroke: var(--border-hairline);
+}
+
+.tctc_xp_ring_fill {
+    stroke: var(--accent-gold);
+    transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tctc_xp_ring_center {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    font-family: "Noto Sans TC", sans-serif;
+}
+
+.tctc_xp_ring_prefix {
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    margin-bottom: 1px;
+}
+
+.tctc_xp_ring_num {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.tctc_xp_ring_tip {
+    position: absolute;
+    right: 58px;
+    bottom: 50%;
+    transform: translateY(50%) translateX(4px);
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.76rem;
+    font-weight: 500;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.tctc_xp_ring_badge:hover .tctc_xp_ring_tip,
+.tctc_xp_ring_badge:focus-visible .tctc_xp_ring_tip {
+    opacity: 1;
+    transform: translateY(50%) translateX(0);
+}
+
+body.paper_game .tctc_xp_ring_badge,
+body.paper_challenge_play .tctc_xp_ring_badge,
+body.paper_battle .tctc_xp_ring_badge {
+    opacity: 0.82;
+}
+
+body.paper_game .tctc_xp_ring_badge:hover,
+body.paper_challenge_play .tctc_xp_ring_badge:hover,
+body.paper_battle .tctc_xp_ring_badge:hover {
+    opacity: 1;
+}
+
+@media (max-width: 640px) {
+    .tctc_xp_ring_badge {
+        right: 12px;
+        bottom: 12px;
+        width: 42px;
+        height: 42px;
+    }
+
+    .tctc_xp_ring_prefix {
+        font-size: 7px;
+    }
+
+    .tctc_xp_ring_num {
+        font-size: 12px;
+    }
+
+    .tctc_xp_ring_tip {
+        display: none;
+    }
+}
+
 body.paper_challenge .cg_progress_chart p:not(.cg_progress_title) {
     color: var(--ink-muted) !important;
     font-size: 0.8rem !important;
@@ -2017,6 +2329,37 @@ body.paper_challenge_play .game_sound_toggle_btn img {
     transition: opacity 0.15s ease;
 }
 
+body.paper_game .game_rank_floating_btn svg.tctc_ui_icon,
+body.paper_game .kb_toggle_btn svg.tctc_ui_icon,
+body.paper_game .sound_toggle_btn svg.tctc_ui_icon,
+body.paper_game .game_retry_fixed_btn svg.tctc_ui_icon,
+body.paper_challenge_play .game_rank_floating_btn svg.tctc_ui_icon,
+body.paper_challenge_play .game_retry_fixed_btn svg.tctc_ui_icon,
+body.paper_challenge_play .game_sound_toggle_btn svg.tctc_ui_icon {
+    width: 1.45rem;
+    height: 1.45rem;
+    display: block;
+    color: var(--ink-primary);
+    stroke-width: 2.4;
+    opacity: 0.76;
+    transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+body.paper_game .countdown_settings_btn svg.tctc_ui_icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    display: block;
+    color: var(--ink-primary);
+    stroke-width: 2.4;
+    opacity: 0.76;
+    transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+body.paper_game .countdown_settings_btn.is_active svg.tctc_ui_icon {
+    color: var(--error-red, #c0392b);
+    opacity: 1;
+}
+
 body.paper_game .game_back_btn:hover img,
 body.paper_game .game_rank_floating_btn:hover img,
 body.paper_game .kb_toggle_btn:hover img,
@@ -2026,8 +2369,24 @@ body.paper_game .countdown_settings_btn:hover img,
 body.paper_challenge_play .game_back_btn:hover img,
 body.paper_challenge_play .game_rank_floating_btn:hover img,
 body.paper_challenge_play .game_retry_fixed_btn:hover img,
-body.paper_challenge_play .game_sound_toggle_btn:hover img {
+body.paper_challenge_play .game_sound_toggle_btn:hover img,
+body.paper_game .game_rank_floating_btn:hover svg.tctc_ui_icon,
+body.paper_game .kb_toggle_btn:hover svg.tctc_ui_icon,
+body.paper_game .sound_toggle_btn:hover svg.tctc_ui_icon,
+body.paper_game .game_retry_fixed_btn:hover svg.tctc_ui_icon,
+body.paper_game .countdown_settings_btn:hover svg.tctc_ui_icon,
+body.paper_challenge_play .game_rank_floating_btn:hover svg.tctc_ui_icon,
+body.paper_challenge_play .game_retry_fixed_btn:hover svg.tctc_ui_icon,
+body.paper_challenge_play .game_sound_toggle_btn:hover svg.tctc_ui_icon {
     opacity: 1;
+}
+
+/* 音效開關雙態切換（有聲 / 靜音） */
+.is_muted .icon_sound_on {
+    display: none !important;
+}
+:not(.is_muted) > .icon_sound_off {
+    display: none !important;
 }
 
 /* ---------- 主線實戰頁 (game.html) ---------- */
@@ -2243,13 +2602,1013 @@ body.paper_game .kb_key.kb_flash_neutral {
     border-color: rgba(var(--text-rgb), 0.28);
 }
 
-/* 主線結算與彈窗 */
+/* 主線結算與彈窗（切換式精簡結算畫面） */
+body.paper_game.is_result_mode .game_stage_info,
+body.paper_game.is_result_mode .game_stage_progress_wrap,
+body.paper_game.is_result_mode .game_char_container,
+body.paper_game.is_result_mode .live_keyboard,
+body.paper_game.is_result_mode .game_input_hint,
+body.paper_game.is_result_mode .game_retry_btn,
+body.paper_game.is_result_mode .game_timer_wrap {
+    display: none !important;
+}
+
+/* 本關練習頂部細進度條 */
+body.paper_game .game_stage_progress_wrap {
+    width: min(680px, 92vw);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: -6px auto 0;
+}
+
+body.paper_game .game_stage_progress_track {
+    flex: 1;
+    height: 4px;
+    border-radius: 999px;
+    background-color: var(--border-hairline);
+    overflow: hidden;
+}
+
+body.paper_game .game_stage_progress_fill {
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--accent-gold);
+    transition: width 0.14s ease;
+}
+
+body.paper_game .game_stage_progress_text {
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+/* 虛擬鍵盤上方：雙手十指指示列 */
+body.paper_game .kb_finger_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 0 4px 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border-hairline);
+    font-family: "Noto Sans TC", sans-serif;
+}
+
+body.paper_game .kb_finger_group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+body.paper_game .kb_finger_hand {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin: 0 2px;
+}
+
+body.paper_game .kb_finger_chip {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+body.paper_game .kb_finger_chip.is_active {
+    background-color: var(--accent-gold);
+    border-color: var(--accent-gold);
+    color: var(--btn-primary-ink);
+}
+
+body.paper_game .kb_finger_active_label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+    letter-spacing: 0.04em;
+}
+
+/* 新鍵定位卡：鍵帽排版（注音與英文鍵位上下分離不重疊） */
+body.paper_game .key_intro_glyph {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 100px;
+    padding: 16px 24px 12px;
+    border-radius: 14px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    line-height: 1;
+}
+
+body.paper_game .key_intro_glyph_main {
+    font-size: 3.6rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--accent-gold);
+}
+
+body.paper_game .key_intro_glyph_sub {
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+}
+
+body.paper_game .key_intro_finger_em {
+    color: var(--accent-gold);
+    font-weight: 700;
+}
+
+/* 結算卡：本關易錯鍵 */
+body.paper_game .game_result_weak_keys {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.78rem;
+}
+
+body.paper_game .game_result_weak_label {
+    color: var(--ink-muted);
+    font-weight: 500;
+}
+
+body.paper_game .game_result_weak_chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    color: var(--ink-primary);
+    font-weight: 600;
+}
+
+body.paper_game .game_result_weak_chip em {
+    font-style: normal;
+    font-size: 0.72rem;
+    color: var(--error-red, #c0392b);
+    font-variant-numeric: tabular-nums;
+}
+
+/* 互動式教學關卡元件（1-0-1 ~ 2-1-0 共用，語意化紙墨雙色） */
+.tut_title {
+    margin: 0 0 10px;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    text-align: center;
+}
+
+.tut_lead {
+    margin: 0 0 18px;
+    color: var(--ink-secondary);
+    font-size: 0.94rem;
+    line-height: 1.75;
+    text-align: center;
+}
+
+.tut_note {
+    margin: 14px 0 0;
+    color: var(--ink-secondary);
+    font-size: 0.88rem;
+    line-height: 1.7;
+    text-align: center;
+}
+
+.tut_keycap_pair {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    margin: 18px 0 10px;
+}
+
+.tut_keycap_card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.tut_keycap_hand {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent-gold);
+}
+
+.tut_keycap_box {
+    position: relative;
+    width: 78px;
+    height: 78px;
+    border-radius: 14px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.tut_keycap_zhuyin {
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink-primary);
+}
+
+.tut_keycap_en {
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--ink-muted);
+}
+
+.tut_keycap_box.has_bump::after {
+    content: "";
+    width: 18px;
+    height: 3px;
+    border-radius: 999px;
+    background-color: var(--accent-gold);
+    margin-top: 2px;
+}
+
+.tut_action_row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 4px;
+}
+
+.tut_demo_pill {
+    appearance: none;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background-color: var(--bg-surface);
+    color: var(--accent-gold);
+    border: 1px solid var(--accent-gold);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tut_demo_pill:hover {
+    background-color: var(--accent-gold);
+    color: var(--btn-primary-ink);
+}
+
+.tut_kbd {
+    display: inline-block;
+    padding: 1px 7px;
+    margin: 0 1px;
+    border-radius: 6px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    color: var(--ink-primary);
+    font-family: "Noto Sans TC", monospace;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.tut_finger_explorer {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.tut_finger_row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+.tut_finger_btn {
+    appearance: none;
+    padding: 6px 11px;
+    border-radius: 8px;
+    background-color: var(--bg-canvas);
+    color: var(--ink-secondary);
+    border: 1px solid var(--border-hairline);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: all 0.14s ease;
+}
+
+.tut_finger_btn:hover,
+.tut_finger_btn.is_active {
+    background-color: var(--accent-gold);
+    border-color: var(--accent-gold);
+    color: var(--btn-primary-ink);
+}
+
+.tut_finger_detail {
+    text-align: center;
+    font-size: 0.92rem;
+    color: var(--ink-primary);
+    padding-top: 6px;
+    border-top: 1px solid var(--border-hairline);
+}
+
+.tut_box {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    padding: 16px 18px;
+}
+
+.tut_head_with_os {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.tut_head_with_os .tut_title {
+    margin: 0;
+    text-align: left;
+}
+
+.tut_os_tabs {
+    display: inline-flex;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+}
+
+.tut_os_tab_btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.tut_os_tab_btn.is_active {
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    border-color: var(--border-hairline);
+}
+
+.tut_os_pane.is_hidden {
+    display: none;
+}
+
+.tut_tip_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.tut_tip_card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: var(--ink-secondary);
+}
+
+.tut_tip_card p {
+    margin: 0;
+}
+
+.tut_tip_head {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    margin-bottom: 6px;
+}
+
+.tut_punct_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+}
+
+.tut_punct_card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.tut_punct_char {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--accent-gold);
+    line-height: 1.2;
+}
+
+.tut_punct_combo {
+    font-size: 0.78rem;
+    color: var(--ink-secondary);
+}
+
+/* 教學頁面容器與導覽鈕 */
+.tut_shell {
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    font-family: "Noto Sans TC", sans-serif;
+    color: var(--ink-primary);
+}
+
+.tut_page_indicator {
+    text-align: center;
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--ink-muted);
+    margin-bottom: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.tut_gate_hint {
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+    margin: 14px 0 0;
+}
+
+.tut_nav_row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.tut_nav_btn {
+    appearance: none;
+    height: 42px;
+    padding: 0 22px;
+    border-radius: 999px;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.tut_nav_primary {
+    background-color: var(--btn-primary-bg);
+    color: var(--btn-primary-ink);
+    border: 1px solid transparent;
+}
+
+.tut_nav_secondary {
+    background-color: var(--bg-surface);
+    color: var(--ink-secondary);
+    border: 1px solid var(--border-hairline);
+}
+
+.tut_nav_secondary:hover {
+    border-color: var(--accent-gold);
+    color: var(--ink-primary);
+}
+
+/* 教學結算模式：隱藏不適用的 WPM / 數據列與排行分享鈕 */
+body.paper_game .game_result.is_tutorial_result .game_result_wpm,
+body.paper_game .game_result.is_tutorial_result .game_result_row,
+body.paper_game .game_result.is_tutorial_result #rank_view_btn,
+body.paper_game .game_result.is_tutorial_result #share_result_btn {
+    display: none !important;
+}
+
+/* 全新極簡選字模擬器（1-8-1） */
+.ime_sim_card {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 20px 22px;
+    border-radius: 16px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.ime_sim_top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ime_sim_badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+}
+
+.ime_sim_steps {
+    display: inline-flex;
+    gap: 5px;
+}
+
+.ime_sim_step_dot {
+    width: 18px;
+    height: 4px;
+    border-radius: 999px;
+    background-color: var(--border-hairline);
+}
+
+.ime_sim_step_dot.is_done,
+.ime_sim_step_dot.is_current {
+    background-color: var(--accent-gold);
+}
+
+.ime_sim_editor {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px 18px;
+    border-radius: 12px;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    text-align: center;
+    font-size: 1.55rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ink-primary);
+}
+
+.ime_sim_wrong {
+    text-decoration: underline wavy var(--error-red, #c0392b);
+    text-underline-offset: 4px;
+}
+
+.ime_sim_caret {
+    display: inline-block;
+    width: 2px;
+    height: 1.3em;
+    vertical-align: -0.22em;
+    margin: 0 2px;
+    background-color: var(--accent-gold);
+    animation: ime_sim_blink 1s steps(2, start) infinite;
+}
+
+@keyframes ime_sim_blink {
+    to { opacity: 0; }
+}
+
+.ime_sim_popup {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.ime_sim_cand {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    color: var(--ink-secondary);
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.ime_sim_cand.is_target {
+    background-color: var(--bg-surface);
+    border-color: var(--accent-gold);
+    color: var(--ink-primary);
+}
+
+.ime_sim_cand_num {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent-gold);
+    font-variant-numeric: tabular-nums;
+}
+
+.ime_sim_prompt {
+    font-size: 0.9rem;
+    color: var(--ink-secondary);
+    text-align: center;
+}
+
+.ime_sim_feedback {
+    min-height: 1.2em;
+    font-size: 0.82rem;
+    color: var(--error-red, #c0392b);
+    text-align: center;
+}
+
+.ime_sim_done_sentence {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--ink-primary);
+}
+
+.ime_sim_done_msg {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--accent-gold);
+}
+
+/* 外觀與設定：獨立打字音效卡片（使用原 theme 區塊完整寬度） */
+.profile_card_sound {
+    grid-area: theme;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.profile_sound_style_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.profile_sound_preview_btn {
+    appearance: none;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background-color: var(--bg-canvas);
+    color: var(--accent-gold);
+    border: 1px solid var(--accent-gold);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.profile_sound_preview_btn:hover {
+    background-color: var(--accent-gold);
+    color: var(--btn-primary-ink);
+}
+
+.profile_sound_style_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.profile_sound_style_btn {
+    appearance: none;
+    text-align: center;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background-color: var(--bg-canvas);
+    color: var(--ink-secondary);
+    border: 1px solid var(--border-hairline);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.profile_sound_style_btn:hover {
+    border-color: var(--accent-gold);
+    color: var(--ink-primary);
+}
+
+.profile_sound_style_btn.is_active {
+    background-color: var(--bg-surface);
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+}
+
+@media (max-width: 520px) {
+    .profile_sound_style_grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+body.paper_game.is_result_mode .game_main {
+    min-height: calc(100vh - 76px);
+    justify-content: center;
+    padding-top: 28px;
+    padding-bottom: 48px;
+}
+
 body.paper_game .game_result {
+    box-sizing: border-box;
     background-color: var(--bg-surface);
     border: 1px solid var(--border-hairline);
     border-radius: 20px;
-    padding: 36px 34px;
-    box-shadow: 0 24px 60px rgba(20, 20, 20, 0.1);
+    padding: 32px 30px 26px;
+    width: min(520px, 92vw);
+    max-width: 100%;
+    margin: 0 auto;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
+    gap: 14px;
+    animation: tctc_result_enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 結算卡底部：精簡章節進度條與快速跳關節點 */
+body.paper_game .game_result_chapter_bar {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 8px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.paper_game .game_result_chapter_meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.78rem;
+}
+
+body.paper_game .game_result_chapter_title {
+    font-weight: 600;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.paper_game .game_result_chapter_count {
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+body.paper_game .game_result_chapter_track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background-color: var(--border-hairline);
+    overflow: hidden;
+}
+
+body.paper_game .game_result_chapter_fill {
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--accent-gold);
+    transition: width 0.35s ease;
+}
+
+body.paper_game .game_result_chapter_dots {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+body.paper_game .game_result_chapter_dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    color: var(--ink-muted);
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+body.paper_game .game_result_chapter_dot.is_done {
+    color: var(--accent-gold);
+    border-color: var(--accent-gold);
+}
+
+body.paper_game .game_result_chapter_dot.is_current {
+    background-color: var(--accent-gold);
+    border-color: var(--accent-gold);
+    color: var(--btn-primary-ink);
+}
+
+body.paper_game .game_result_chapter_dot:hover {
+    border-color: var(--accent-gold);
+    color: var(--ink-primary);
+}
+
+body.paper_game .game_result_chapter_dot.is_current:hover {
+    color: var(--btn-primary-ink);
+}
+
+@keyframes tctc_result_enter {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+body.paper_game .game_result.is_failed {
+    border-color: var(--error-red, #c0392b);
+}
+
+body.paper_game .game_result_stage_meta {
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.84rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    text-align: center;
+}
+
+body.paper_game .game_result_stars {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 2px 0 4px;
+}
+
+body.paper_game .game_result_star {
+    width: 38px;
+    height: 38px;
+    fill: transparent;
+    stroke: var(--border-hairline);
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+    animation: tctc_star_pop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.paper_game .game_result_star.is_filled {
+    fill: var(--accent-gold);
+    stroke: var(--accent-gold);
+}
+
+@keyframes tctc_star_pop {
+    from { opacity: 0; transform: scale(0.6); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+body.paper_game .game_result_status {
+    font-family: "Noto Sans TC", sans-serif !important;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 0;
+    background: transparent !important;
+    border: none !important;
+    animation: none !important;
+}
+
+body.paper_game .game_result_status_pass {
+    color: var(--ink-primary);
+}
+
+body.paper_game .game_result_status_fail {
+    color: var(--error-red, #c0392b);
+}
+
+body.paper_game .game_result_primary_actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+    margin-top: 6px;
+}
+
+body.paper_game .game_result_primary_actions .next_game_btn {
+    margin: 0 !important;
+    min-width: 150px;
+    height: 44px;
+    border-radius: 10px;
+    background-color: var(--btn-primary-bg);
+    color: var(--btn-primary-ink);
+    border: 1px solid transparent;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+body.paper_game .game_result_retry_secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 112px;
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 10px;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-hairline);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.92rem;
+    font-weight: 500;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color 0.15s ease;
+}
+
+body.paper_game .game_result_retry_secondary:hover {
+    border-color: var(--accent-gold);
+}
+
+/* 主畫面關卡完成卡：三星評價顯示 */
+.stage_card_grade_stars {
+    position: absolute;
+    right: 16px;
+    bottom: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+}
+
+.stage_card_star {
+    width: 14px;
+    height: 14px;
+    fill: transparent;
+    stroke: var(--ink-muted);
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    opacity: 0.45;
+}
+
+.stage_card_star.is_filled {
+    fill: var(--accent-gold);
+    stroke: var(--accent-gold);
+    opacity: 1;
 }
 
 body.paper_game .game_result_title {
@@ -2670,8 +4029,19 @@ body.paper_subpage .game_sound_toggle_btn img {
     opacity: 0.76;
 }
 
+body.paper_subpage .game_sound_toggle_btn svg.tctc_ui_icon {
+    width: 1.35rem;
+    height: 1.35rem;
+    display: block;
+    color: var(--ink-primary);
+    stroke-width: 2.4;
+    opacity: 0.76;
+    transition: opacity 0.15s ease;
+}
+
 body.paper_subpage .game_back_btn:hover img,
-body.paper_subpage .game_sound_toggle_btn:hover img {
+body.paper_subpage .game_sound_toggle_btn:hover img,
+body.paper_subpage .game_sound_toggle_btn:hover svg.tctc_ui_icon {
     opacity: 1;
 }
 
@@ -2960,8 +4330,18 @@ body.paper_ranking .ranking_total_views {
     letter-spacing: 0.02em;
 }
 
-/* 三大分頁膠囊切換列 */
-body.paper_ranking .ranking_mode_tabs {
+/* 三大分頁膠囊切換列 ＋ 電腦版／手機版榜單切換 */
+body.paper_ranking .ranking_tabs_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+body.paper_ranking .ranking_mode_tabs,
+body.paper_ranking .ranking_device_tabs {
     display: inline-flex;
     align-items: center;
     flex-wrap: wrap;
@@ -2969,10 +4349,11 @@ body.paper_ranking .ranking_mode_tabs {
     padding: 5px;
     background-color: var(--bg-warm);
     border-radius: 14px;
-    margin-bottom: 18px;
+    margin-bottom: 0;
 }
 
-body.paper_ranking .ranking_mode_tab {
+body.paper_ranking .ranking_mode_tab,
+body.paper_ranking .ranking_device_tab {
     background-color: transparent;
     border: 1px solid transparent;
     border-radius: 10px;
@@ -2985,17 +4366,28 @@ body.paper_ranking .ranking_mode_tab {
     transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
-body.paper_ranking .ranking_mode_tab:hover {
+body.paper_ranking .ranking_device_tab {
+    padding: 8px 16px;
+    font-size: 0.88rem;
+}
+
+body.paper_ranking .ranking_mode_tab:hover,
+body.paper_ranking .ranking_device_tab:hover {
     color: var(--ink-primary);
     background-color: rgba(var(--text-rgb), 0.04);
 }
 
-body.paper_ranking .ranking_mode_tab.ranking_mode_tab_active {
+body.paper_ranking .ranking_mode_tab.ranking_mode_tab_active,
+body.paper_ranking .ranking_device_tab.ranking_device_tab_active {
     background-color: var(--bg-surface);
     border-color: rgba(var(--text-rgb), 0.06);
     color: var(--ink-primary);
     font-weight: 600;
     box-shadow: 0 2px 8px rgba(20, 20, 20, 0.08);
+}
+
+body.paper_ranking .ranking_device_tab.ranking_device_tab_active {
+    color: var(--accent-gold);
 }
 
 /* 篩選控制卡 */
@@ -3288,11 +4680,18 @@ body.paper_ranking .ranking_self_bar_value {
     body.paper_ranking .ranking_container {
         padding: 24px 16px 84px;
     }
-    body.paper_ranking .ranking_mode_tabs {
+    body.paper_ranking .ranking_tabs_bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    body.paper_ranking .ranking_mode_tabs,
+    body.paper_ranking .ranking_device_tabs {
         display: flex;
         width: 100%;
     }
-    body.paper_ranking .ranking_mode_tab {
+    body.paper_ranking .ranking_mode_tab,
+    body.paper_ranking .ranking_device_tab {
         flex: 1;
         padding: 9px 10px;
         font-size: 0.86rem;

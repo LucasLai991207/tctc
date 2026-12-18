@@ -164,7 +164,26 @@ function ACHV_Notify_Show_Toast(item){
             <p class="achv_notify_name">${item.name}</p>
             <p class="achv_notify_tier">${tierText}</p>
         </div>
+        <button type="button" class="achv_notify_close" aria-label="關閉通知">×</button>
     `
+
+    let dismissed = false
+    function dismissToast(){
+        if(dismissed) return
+        dismissed = true
+        clearTimeout(autoTimer)
+        toast.classList.remove("achv_notify_toast_show")
+        toast.classList.add("achv_notify_toast_hide")
+        setTimeout(function(){ toast.remove() }, 280)
+    }
+
+    const closeBtn = toast.querySelector(".achv_notify_close")
+    if(closeBtn){
+        closeBtn.addEventListener("click", function(e){
+            e.stopPropagation()
+            dismissToast()
+        })
+    }
 
     toast.addEventListener("click", function(){
         window.location.href = clickTarget
@@ -176,11 +195,7 @@ function ACHV_Notify_Show_Toast(item){
         toast.classList.add("achv_notify_toast_show")
     })
 
-    setTimeout(function(){
-        toast.classList.remove("achv_notify_toast_show")
-        toast.classList.add("achv_notify_toast_hide")
-        setTimeout(function(){ toast.remove() }, 320)
-    }, ACHV_NOTIFY_TOAST_DURATION_MS)
+    const autoTimer = setTimeout(dismissToast, ACHV_NOTIFY_TOAST_DURATION_MS)
 }
 
 document.addEventListener("DOMContentLoaded", function(){

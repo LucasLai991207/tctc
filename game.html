@@ -1151,18 +1151,18 @@
 
     <div class="game_top_left_controls">
         <div class="game_back_btn" onclick="window.location.href='TCTC2-0-main.html'"><img src="back_pointer_gold.png" alt="返回"></div>
-        <div class="game_rank_floating_btn" id="game_rank_floating_btn" title="查看這關排名（不用打完也能看）" onclick="window.location.href='TCTC2-0-ranking.html?stage=' + encodeURIComponent(stageId) + '&return_to=' + encodeURIComponent(window.location.href)"><img src="trophy_gold.png" alt="排行榜"></div>
+        <div class="game_rank_floating_btn" id="game_rank_floating_btn" title="查看這關排名（不用打完也能看）" onclick="window.location.href='TCTC2-0-ranking.html?stage=' + encodeURIComponent(stageId) + '&return_to=' + encodeURIComponent(window.location.href)"><svg class="tctc_ui_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div>
 
-        <button type="button" class="kb_toggle_btn" id="kb_toggle_btn" title="顯示/隱藏鍵盤"><img src="keyboard_gold.png" alt="鍵盤開關"></button>
+        <button type="button" class="kb_toggle_btn" id="kb_toggle_btn" title="顯示/隱藏鍵盤"><svg class="tctc_ui_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h.01M12 13h.01M16 13h.01M7 16h10"/></svg></button>
 
-        <button type="button" class="sound_toggle_btn" id="sound_toggle_btn" title="開啟/關閉打字音效"><img id="sound_toggle_icon" src="mute.png" alt="音效開關"></button>
+        <button type="button" class="sound_toggle_btn is_muted" id="sound_toggle_btn" title="開啟/關閉打字音效"><svg class="tctc_ui_icon icon_sound_on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><svg class="tctc_ui_icon icon_sound_off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg></button>
 
-        <div class="game_retry_fixed_btn" id="game_retry_fixed_btn" title="再試一次" onclick="window.location.reload()"><img src="refresh-arrow.png" alt="再試一次"></div>
+        <div class="game_retry_fixed_btn" id="game_retry_fixed_btn" title="再試一次" onclick="window.location.reload()"><svg class="tctc_ui_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></div>
     </div>
 
     <div class="game_timer_wrap">
 
-        <button type="button" class="countdown_settings_btn" id="countdown_settings_btn" title="倒數模式設定"><img src="alarm.png" alt="倒數模式設定"></button>
+        <button type="button" class="countdown_settings_btn" id="countdown_settings_btn" title="倒數模式設定"><svg class="tctc_ui_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg></button>
 
         <div class="game_timer" id="game_timer">00：00</div>
 
@@ -1294,6 +1294,13 @@
 
         </div>
 
+        <div class="game_stage_progress_wrap" id="game_stage_progress_wrap" style="display:none;">
+            <div class="game_stage_progress_track">
+                <div class="game_stage_progress_fill" id="game_stage_progress_fill" style="width:0%;"></div>
+            </div>
+            <span class="game_stage_progress_text" id="game_stage_progress_text">0 / 0</span>
+        </div>
+
         <div class="game_char_container" id="game_char_container"></div>
 
         <div class="live_keyboard" id="live_keyboard"></div>
@@ -1302,7 +1309,8 @@
 
         <button class="game_retry_btn" onclick="window.location.reload()">再試一次</button>
         <div class="game_result" id="game_result" style="z-index: 9999;">
-            <div class="game_result_title">RESULT</div>
+            <div class="game_result_stage_meta" id="game_result_stage_meta"></div>
+            <div class="game_result_stars" id="game_result_stars" aria-label="過關評等"></div>
 
             <div class="game_result_status" id="game_result_status"></div>
             <p class="game_result_fail_hint" id="game_result_fail_hint"></p>
@@ -1321,12 +1329,29 @@
                     <div class="game_result_stat_label">錯誤次數</div>
                 </div>
             </div>
-            <button class="next_game_btn" onclick="Find_next_game(stageId)">下一關</button>
+            <div class="game_result_weak_keys" id="game_result_weak_keys"></div>
+            <div class="game_result_primary_actions">
+                <button class="next_game_btn" onclick="Find_next_game(stageId)">下一關</button>
+                <button type="button" class="game_result_retry_secondary" id="result_retry_btn" onclick="window.location.reload()">再練一次</button>
+            </div>
 
             <div class="game_result_share_rank_row">
-                <button class="rank_view_btn" id="rank_view_btn" onclick="window.location.href='TCTC2-0-ranking.html?stage=' + encodeURIComponent(stageId) + '&return_to=' + encodeURIComponent(window.location.href)">🏆 查看這關排名</button>
+                <button class="rank_view_btn" id="rank_view_btn" onclick="window.location.href='TCTC2-0-ranking.html?stage=' + encodeURIComponent(stageId) + '&return_to=' + encodeURIComponent(window.location.href)">查看這關排名</button>
 
-                <button class="rank_view_btn" id="share_result_btn" onclick="Share_Current_Result()">📤 分享成績卡</button>
+                <button class="rank_view_btn" id="share_result_btn" onclick="Share_Current_Result()">分享成績卡</button>
+
+                <button class="rank_view_btn" type="button" onclick="window.location.href='TCTC2-0-main.html'">返回關卡</button>
+            </div>
+
+            <div class="game_result_chapter_bar" id="game_result_chapter_panel" aria-label="本章節進度">
+                <div class="game_result_chapter_meta">
+                    <span class="game_result_chapter_title" id="game_result_chapter_title">—</span>
+                    <span class="game_result_chapter_count" id="game_result_chapter_count">0 / 0</span>
+                </div>
+                <div class="game_result_chapter_track">
+                    <div class="game_result_chapter_fill" id="game_result_chapter_fill" style="width:0%;"></div>
+                </div>
+                <div class="game_result_chapter_dots" id="game_result_chapter_list"></div>
             </div>
         </div>
 
@@ -1477,6 +1502,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
     <script src="TCTC2-0-firebase.js?v=3"></script>
+    <script src="TCTC2-0-xp_display.js"></script>
 
     <script src="TCTC2-0-mistake_track.js"></script>
 
@@ -1526,8 +1552,7 @@
 
         function Init_Sound_Toggle_Btn(){
             const btn = document.getElementById("sound_toggle_btn")
-            const icon = document.getElementById("sound_toggle_icon")
-            if(!btn || !icon) return
+            if(!btn) return
 
             if(typeof Get_Typing_Sound_Enabled !== "function"){
                 console.log("[typing_sound] 打字音效模組尚未載入，音效開關維持預設圖示")
@@ -1535,7 +1560,9 @@
             }
 
             function Update_Sound_Icon(){
-                icon.src = Get_Typing_Sound_Enabled() ? "medium-volume.png" : "mute.png"
+                const enabled = Get_Typing_Sound_Enabled()
+                btn.classList.toggle("is_muted", !enabled)
+                btn.setAttribute("aria-pressed", String(enabled))
             }
 
             Update_Sound_Icon()
@@ -1636,9 +1663,86 @@
         let kb_current_modifier_els = []
         let kb_visible = localStorage.getItem("tctc_kb_hidden") !== "1"
 
+        const KB_FINGER_MAP = {
+            "1": { id: "L5", label: "左手小指" }, "q": { id: "L5", label: "左手小指" }, "a": { id: "L5", label: "左手小指" }, "z": { id: "L5", label: "左手小指" },
+            "2": { id: "L4", label: "左手無名指" }, "w": { id: "L4", label: "左手無名指" }, "s": { id: "L4", label: "左手無名指" },
+            "3": { id: "L3", label: "左手中指" }, "e": { id: "L3", label: "左手中指" }, "d": { id: "L3", label: "左手中指" }, "x": { id: "L3", label: "左手中指" },
+            "4": { id: "L2", label: "左手食指" }, "r": { id: "L2", label: "左手食指" }, "f": { id: "L2", label: "左手食指" }, "c": { id: "L2", label: "左手食指" },
+            "5": { id: "L2", label: "左手食指" }, "t": { id: "L2", label: "左手食指" }, "g": { id: "L2", label: "左手食指" }, "v": { id: "L2", label: "左手食指" }, "6": { id: "L2", label: "左手食指" },
+            "7": { id: "R2", label: "右手食指" }, "y": { id: "R2", label: "右手食指" }, "h": { id: "R2", label: "右手食指" }, "b": { id: "R2", label: "右手食指" },
+            "u": { id: "R2", label: "右手食指" }, "j": { id: "R2", label: "右手食指" }, "n": { id: "R2", label: "右手食指" }, "m": { id: "R2", label: "右手食指" },
+            "8": { id: "R3", label: "右手中指" }, "i": { id: "R3", label: "右手中指" }, "k": { id: "R3", label: "右手中指" }, ",": { id: "R3", label: "右手中指" },
+            "9": { id: "R4", label: "右手無名指" }, "o": { id: "R4", label: "右手無名指" }, "l": { id: "R4", label: "右手無名指" }, ".": { id: "R4", label: "右手無名指" }, "0": { id: "R4", label: "右手無名指" },
+            "-": { id: "R5", label: "右手小指" }, "p": { id: "R5", label: "右手小指" }, ";": { id: "R5", label: "右手小指" }, "/": { id: "R5", label: "右手小指" },
+            "[": { id: "R5", label: "右手小指" }, "]": { id: "R5", label: "右手小指" }, "'": { id: "R5", label: "右手小指" }, "Enter": { id: "R5", label: "右手小指" }, "Backspace": { id: "R5", label: "右手小指" },
+            " ": { id: "R1", label: "右手拇指" }
+        }
+
+        let stage_mistake_map = {}
+
+        function Sync_Finger_Guide(phys_key){
+            const bar = document.getElementById("kb_finger_bar")
+            if(!bar) return
+            bar.querySelectorAll(".kb_finger_chip.is_active").forEach(function(el){
+                el.classList.remove("is_active")
+            })
+            const labelEl = document.getElementById("kb_finger_active_label")
+            const info = phys_key ? KB_FINGER_MAP[phys_key] : null
+            if(info){
+                const chip = bar.querySelector(`.kb_finger_chip[data-finger="${info.id}"]`)
+                if(chip) chip.classList.add("is_active")
+                if(labelEl) labelEl.textContent = info.label
+            } else {
+                if(labelEl) labelEl.textContent = "準備就位"
+            }
+        }
+
+        function Update_Stage_Progress_Bar(doneCount, totalCount){
+            const wrap = document.getElementById("game_stage_progress_wrap")
+            const fill = document.getElementById("game_stage_progress_fill")
+            const text = document.getElementById("game_stage_progress_text")
+            if(!wrap || !fill || !text) return
+            const curDiff = typeof get_difficulty_by_stageid === "function" ? get_difficulty_by_stageid(stageId) : ""
+            const curStageObj = typeof FindStage === "function" ? FindStage(stageId) : null
+            const isBoxStage = curStageObj && typeof Is_Box_Input_Stage === "function" && Is_Box_Input_Stage(curStageObj)
+            if(curDiff !== "easy" || isBoxStage || !totalCount || totalCount <= 0 || key_intro_active){
+                wrap.style.display = "none"
+                return
+            }
+            const clamped = Math.max(0, Math.min(totalCount, doneCount))
+            const pct = Math.round((clamped / totalCount) * 100)
+            wrap.style.display = "flex"
+            fill.style.width = `${pct}%`
+            text.textContent = `${clamped} / ${totalCount}`
+        }
+
         function Build_Live_Keyboard(){
             const wrap = document.getElementById("live_keyboard")
             if(!wrap) return
+
+            const fingerBar = document.createElement("div")
+            fingerBar.className = "kb_finger_bar"
+            fingerBar.id = "kb_finger_bar"
+            fingerBar.innerHTML = `
+                <div class="kb_finger_group" aria-label="左手手指">
+                    <span class="kb_finger_hand">左</span>
+                    <span class="kb_finger_chip" data-finger="L5">小</span>
+                    <span class="kb_finger_chip" data-finger="L4">無</span>
+                    <span class="kb_finger_chip" data-finger="L3">中</span>
+                    <span class="kb_finger_chip" data-finger="L2">食</span>
+                    <span class="kb_finger_chip" data-finger="L1">拇</span>
+                </div>
+                <span class="kb_finger_active_label" id="kb_finger_active_label">準備就位</span>
+                <div class="kb_finger_group" aria-label="右手手指">
+                    <span class="kb_finger_chip" data-finger="R1">拇</span>
+                    <span class="kb_finger_chip" data-finger="R2">食</span>
+                    <span class="kb_finger_chip" data-finger="R3">中</span>
+                    <span class="kb_finger_chip" data-finger="R4">無</span>
+                    <span class="kb_finger_chip" data-finger="R5">小</span>
+                    <span class="kb_finger_hand">右</span>
+                </div>
+            `
+            wrap.appendChild(fingerBar)
 
             kb_layout.forEach(function(row){
                 const row_el = document.createElement("div")
@@ -1753,6 +1857,8 @@
                     }
                 })
             }
+            Sync_Finger_Guide(phys_key)
+            Update_Stage_Progress_Bar(current, target.length)
         }
 
         // 按鍵當下閃一下綠色（打對）／紅色（打錯）／灰色（Backspace 等中性操作），
@@ -1826,6 +1932,7 @@
                     }
                 })
             }
+            Sync_Finger_Guide(phys_key)
         }
 
         // 畫面上的「按對了 / 再試一次」文字反饋
@@ -1854,14 +1961,24 @@
             if(!container) return
 
             const dict_key = Find_Key_For_Zhuyin(char) || char
+            const phys_key = Resolve_Physical_Key(dict_key)
             const modifier_hint = Get_Punct_Modifier_Hint(dict_key)
+            const fingerInfo = phys_key ? KB_FINGER_MAP[phys_key] : null
+            const instructionHtml = fingerInfo
+                ? `請使用 <strong class="key_intro_finger_em">${fingerInfo.label}</strong> ${modifier_hint}按下 <strong>${Key_Intro_Label(char)}</strong>`
+                : `請在鍵盤上${modifier_hint}按下這個鍵`
 
-            if(!key_intro_is_inline) container.removeAttribute("style")
+            if(!key_intro_is_inline){
+                container.removeAttribute("style")
+                Update_Stage_Progress_Bar(0, 0)
+            }
             container.innerHTML =
                 '<div class="key_intro_wrap">' +
-                    '<div class="key_intro_progress">' + key_intro_title + '　' + (key_intro_idx + 1) + ' / ' + key_intro_keys.length + '</div>' +
-                    '<div class="key_intro_glyph" id="key_intro_glyph">' + Key_Intro_Label(char) + '</div>' +
-                    '<div class="key_intro_hint">請在鍵盤上' + modifier_hint + '按下這個鍵</div>' +
+                    '<div class="key_intro_progress">' + key_intro_title + ' · ' + (key_intro_idx + 1) + ' / ' + key_intro_keys.length + '</div>' +
+                    '<div class="key_intro_glyph" id="key_intro_glyph">' +
+                        '<span class="key_intro_glyph_main">' + Key_Intro_Label(char) + '</span>' +
+                    '</div>' +
+                    '<div class="key_intro_hint">' + instructionHtml + '</div>' +
                     '<div class="key_intro_feedback" id="key_intro_feedback"></div>' +
                 '</div>'
 
@@ -1979,26 +2096,32 @@
             Render_IME_Sim_State()
         }
 
-        function Ime_Sim_Wrap(progress_text, instruction_html, body_html, feedback_html){
-            return '<div class="key_intro_wrap" style="max-width:500px;">' +
-                '<div class="key_intro_progress">選字流程模擬　' + progress_text + '</div>' +
-                (body_html || '') +
-                '<div class="key_intro_hint" style="margin-top:0.6rem;">' + instruction_html + '</div>' +
-                '<div class="key_intro_feedback" id="ime_sim_feedback">' + (feedback_html || '') + '</div>' +
+        function Ime_Sim_Wrap(stepIdx, totalSteps, promptHtml, editorHtml, popupHtml, feedbackHtml){
+            let dots = ""
+            for(let i = 0; i < totalSteps; i++){
+                dots += '<span class="ime_sim_step_dot ' + (i < stepIdx ? 'is_done' : (i === stepIdx ? 'is_current' : '')) + '"></span>'
+            }
+            return '<div class="ime_sim_card">' +
+                '<div class="ime_sim_top">' +
+                    '<span class="ime_sim_badge">互動模擬</span>' +
+                    '<div class="ime_sim_steps">' + dots + '</div>' +
+                '</div>' +
+                '<div class="ime_sim_editor">' + editorHtml + '</div>' +
+                (popupHtml || '') +
+                '<div class="ime_sim_prompt">' + promptHtml + '</div>' +
+                '<div class="ime_sim_feedback" id="ime_sim_feedback">' + (feedbackHtml || '') + '</div>' +
                 '</div>'
         }
 
         function Ime_Sim_Candidate_Html(candidates, highlight_num){
-            let html = '<div style="display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap; margin:0.6rem 0;">'
+            let html = '<div class="ime_sim_popup">'
             candidates.forEach(function(c, i){
                 const num = i + 1
                 const is_target = highlight_num === num
-                html += '<div style="min-width:2.6rem; padding:0.4rem 0.3rem; border-radius:6px; text-align:center; font-size:1.1rem; ' +
-                    'border:1px solid ' + (is_target ? 'var(--champagne-gold)' : 'var(--border-hairline, rgba(20,20,20,0.2))') + '; ' +
-                    'background:' + (is_target ? 'rgba(var(--accent-rgb),0.18)' : 'transparent') + '; color:var(--ink-primary, #141414);">' +
-                    '<div>' + c + '</div>' +
-                    '<div style="font-size:0.75rem; color:var(--champagne-gold); margin-top:0.2rem;">' + num + '</div>' +
-                    '</div>'
+                html += '<span class="ime_sim_cand ' + (is_target ? 'is_target' : '') + '">' +
+                    '<span class="ime_sim_cand_num">' + num + '</span>' +
+                    '<span class="ime_sim_cand_char">' + c + '</span>' +
+                    '</span>'
             })
             html += '</div>'
             return html
@@ -2009,53 +2132,66 @@
 
             if(ime_sim_state === 0){
                 ime_sim_container.innerHTML = Ime_Sim_Wrap(
-                    "1 / 5",
-                    "請按 <b style='color:var(--champagne-gold);'>↓（方向鍵下）</b>，叫出選字視窗",
-                    '<div style="text-align:center; font-size:1.3rem; color:var(--ink-primary, #141414);font-weight:500;">你想要打出「舞」這個字</div>',
-                    '<div style="text-align:center; font-size:1.3rem; color:var(--ink-primary, #141414);font-weight:500;">你打了 <b style="color:var(--champagne-gold);">ㄨˇ</b>，系統自動選成了「<span style="text-decoration:underline wavy var(--error-red);">五</span>」</div>'
+                    0, 5,
+                    '目標字「<strong>舞</strong>」— 按 <kbd class="tut_kbd">↓</kbd> 開啟選字清單',
+                    '<span class="ime_sim_wrong">五</span><span class="ime_sim_caret"></span>'
                 )
             } else if(ime_sim_state === 1){
                 ime_sim_container.innerHTML = Ime_Sim_Wrap(
-                    "2 / 5",
-                    "選字視窗跳出來了！請按數字鍵 <b style='color:var(--champagne-gold);'>2</b>，選出正確的字",
-                    Ime_Sim_Candidate_Html(["五","舞","伍","午","午"], 2)
+                    1, 5,
+                    '按數字鍵 <kbd class="tut_kbd">2</kbd> 選出「<strong>舞</strong>」',
+                    '<span class="ime_sim_wrong">五</span><span class="ime_sim_caret"></span>',
+                    Ime_Sim_Candidate_Html(["五","舞","伍","午"], 2)
                 )
             } else if(ime_sim_state === 2){
+                const cursorHtml = ime_sim_left_count === 0
+                    ? '我<span class="ime_sim_wrong">門</span>要打字<span class="ime_sim_caret"></span>'
+                    : '我<span class="ime_sim_wrong">門</span>要打<span class="ime_sim_caret"></span>字'
                 ime_sim_container.innerHTML = Ime_Sim_Wrap(
-                    "3 / 5",
-                    "接著練習改錯字：請按 <b style='color:var(--champagne-gold);'>←（左方向鍵）兩次</b>，把游標移到錯字「門」後面（目前已按 " + ime_sim_left_count + " / 2 次）",
-                    '<div style="text-align:center; font-size:1.3rem; color:var(--ink-primary, #141414);">我<span style="text-decoration:underline wavy var(--error-red);">門</span>要打字<span style="opacity:0.5;">|</span></div>'
+                    2, 5,
+                    '按 <kbd class="tut_kbd">←</kbd> 兩次移到「門」後方（' + ime_sim_left_count + ' / 2）',
+                    cursorHtml
                 )
             } else if(ime_sim_state === 3){
                 ime_sim_container.innerHTML = Ime_Sim_Wrap(
-                    "4 / 5",
-                    "游標已經移到「門」後面了！請按 <b style='color:var(--champagne-gold);'>↓（方向鍵下）</b>，叫出這個字的選字視窗",
-                    '<div style="text-align:center; font-size:1.3rem; color:var(--ink-primary, #141414);">我門<span style="opacity:0.5;">|</span>要打字</div>'
+                    3, 5,
+                    '按 <kbd class="tut_kbd">↓</kbd> 開啟「門」的選字清單',
+                    '我<span class="ime_sim_wrong">門</span><span class="ime_sim_caret"></span>要打字'
                 )
             } else if(ime_sim_state === 4){
                 ime_sim_container.innerHTML = Ime_Sim_Wrap(
-                    "5 / 5",
-                    "請按數字鍵 <b style='color:var(--champagne-gold);'>3</b>，選出正確的字「們」",
+                    4, 5,
+                    '按數字鍵 <kbd class="tut_kbd">3</kbd> 改成「<strong>們</strong>」',
+                    '我<span class="ime_sim_wrong">門</span><span class="ime_sim_caret"></span>要打字',
                     Ime_Sim_Candidate_Html(["門","悶","們","捫"], 3)
                 )
             } else {
                 ime_sim_active = false
                 ime_sim_container.innerHTML =
-                    '<div style="text-align:center; padding:0.8rem 0;">' +
-                        '<div style="color:var(--champagne-gold); font-size:1.2rem; margin-bottom:0.3rem;font-weight:500;">✓ 太棒了，修正完成！</div>' +
-                        '<div style="font-size:1.2rem; color:var(--ink-primary, #141414);"></div>' +
+                    '<div class="ime_sim_card is_complete">' +
+                        '<div class="ime_sim_done_sentence">我們要打字</div>' +
+                        '<div class="ime_sim_done_msg">✓ 選字與局部改字完成</div>' +
                     '</div>'
                 if(typeof ime_sim_on_done === "function") ime_sim_on_done()
             }
+        }
+
+        function Resolve_IME_Sim_Digit(event){
+            if(event.code && /^Digit([0-9])$/.test(event.code)) return event.code.slice(5)
+            if(event.code && /^Numpad([0-9])$/.test(event.code)) return event.code.slice(6)
+            if(event.key && /^[0-9]$/.test(event.key)) return event.key
+            return null
         }
 
         document.addEventListener("keydown", function(event){
             if(!ime_sim_active) return
 
             const fb = document.getElementById("ime_sim_feedback")
+            const isDown = event.code === "ArrowDown" || event.key === "ArrowDown" || event.code === "Space" || event.key === " "
+            const isLeft = event.code === "ArrowLeft" || event.key === "ArrowLeft"
 
             if(ime_sim_state === 0 || ime_sim_state === 3){
-                if(event.key !== "ArrowDown") return
+                if(!isDown) return
                 event.preventDefault()
                 if(typeof Play_Correct_Sound === "function") Play_Correct_Sound()
                 ime_sim_state++
@@ -2064,15 +2200,18 @@
             }
 
             if(ime_sim_state === 1 || ime_sim_state === 4){
+                const digit = Resolve_IME_Sim_Digit(event)
+                if(!digit) return
+                event.preventDefault()
                 const expect = (ime_sim_state === 1) ? "2" : "3"
-                if(event.key === expect){
+                if(digit === expect){
                     if(typeof Play_Correct_Sound === "function") Play_Correct_Sound()
                     ime_sim_state++
                     Render_IME_Sim_State()
-                } else if(/^[0-9]$/.test(event.key)){
+                } else {
                     if(fb){
-                        fb.textContent = "不是這個編號喔，再看看選字視窗裡標示金框的那個"
-                        fb.className = "key_intro_feedback key_intro_feedback_bad"
+                        fb.textContent = "不是這個編號，請按選字窗中金框標示的數字鍵"
+                        fb.className = "ime_sim_feedback"
                     }
                     if(typeof Play_Wrong_Sound === "function") Play_Wrong_Sound()
                 }
@@ -2080,7 +2219,7 @@
             }
 
             if(ime_sim_state === 2){
-                if(event.key !== "ArrowLeft") return
+                if(!isLeft) return
                 event.preventDefault()
                 ime_sim_left_count++
                 if(typeof Play_Correct_Sound === "function") Play_Correct_Sound()
@@ -2110,6 +2249,7 @@
         let finger_quiz_idx = 0
         let finger_quiz_correct = 0
         let finger_quiz_container = null
+        let finger_quiz_on_done = null
         let finger_quiz_awaiting_next = false   // 答完一題、等玩家看完反饋再進下一題的緩衝期，避免這期間誤判成下一題的答案
 
         function Shuffle_Array(arr){
@@ -2121,9 +2261,10 @@
             return a
         }
 
-        function Start_Finger_Quiz(container_el, num_rounds){
+        function Start_Finger_Quiz(container_el, num_rounds, on_done){
             if(!container_el) return
             finger_quiz_container = container_el
+            if(typeof on_done === "function") finger_quiz_on_done = on_done
             finger_quiz_items = Shuffle_Array(finger_quiz_map).slice(0, num_rounds)
             finger_quiz_idx = 0
             finger_quiz_correct = 0
@@ -2140,11 +2281,13 @@
                     kb_current_el.classList.remove("kb_current")
                     kb_current_el = null
                 }
+                if(typeof Sync_Finger_Guide === "function") Sync_Finger_Guide(null)
                 finger_quiz_container.innerHTML =
                     '<div style="text-align:center; padding:0.8rem 0;">' +
-                        '<div style="color:var(--champagne-gold); font-size:1.1rem; margin-bottom:1.5rem;">測驗完成！答對 ' + finger_quiz_correct + ' / ' + finger_quiz_items.length + ' 題</div>' +
-                        '<button style="font-size:0.85rem; padding:0.4rem 1rem; background:transparent; border:1px solid var(--champagne-gold); color:var(--champagne-gold); border-radius:4px; cursor:pointer;" onclick="Start_Finger_Quiz(finger_quiz_container, ' + finger_quiz_items.length + ')">再試一次</button>' +
+                        '<div style="color:var(--accent-gold); font-size:1.1rem; font-weight:600; margin-bottom:1rem;">測驗完成！答對 ' + finger_quiz_correct + ' / ' + finger_quiz_items.length + ' 題</div>' +
+                        '<button type="button" class="tut_demo_pill" onclick="Start_Finger_Quiz(finger_quiz_container, ' + finger_quiz_items.length + ')">再測一次</button>' +
                     '</div>'
+                if(typeof finger_quiz_on_done === "function") finger_quiz_on_done()
                 return
             }
             const item = finger_quiz_items[finger_quiz_idx]
@@ -2214,40 +2357,48 @@
         // keys：物理鍵位字串陣列（對照 kb_layout 裡的 key，例如 "1","q","a","z"）
         // sequential：true 代表一顆一顆依序亮起再暗掉（示範「順序」用，例如「由上往下、由左往右」）
         //             false 代表全部同時亮起、停留一段時間再一起暗掉（示範「一整群」用，例如「韻母都在右手邊」）
-        let tutorial_highlight_timers = []   // 記錄目前排隊中的 timeout，重複點擊時要先清掉，避免亮燈疊在一起亂跳
-        function Highlight_Keys_Temporarily(keys, sequential){
-            window.scrollBy(0, 9999)
+        let tutorial_highlight_timers = []
+        function Clear_Temporary_Highlights(){
             tutorial_highlight_timers.forEach(function(t){ clearTimeout(t) })
             tutorial_highlight_timers = []
-
-            // 保險起見，先把上一輪可能還亮著的都關掉
-            keys.forEach(function(k){
-                const el = kb_key_elements[Resolve_Physical_Key(k)]
-                if(el) el.classList.remove("kb_current")
+            Object.keys(kb_key_elements).forEach(function(k){
+                if(kb_key_elements[k]) kb_key_elements[k].classList.remove("kb_current")
             })
+            if(typeof Sync_Finger_Guide === "function") Sync_Finger_Guide(null)
+        }
+
+        function Highlight_Keys_Temporarily(keys, sequential, persist){
+            Clear_Temporary_Highlights()
 
             if(sequential){
                 keys.forEach(function(k, i){
-                    const el = kb_key_elements[Resolve_Physical_Key(k)]
+                    const phys = Resolve_Physical_Key(k)
+                    const el = kb_key_elements[phys]
                     if(!el) return
                     tutorial_highlight_timers.push(setTimeout(function(){
                         el.classList.add("kb_current")
+                        if(typeof Sync_Finger_Guide === "function") Sync_Finger_Guide(phys)
                         tutorial_highlight_timers.push(setTimeout(function(){
                             el.classList.remove("kb_current")
-                        }, 500))
-                    }, i * 550))
+                        }, 480))
+                    }, i * 500))
                 })
             } else {
+                let firstPhys = null
                 keys.forEach(function(k){
-                    const el = kb_key_elements[Resolve_Physical_Key(k)]
-                    if(el) el.classList.add("kb_current")
+                    const phys = Resolve_Physical_Key(k)
+                    const el = kb_key_elements[phys]
+                    if(el){
+                        el.classList.add("kb_current")
+                        if(!firstPhys) firstPhys = phys
+                    }
                 })
-                tutorial_highlight_timers.push(setTimeout(function(){
-                    keys.forEach(function(k){
-                        const el = kb_key_elements[Resolve_Physical_Key(k)]
-                        if(el) el.classList.remove("kb_current")
-                    })
-                }, 2000))
+                if(firstPhys && typeof Sync_Finger_Guide === "function") Sync_Finger_Guide(firstPhys)
+                if(!persist){
+                    tutorial_highlight_timers.push(setTimeout(function(){
+                        Clear_Temporary_Highlights()
+                    }, 2200))
+                }
             }
         }
 
@@ -2418,6 +2569,66 @@
         //     「除以3再乘3」換算（直接輸入模式的 WPM 定義是「每 3 個字視為 1 word」）
         //   - 正確率：打對字數 ÷（已經打的字數 + 已經按過的 Backspace 次數）
         // 只有 Is_Box_Input_Stage(stage) 的關卡才會呼叫這個函式，逐字注音模式完全不受影響。
+        function Align_Typed_To_Target(typed, target){
+            let t = 0
+            let g = 0
+            const status = new Array(target.length).fill("pending")
+            let extraCount = 0
+            const LOOKAHEAD = 2
+
+            function matches_at(str, idx, needle){
+                if(needle.length === 0) return false
+                if(idx < 0 || idx + needle.length > str.length) return false
+                for(let k = 0; k < needle.length; k++){
+                    if(str[idx + k] !== needle[k]) return false
+                }
+                return true
+            }
+
+            while(t < typed.length && g < target.length){
+                if(typed[t] === target[g]){
+                    status[g] = "correct"
+                    t++
+                    g++
+                    continue
+                }
+
+                // 檢查是否漏打 1～2 個字：只要後面連續 2 字對得上，就只把漏掉那格標錯並自動對齊
+                let skipped = false
+                for(let skip = 1; skip <= 2; skip++){
+                    const win = Math.min(LOOKAHEAD, typed.length - t, target.length - g - skip)
+                    if(win > 0 && matches_at(typed, t, target.slice(g + skip, g + skip + win))){
+                        for(let s = 0; s < skip; s++) status[g + s] = "missed"
+                        g += skip
+                        skipped = true
+                        break
+                    }
+                }
+                if(skipped) continue
+
+                // 檢查是否多打 1～2 個字
+                let extraded = false
+                for(let ex = 1; ex <= 2; ex++){
+                    const win = Math.min(LOOKAHEAD, typed.length - t - ex, target.length - g)
+                    if(win > 0 && matches_at(typed, t + ex, target.slice(g, g + win))){
+                        extraCount += ex
+                        t += ex
+                        extraded = true
+                        break
+                    }
+                }
+                if(extraded) continue
+
+                status[g] = "wrong"
+                t++
+                g++
+            }
+
+            if(g < target.length) status[g] = "current"
+
+            return { status: status, targetPointer: g, extraCount: extraCount }
+        }
+
         function Update_Live_Box_Stats(){
             const stage = FindStage(stageId)
             if(!stage || !Is_Box_Input_Stage(stage)) return
@@ -2430,10 +2641,10 @@
             const typed_text = input_el ? input_el.value : ""
             const target_text = Clean_Target1_For_Typing(stage.target1).trim()
 
+            const alignment = Align_Typed_To_Target(typed_text, target_text)
             let correct_count = 0
-            const compare_len = Math.min(typed_text.length, target_text.length)
-            for(let i = 0; i < compare_len; i++){
-                if(typed_text[i] === target_text[i]) correct_count++
+            for(let i = 0; i < alignment.status.length; i++){
+                if(alignment.status[i] === "correct") correct_count++
             }
 
             const elapsedMin = (isRunning && startTime)
@@ -2443,7 +2654,7 @@
             let wpm = Math.ceil((correct_count / 3) / elapsedMin)
             wpm = Math.ceil(wpm * 3)
 
-            const acc_attempts = typed_text.length + wrong_key_times
+            const acc_attempts = Math.max(typed_text.length, alignment.targetPointer) + wrong_key_times
             const acc = acc_attempts > 0 ? Math.round((correct_count / acc_attempts) * 100) : 100
 
             wpmEl.textContent = String(wpm)
@@ -2668,25 +2879,25 @@
             return span ? span.offsetTop : null
         }
 
-        function Update_Target1_Highlight(typed_text, target_text){
+        function Update_Target1_Highlight(typed_text, target_text, precomputed_alignment){
             const target_box = document.getElementById("game_stage_target1")
             if(!target_box) return
 
+            const alignment = precomputed_alignment || Align_Typed_To_Target(typed_text, target_text)
             const spans = target_box.querySelectorAll(".target1_char")
 
             spans.forEach(function(span){
                 const idx = parseInt(span.dataset.idx, 10)
                 span.classList.remove("correct", "wrong", "current")
 
-                if(idx < typed_text.length){
-                    if(typed_text[idx] === target_text[idx]){
-                        span.classList.add("correct")
-                    }
-                    else{
-                        span.classList.add("wrong")
-                    }
+                const st = alignment.status[idx]
+                if(st === "correct"){
+                    span.classList.add("correct")
                 }
-                else if(idx === typed_text.length){
+                else if(st === "wrong" || st === "missed"){
+                    span.classList.add("wrong")
+                }
+                else if(st === "current"){
                     span.classList.add("current")
                 }
             })
@@ -2799,28 +3010,16 @@
             const target_text = Clean_Target1_For_Typing(stage.target1).trim()
             const typed_text = input_el.value
 
-            // 【新增】在「這次輸入造成畫面更新」之前，先記下目前這格字的位置，
-            // 才有辦法在更新之後拿新舊位置比較、判斷要不要捲動目標框。
             const target1_prev_top = Get_Target1_Char_Top(text_input_prev_typed_length)
+            const alignment = Align_Typed_To_Target(typed_text, target_text)
 
-            // 【新增】即時逐字比對：每打一個字就馬上把上面的目標句子對應那一格上色，
-            // 打對變綠色、打錯變紅色，玩家不用等打完整句才知道哪裡打錯
-            Update_Target1_Highlight(typed_text, target_text)
+            Update_Target1_Highlight(typed_text, target_text, alignment)
 
-            // 【新增】每次輸入都馬上更新一次即時 WPM / 正確率，不用等 Update_Timer_Display
-            // 的每秒 interval，打字當下就能看到數字變化，跟挑戰模式的即時反饋節奏一致
             Update_Live_Box_Stats()
 
-            // 【新增】還在用輸入法組字（選字視窗還沒關閉）時，
-            // input.value 裡的內容還不是最終選定的字，這時候只更新上色即可，
-            // 不能拿來判斷「打完了沒」，不然選字選到一半可能就被誤判為完成、直接鎖住輸入框。
-            // 同理也先不要捲動目標框，避免選字選到一半，畫面就提早捲走。
             if(event && event.isComposing) return
 
-            // 【新增】跟挑戰模式的 cg_maybe_scroll_to_next_line() 同一套邏輯：
-            // 拿「這次輸入後」目前這格字的 offsetTop，跟輸入前的位置比較，
-            // 不一樣就代表換行了，用 scrollBy() 把目標框往下捲「剛好一行」的距離。
-            const target1_new_top = Get_Target1_Char_Top(typed_text.length)
+            const target1_new_top = Get_Target1_Char_Top(alignment.targetPointer)
             if(target1_prev_top !== null && target1_new_top !== null && target1_new_top !== target1_prev_top){
                 document.getElementById("game_stage_target1").scrollBy({
                     top: target1_new_top - target1_prev_top,
@@ -2828,28 +3027,14 @@
                 })
             }
 
-            text_input_prev_typed_length = typed_text.length
+            text_input_prev_typed_length = alignment.targetPointer
 
-            // 【修改】原本一定要「一字不差」才會結束關卡，玩家打錯就永遠卡住。
-            // 現在改成：只要「打的字數已經到達目標字數」，不管對不對，都視為玩家打完了，
-            // 直接結束關卡、顯示成績——只是正確率會反映出真正打對幾個字，
-            // 而且如果沒有全對，就不會被視為「過關」，也不會被採計進 wpm / acc 的平均值
-            // （這兩件事分別在 ShowResult() 裡處理：acc > 89 才算過關、才計入平均）。
-            // 【修正】加上 target_text.length > 0 這個條件：
-            // 有些關卡（例如 1-9-4 / 1-9-5 / 1-9-6）target1 目前還是空字串，還沒有內容，
-            // 如果沒有這個條件，target_text.length 會是 0，玩家只要打「第一個字」，
-            // typed_text.length(1) >= target_text.length(0) 就會成立，
-            // 結果變成一打字就秒結束關卡。加上這個條件後，這種還沒有內容的關卡
-            // 就會維持「打了也不會結束」，等之後補上 target1 內容再說。
-            if(target_text.length > 0 && typed_text.length >= target_text.length){
+            if(target_text.length > 0 && alignment.targetPointer >= target_text.length){
 
-                // 逐字比對，算出「真正」打對幾個字、打錯幾個字
                 let correct_count = 0
-                // 【新增】常見錯字統計：跟正確字數用同一個迴圈順手收集「目標字元
-                // 對不上」的字元，不用另外再跑一次比對——見 TCTC2-0-mistake_track.js
                 const mistake_chars = []
                 for(let i = 0; i < target_text.length; i++){
-                    if(typed_text[i] === target_text[i]){
+                    if(alignment.status[i] === "correct"){
                         correct_count++
                     } else {
                         mistake_chars.push(target_text[i])
@@ -2896,9 +3081,9 @@
                 Play_Enter_Sound()
                 return
             }
-            // 【新增】Backspace（退格）沿用 Enter 的音效，不用另外做新的音檔
             if(event.code === "Backspace"){
-                Play_Enter_Sound()
+                if(typeof Play_Backspace_Sound === "function") Play_Backspace_Sound()
+                else Play_Enter_Sound()
                 return
             }
 
@@ -3152,7 +3337,6 @@
                 if(event.key === "Backspace"){
                     if(game_over) return
                     wrong_key_times++
-                    Play_Wrong_Sound()
                 }
             })
 
@@ -3318,7 +3502,9 @@
 
             Reset_Timer_Display()
 
-            document.getElementById("game_result").classList.remove("show")
+            document.body.classList.remove("is_result_mode")
+            stage_mistake_map = {}
+            document.getElementById("game_result").classList.remove("show", "is_passed", "is_failed", "is_tutorial_result")
             document.querySelector(".next_game_btn").style.display = "none"
 
             const container = document.getElementById("game_char_container")
@@ -3555,10 +3741,10 @@
             }
 
             const stage_is_passed = get_difficulty_by_stageid(stage.id) === "hard"
-                ? (wpm >= Get_Stage_Default_Wpm(stage) && acc >= (typeof stage.acc_min === "number" && stage.acc_min > 0 ? stage.acc_min : 90))
-                : acc > 89
+                ? (wpm >= Get_Stage_Default_Wpm(stage) && acc >= (typeof stage.acc_min === "number" && stage.acc_min > 0 ? stage.acc_min : 80))
+                : acc >= 80
 
-            if(stage_is_passed && acc >= 90){
+            if(stage_is_passed && acc >= 80){
                 Play_Complete_Sound()
             }
 
@@ -3663,26 +3849,70 @@
             if(errors_label){
                 errors_label.textContent = Is_Box_Input_Stage(stage) ? "修正次數" : "錯誤次數"
             }
-            document.getElementById("game_result").style.boxShadow = "0px 0px 15px var(--champagne-gold)"
-            document.getElementById("game_result").style.border = "2px solid var(--champagne-gold)"
 
-            document.getElementById("game_result").classList.add("show")
+            const resultStars = !stage_is_passed ? 0 : (acc >= 95 ? 3 : (acc >= 90 ? 2 : 1))
+            const resultGradeTitle = !stage_is_passed
+                ? "未過關"
+                : (resultStars === 3 ? "完美通關" : (resultStars === 2 ? "表現優秀" : "關卡通過"))
+
+            const resultMetaEl = document.getElementById("game_result_stage_meta")
+            if(resultMetaEl){
+                resultMetaEl.textContent = `${stageId} · ${stage.name || ""}`
+            }
+
+            const weakKeysEl = document.getElementById("game_result_weak_keys")
+            if(weakKeysEl){
+                const topWeak = Object.keys(stage_mistake_map)
+                    .sort(function(a, b){ return stage_mistake_map[b] - stage_mistake_map[a] })
+                    .slice(0, 3)
+                if(topWeak.length > 0){
+                    weakKeysEl.innerHTML = '<span class="game_result_weak_label">本關易錯鍵</span>' + topWeak.map(function(ch){
+                        const disp = ch === " " ? "空白" : (ch === "↵" ? "Enter" : ch)
+                        return `<span class="game_result_weak_chip">${disp} <em>${stage_mistake_map[ch]}</em></span>`
+                    }).join("")
+                    weakKeysEl.style.display = "flex"
+                } else {
+                    weakKeysEl.innerHTML = ""
+                    weakKeysEl.style.display = "none"
+                }
+            }
+
+            const resultStarsEl = document.getElementById("game_result_stars")
+            if(resultStarsEl){
+                let starsHtml = ""
+                for(let s = 1; s <= 3; s++){
+                    const filled = s <= resultStars
+                    starsHtml += `<svg class="game_result_star ${filled ? "is_filled" : ""}" style="animation-delay:${(s - 1) * 90}ms" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.6 15.09 8.86 22 9.87 17 14.74 18.18 21.62 12 18.37 5.82 21.62 7 14.74 2 9.87 8.91 8.86 12 2.6"/></svg>`
+                }
+                resultStarsEl.innerHTML = starsHtml
+                resultStarsEl.setAttribute("aria-label", resultStars > 0 ? `獲得 ${resultStars} 顆星` : "未過關")
+            }
+
+            const resultCardEl = document.getElementById("game_result")
+            resultCardEl.style.boxShadow = ""
+            resultCardEl.style.border = ""
+            resultCardEl.classList.remove("is_passed", "is_failed")
+            resultCardEl.classList.add("show", stage_is_passed ? "is_passed" : "is_failed")
+
+            document.body.classList.add("is_result_mode")
+            window.scrollTo({ top: 0, behavior: "instant" })
 
             const resultStatusEl = document.getElementById("game_result_status")
             const resultFailHintEl = document.getElementById("game_result_fail_hint")
+            const resultRetrySecondaryBtn = document.getElementById("result_retry_btn")
 
             if(stage_is_passed){
-                document.getElementById("game_result").style.boxShadow = "0px 0px 15px var(--champagne-gold)"
-                document.getElementById("game_result").style.border = "2px solid var(--champagne-gold)"
-
                 if(resultStatusEl){
-                    resultStatusEl.textContent = "通過"
+                    resultStatusEl.textContent = resultGradeTitle
                     resultStatusEl.className = "game_result_status show game_result_status_pass"
                 }
                 if(resultFailHintEl){
-                    resultFailHintEl.textContent = ""
-                    resultFailHintEl.classList.remove("show")
+                    resultFailHintEl.textContent = resultStars < 3
+                        ? (resultStars === 2 ? "正確率達 95% 以上即可獲得三星評價" : "正確率達 90% 得二星、95% 以上得三星")
+                        : ""
+                    resultFailHintEl.classList.toggle("show", resultStars < 3)
                 }
+                if(resultRetrySecondaryBtn) resultRetrySecondaryBtn.style.display = "inline-flex"
 
                 let progress = JSON.parse(localStorage.getItem("stage_progress")) || {}
 
@@ -3693,23 +3923,36 @@
 
                 progress[stageId] = true
                 localStorage.setItem("stage_progress", JSON.stringify(progress))
+
+                try {
+                    const grades = JSON.parse(localStorage.getItem("tctc2.0-stage_grades")) || {}
+                    const prev = grades[stageId]
+                    if(!prev || resultStars > (prev.stars || 0) || (resultStars === (prev.stars || 0) && acc > (prev.bestAcc || 0))){
+                        grades[stageId] = {
+                            stars: resultStars,
+                            bestAcc: acc,
+                            bestWpm: Math.max(wpm, (prev && prev.bestWpm) || 0)
+                        }
+                        localStorage.setItem("tctc2.0-stage_grades", JSON.stringify(grades))
+                    }
+                } catch(e){}
             }
             else{
-                document.getElementById("game_result").style.boxShadow = "0px 0px 20px red"
-                document.getElementById("game_result").style.border = "3px solid red"
-
                 if(resultStatusEl){
-                    resultStatusEl.textContent = "未通過"
+                    resultStatusEl.textContent = resultGradeTitle
                     resultStatusEl.className = "game_result_status show game_result_status_fail"
                 }
 
                 if(resultFailHintEl){
                     resultFailHintEl.textContent = get_difficulty_by_stageid(stage.id) === "hard"
-                        ? `這關需要達到 ${Get_Stage_Default_Wpm(stage)} WPM 以上、正確率 ${(typeof stage.acc_min === "number" && stage.acc_min > 0 ? stage.acc_min : 90)}% 以上才算過關，再挑戰一次吧！`
-                        : "正確率需達到 90% 以上才算過關，再挑戰一次吧！"
+                        ? `這關需要達到 ${Get_Stage_Default_Wpm(stage)} WPM 以上、正確率 ${(typeof stage.acc_min === "number" && stage.acc_min > 0 ? stage.acc_min : 80)}% 以上才算過關，再挑戰一次吧！`
+                        : "正確率需達到 80% 以上才算過關，再挑戰一次吧！"
                     resultFailHintEl.classList.add("show")
                 }
+                if(resultRetrySecondaryBtn) resultRetrySecondaryBtn.style.display = "none"
             }
+
+            Render_Result_Chapter_Menu(stageId)
 
             const nextBtn = document.querySelector(".next_game_btn")
             let hasNext = false
@@ -3749,11 +3992,163 @@
                 document.getElementById("black_overlay").style.display = "block"
             }
 
-            window.scrollBy({
-                top: 100000,
-                behavior: "smooth"
+            window.scrollTo({
+                top: 0,
+                behavior: "instant"
             })
 
+        }
+
+        function Render_Result_Chapter_Menu(currentStageId){
+            const panel = document.getElementById("game_result_chapter_panel")
+            const titleEl = document.getElementById("game_result_chapter_title")
+            const countEl = document.getElementById("game_result_chapter_count")
+            const fillEl = document.getElementById("game_result_chapter_fill")
+            const listEl = document.getElementById("game_result_chapter_list")
+            if(!panel || !titleEl || !listEl || typeof Level_Data === "undefined") return
+
+            let foundChapter = null
+            for(const diff in Level_Data){
+                const chapters = Level_Data[diff] && Level_Data[diff].chapter
+                if(!Array.isArray(chapters)) continue
+                for(const ch of chapters){
+                    if(Array.isArray(ch.stage) && ch.stage.some(function(s){ return s.id === currentStageId })){
+                        foundChapter = ch
+                        break
+                    }
+                }
+                if(foundChapter) break
+            }
+
+            if(!foundChapter){
+                panel.style.display = "none"
+                return
+            }
+
+            panel.style.display = ""
+            titleEl.textContent = foundChapter.name || foundChapter.id || "本章節"
+
+            let progress = {}
+            let grades = {}
+            try { progress = JSON.parse(localStorage.getItem("stage_progress")) || {} } catch(e){}
+            try { grades = JSON.parse(localStorage.getItem("tctc2.0-stage_grades")) || {} } catch(e){}
+
+            const total = foundChapter.stage.length
+            let doneCount = 0
+            foundChapter.stage.forEach(function(st){
+                if(progress[st.id] === true) doneCount++
+            })
+            const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0
+            if(countEl) countEl.textContent = `已完成 ${doneCount} / ${total}`
+            if(fillEl) fillEl.style.width = `${pct}%`
+
+            listEl.innerHTML = foundChapter.stage.map(function(st, idx){
+                const isCurrent = st.id === currentStageId
+                const isDone = progress[st.id] === true
+                const rec = grades[st.id]
+                const stars = rec && rec.stars ? rec.stars : 0
+                const tip = `${st.id} ${st.name || ""}${stars > 0 ? `（${stars} 星）` : (isDone ? "（已完成）" : "")}`
+                return `<a class="game_result_chapter_dot ${isDone ? "is_done" : ""} ${isCurrent ? "is_current" : ""}" href="game.html?stage=${encodeURIComponent(st.id)}" title="${tip}">${idx + 1}</a>`
+            }).join("")
+        }
+
+        function ShowTutorialResult(stage, tutStageId, countCompletion){
+            if(typeof Clear_Temporary_Highlights === "function") Clear_Temporary_Highlights()
+            if(typeof Play_Complete_Sound === "function") Play_Complete_Sound()
+
+            let progress = JSON.parse(localStorage.getItem("stage_progress")) || {}
+            const isFirstClear = progress[tutStageId] !== true
+            if(isFirstClear){
+                if(countCompletion && typeof increase_stage_count === "function" && typeof get_difficulty_by_stageid === "function"){
+                    increase_stage_count(get_difficulty_by_stageid(stage.id))
+                }
+                if(typeof Sync_Stage_Completion === "function"){
+                    Sync_Stage_Completion(tutStageId)
+                }
+                progress[tutStageId] = true
+                localStorage.setItem("stage_progress", JSON.stringify(progress))
+            }
+
+            if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
+                Sync_XP(XP_CONFIG.actions.stage_clear)
+            }
+
+            try {
+                const grades = JSON.parse(localStorage.getItem("tctc2.0-stage_grades")) || {}
+                if(!grades[tutStageId] || (grades[tutStageId].stars || 0) < 3){
+                    grades[tutStageId] = { stars: 3, bestAcc: 100, bestWpm: 0 }
+                    localStorage.setItem("tctc2.0-stage_grades", JSON.stringify(grades))
+                }
+            } catch(e){}
+
+            const resultMetaEl = document.getElementById("game_result_stage_meta")
+            if(resultMetaEl) resultMetaEl.textContent = `${tutStageId} · ${(stage && stage.name) || "互動教學"}`
+
+            const resultStarsEl = document.getElementById("game_result_stars")
+            if(resultStarsEl){
+                let starsHtml = ""
+                for(let s = 1; s <= 3; s++){
+                    starsHtml += `<svg class="game_result_star is_filled" style="animation-delay:${(s - 1) * 90}ms" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.6 15.09 8.86 22 9.87 17 14.74 18.18 21.62 12 18.37 5.82 21.62 7 14.74 2 9.87 8.91 8.86 12 2.6"/></svg>`
+                }
+                resultStarsEl.innerHTML = starsHtml
+            }
+
+            const resultStatusEl = document.getElementById("game_result_status")
+            if(resultStatusEl){
+                resultStatusEl.textContent = "教學完成"
+                resultStatusEl.className = "game_result_status show game_result_status_pass"
+            }
+
+            const resultFailHintEl = document.getElementById("game_result_fail_hint")
+            if(resultFailHintEl){
+                resultFailHintEl.textContent = isFirstClear ? "已完成本節教學，獲得首通經驗獎勵！" : "複習完成，繼續挑戰下一關吧！"
+                resultFailHintEl.classList.add("show")
+            }
+
+            const weakKeysEl = document.getElementById("game_result_weak_keys")
+            if(weakKeysEl){
+                weakKeysEl.innerHTML = ""
+                weakKeysEl.style.display = "none"
+            }
+
+            const resultCardEl = document.getElementById("game_result")
+            resultCardEl.style.boxShadow = ""
+            resultCardEl.style.border = ""
+            resultCardEl.classList.remove("is_failed")
+            resultCardEl.classList.add("show", "is_passed", "is_tutorial_result")
+
+            document.body.classList.add("is_result_mode")
+            window.scrollTo({ top: 0, behavior: "instant" })
+
+            const retryBtn = document.getElementById("result_retry_btn")
+            if(retryBtn){
+                retryBtn.textContent = "再看一次"
+                retryBtn.style.display = "inline-flex"
+            }
+
+            const nextBtn = document.querySelector(".next_game_btn")
+            let hasNext = false
+            for (const difficulty in Level_Data) {
+                for (const chapter of Level_Data[difficulty].chapter) {
+                    if (!chapter.stage) continue
+                    for (let i = 0; i < chapter.stage.length; i++) {
+                        if (chapter.stage[i].id === tutStageId && i + 1 < chapter.stage.length) hasNext = true
+                    }
+                }
+            }
+            if(nextBtn){
+                nextBtn.style.display = "block"
+                nextBtn.classList.remove("next_game_btn_retry")
+                if(hasNext){
+                    nextBtn.textContent = "下一關"
+                    nextBtn.onclick = function(){ Find_next_game(tutStageId) }
+                } else {
+                    nextBtn.textContent = "回到大廳"
+                    nextBtn.onclick = function(){ window.location.href = "TCTC2-0-main.html" }
+                }
+            }
+
+            Render_Result_Chapter_Menu(tutStageId)
         }
 
         function Share_Current_Result(){
@@ -3879,6 +4274,7 @@
                 if (current <= 0) return
 
                 Flash_Keyboard_Key("Backspace", null)
+                if(typeof Play_Backspace_Sound === "function") Play_Backspace_Sound()
 
                 boxes[current].classList.remove("current")
 
@@ -3955,6 +4351,7 @@
 
                     Flash_Keyboard_Key(key, false)
                     wrong_key_times++
+                    if(target[current]) stage_mistake_map[target[current]] = (stage_mistake_map[target[current]] || 0) + 1
                     Play_Wrong_Sound()
                     Show_Wrong_Char_Popup(boxes[current], bopomofo[key])
                     boxes[current].classList.remove("current")
@@ -3971,6 +4368,7 @@
 
                     if (!stuck_mistake_counted) {
                         wrong_key_times++
+                        if(target[current]) stage_mistake_map[target[current]] = (stage_mistake_map[target[current]] || 0) + 1
                         stuck_mistake_counted = true
                     }
                     Play_Wrong_Sound()
@@ -3981,6 +4379,7 @@
 
                 Flash_Keyboard_Key(key, false)
                 wrong_key_times++
+                if(target[current]) stage_mistake_map[target[current]] = (stage_mistake_map[target[current]] || 0) + 1
                 Play_Wrong_Sound()
                 Show_Wrong_Char_Popup(boxes[current], bopomofo[key])
 

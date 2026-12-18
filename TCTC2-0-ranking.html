@@ -95,11 +95,17 @@
                     </div>
                 </div>
 
-                <div class="ranking_mode_tabs">
-                    <button type="button" class="ranking_mode_tab ranking_mode_tab_active" id="ranking_mode_tab_stage" onclick="Switch_Ranking_Mode('stage')">主線關卡</button>
-                    <button type="button" class="ranking_mode_tab" id="ranking_mode_tab_challenge" onclick="Switch_Ranking_Mode('challenge')">挑戰模式</button>
-                    <!-- 【新增】玩家總榜：不綁定特定關卡/組合，統計「這個玩家整體表現」 -->
-                    <button type="button" class="ranking_mode_tab" id="ranking_mode_tab_player" onclick="Switch_Ranking_Mode('player')">玩家總榜</button>
+                <div class="ranking_tabs_bar">
+                    <div class="ranking_mode_tabs">
+                        <button type="button" class="ranking_mode_tab ranking_mode_tab_active" id="ranking_mode_tab_stage" onclick="Switch_Ranking_Mode('stage')">主線關卡</button>
+                        <button type="button" class="ranking_mode_tab" id="ranking_mode_tab_challenge" onclick="Switch_Ranking_Mode('challenge')">挑戰模式</button>
+                        <!-- 【新增】玩家總榜：不綁定特定關卡/組合，統計「這個玩家整體表現」 -->
+                        <button type="button" class="ranking_mode_tab" id="ranking_mode_tab_player" onclick="Switch_Ranking_Mode('player')">玩家總榜</button>
+                    </div>
+                    <div class="ranking_device_tabs" id="ranking_device_tabs" role="group" aria-label="切換裝置榜單">
+                        <button type="button" class="ranking_device_tab ranking_device_tab_active" id="ranking_device_desktop" onclick="Switch_Ranking_Device('desktop')">電腦版</button>
+                        <button type="button" class="ranking_device_tab" id="ranking_device_mobile" onclick="Switch_Ranking_Device('mobile')">手機版</button>
+                    </div>
                 </div>
 
                 <div class="ranking_controls_card">
@@ -119,7 +125,6 @@
                         <div class="ranking_metric_group">
                             <span class="ranking_metric_group_label">表現</span>
                             <button type="button" class="ranking_select ranking_select_active" id="ranking_player_metric_wpm" onclick="Switch_Player_Metric('avg_wpm')">平均 WPM</button>
-                            <button type="button" class="ranking_select" id="ranking_player_metric_points" onclick="Switch_Player_Metric('total_points')">積分</button>
                             <button type="button" class="ranking_select" id="ranking_player_metric_achv" onclick="Switch_Player_Metric('achievements_unlocked')">成就等級</button>
                             <button type="button" class="ranking_select" id="ranking_player_metric_level" onclick="Switch_Player_Metric('xp')">玩家等級</button>
                         </div>
@@ -257,6 +262,7 @@
     <!-- 【新增】排行榜的玩家名字旁邊要顯示 LV 小標籤，需要 XP_Get_Level()，
          務必放在 ranking.js 之前載入 -->
     <script src="TCTC2-0-xp_data.js"></script>
+    <script src="TCTC2-0-xp_display.js"></script>
     <script src="TCTC2-0-ranking.js"></script>
     <script src="TCTC2-0-achv_data.js"></script>
     <script src="TCTC2-0-achv_notify.js"></script>

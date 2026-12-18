@@ -1,212 +1,474 @@
 /* ============================================================
-   TCTC 成績分享卡片 - 共用模組
-   ============================================================
-   使用方式：
-   1. 在需要分享功能的頁面載入這個檔案（跟 typing_sound.js 一樣是獨立模組，
-      沒有依賴關係，放在哪個 <script> 位置都可以）：
-
-        <script src="TCTC2-0-share_card.js"></script>
-
-   2. 局結束、要跳出分享卡時，直接呼叫：
-
-        Open_Share_Card_Modal({
-            wpm: 65,                 // 必填，畫面上最大的數字
-            acc: 92,                 // 必填，準確率（不用加 % ，模組會自己補上）
-            label: "1-3-2 中級關卡",  // 必填，關卡/模式名稱
-            sub_label: "主線模式",    // 選填，顯示在 label 上方的小字，不傳就不畫這一行
-            details: [                // 選填，任意多筆「細項數據」，畫成卡片下半部的表格
-                { label: "難度",     value: "普通" },
-                { label: "時間限制", value: "1 分鐘挑戰" },
-                { label: "總打字元數", value: "312" },
-                { label: "正確字元數", value: "298" },
-                { label: "錯誤字元數", value: "14" },
-                { label: "修正次數", value: "6" },
-                { label: "總耗時",   value: "01：00" }
-            ]
-        })
-
-      這個函式會自己：跳出「圖片產生中...」的彈窗 → 用 Canvas 畫出成績卡
-      （含玩家自訂頭像，如果有設定過的話，以及 details 裡的所有細項）→
-      換成「預覽圖 + 下載按鈕」。整個過程玩家不需要做任何事，也不會被要求任何權限。
-
-      details 陣列想放幾筆都可以，卡片高度會自動依筆數往下延伸（三欄排版），
-      不會被舊有的固定尺寸卡死；不傳 details 或傳空陣列，卡片就只顯示
-      WPM / 準確率兩個主要數據（維持舊版行為）。
-
-   3. 頭像資料直接讀 localStorage 裡跟 avatar_display.js 同一把 key
-      （tctc2.0-profile_avatar），玩家沒設定過頭像的話就不畫頭像，
-      不會佔位、也不會顯示壞掉的圖示。
+   TCTC 成績分享卡片 - 現代極簡紙墨 4:5 社群版 (TCTC2-0-share_card.js)
+   支援：
+   - 米白紙墨 / 暖曜黑炭 雙主題即時切換
+   - 960x1200 (4:5) 適合 IG 限動 / Threads / LINE 分享
+   - 單人模式（主線／挑戰）＆ 多人對戰模式（1v1 VS 條 / 多人領獎台）
+   - 手機原生 Web Share API 圖片分享 ＋ 一鍵複製戰績挑戰連結
    ============================================================ */
 
 const SHARE_CARD_WIDTH = 960
-const SHARE_CARD_AVATAR_KEY = "tctc2.0-profile_avatar"   // 跟 avatar_display.js 用同一把 key，讀同一份頭像資料
+const SHARE_CARD_HEIGHT = 1200
+const SHARE_CARD_AVATAR_KEY = "tctc2.0-profile_avatar"
 
+const SHARE_CARD_THEMES = {
+    light: {
+        canvasBg: "#F4F2EE",
+        glow: "rgba(169, 131, 46, 0.14)",
+        cardBg: "#FFFFFF",
+        cardBorder: "rgba(20, 20, 20, 0.10)",
+        tileBg: "#F7F5F0",
+        tileBorder: "rgba(20, 20, 20, 0.08)",
+        inkPrimary: "#141414",
+        inkSecondary: "#57534E",
+        inkMuted: "#858078",
+        gold: "#A9832E",
+        goldSoftBg: "rgba(169, 131, 46, 0.13)",
+        goldPillBg: "#A9832E",
+        goldPillInk: "#FFFFFF",
+        trackBg: "#E9E6DF",
+        oppBar: "#B8B2A6",
+        divider: "rgba(20, 20, 20, 0.09)"
+    },
+    dark: {
+        canvasBg: "#121210",
+        glow: "rgba(212, 178, 89, 0.14)",
+        cardBg: "#1B1A18",
+        cardBorder: "rgba(243, 241, 236, 0.12)",
+        tileBg: "#24221F",
+        tileBorder: "rgba(243, 241, 236, 0.09)",
+        inkPrimary: "#F3F1EC",
+        inkSecondary: "#B8B2A6",
+        inkMuted: "#888278",
+        gold: "#D4B259",
+        goldSoftBg: "rgba(212, 178, 89, 0.16)",
+        goldPillBg: "#D4B259",
+        goldPillInk: "#141414",
+        trackBg: "#2E2B27",
+        oppBar: "#5E5A53",
+        divider: "rgba(243, 241, 236, 0.10)"
+    }
+}
 
-const SHARE_CARD_DETAILS_TOP_Y   = 490   // 細項表格第一列的文字 baseline y 座標
-const SHARE_CARD_DETAILS_ROW_H   = 38    // 每一列的高度（三欄共用同一列高）
-const SHARE_CARD_DETAILS_COLS    = 3     // 細項表格欄數
-const SHARE_CARD_DETAILS_COL_X   = [50, 370, 690]   // 三欄各自的起始 x 座標
-const SHARE_CARD_BOTTOM_PADDING  = 55    // 細項表格畫完之後，底部網址那一行還需要留的空間
+function _Get_Default_Card_Theme(){
+    try {
+        return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"
+    } catch (e) {
+        return "light"
+    }
+}
 
-
-function _Compute_Share_Card_Height(details_count){
-    if(details_count <= 0) return 500
-    const rows = Math.ceil(details_count / SHARE_CARD_DETAILS_COLS)
-    return SHARE_CARD_DETAILS_TOP_Y + (rows * SHARE_CARD_DETAILS_ROW_H) + SHARE_CARD_BOTTOM_PADDING
+function _Get_Speed_Vibe_Tag(wpm){
+    const n = Number(wpm) || 0
+    if(n >= 100) return "傳說手速"
+    if(n >= 80) return "神速指法"
+    if(n >= 60) return "疾風節奏"
+    if(n >= 40) return "穩定輸出"
+    if(n >= 20) return "手感升溫"
+    return "新手啟程"
 }
 
 function _Load_Share_Card_Avatar(){
     return new Promise(function(resolve){
-        const data_url = localStorage.getItem(SHARE_CARD_AVATAR_KEY)
+        let data_url = null
+        try { data_url = localStorage.getItem(SHARE_CARD_AVATAR_KEY) } catch (e) {}
         if(!data_url){
             resolve(null)
             return
         }
         const img = new Image()
         img.onload = function(){ resolve(img) }
-        img.onerror = function(){ resolve(null) }   // 頭像資料壞掉就當作沒有頭像處理，不要讓整張卡片產生失敗
+        img.onerror = function(){ resolve(null) }
         img.src = data_url
     })
 }
 
+function _Round_Rect(ctx, x, y, w, h, r){
+    const radius = Math.min(r, w / 2, h / 2)
+    ctx.beginPath()
+    ctx.moveTo(x + radius, y)
+    ctx.arcTo(x + w, y, x + w, y + h, radius)
+    ctx.arcTo(x + w, y + h, x, y + h, radius)
+    ctx.arcTo(x, y + h, x, y, radius)
+    ctx.arcTo(x, y, x + w, y, radius)
+    ctx.closePath()
+}
 
-async function Generate_Result_Share_Card(options){
+function _Truncate_Text(ctx, text, maxWidth){
+    let str = String(text ?? "")
+    if(ctx.measureText(str).width <= maxWidth) return str
+    while(str.length > 1 && ctx.measureText(str + "…").width > maxWidth){
+        str = str.slice(0, -1)
+    }
+    return str + "…"
+}
+
+async function Generate_Result_Share_Card(options, themeOverride){
     const wpm = options.wpm ?? 0
     const acc = options.acc ?? 0
     const label = options.label ?? ""
-    const sub_label = options.sub_label ?? ""
+    const sub_label = options.sub_label ?? "TCTC 打字紀錄"
+    const battle = options.battle || null
+    const themeKey = (themeOverride === "dark" || themeOverride === "light")
+        ? themeOverride
+        : _Get_Default_Card_Theme()
+    const T = SHARE_CARD_THEMES[themeKey] || SHARE_CARD_THEMES.light
+
+    let playerName = options.player_name || ""
+    if(!playerName){
+        try {
+            playerName = localStorage.getItem("username") || ""
+            if(!playerName){
+                const gNum = localStorage.getItem("tctc_guest_number")
+                playerName = gNum ? ("訪客#" + String(gNum).padStart(4, "0")) : "TCTC 玩家"
+            }
+        } catch (e) {
+            playerName = "TCTC 玩家"
+        }
+    }
 
     const now = new Date()
     const pad2 = function(n){ return String(n).padStart(2, "0") }
-    const played_at = `${now.getFullYear()}/${pad2(now.getMonth() + 1)}/${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`
-    const all_details = (options.details || []).concat([{ label: "測驗時間", value: played_at }])
-
+    const played_date = `${now.getFullYear()}/${pad2(now.getMonth() + 1)}/${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`
 
     const canvas = document.createElement("canvas")
     canvas.width = SHARE_CARD_WIDTH
-    canvas.height = _Compute_Share_Card_Height(all_details.length)
+    canvas.height = SHARE_CARD_HEIGHT
     const ctx = canvas.getContext("2d")
-    const card_height = canvas.height
-
 
     if(document.fonts && document.fonts.ready){
         await document.fonts.ready
     }
-
-    // ---- 同時把頭像圖片載入好 ----
     const avatar_img = await _Load_Share_Card_Avatar()
 
-    // ===== 背景：深藍漸層，呼應網站 --dark-blue / --darker-blue 兩個主題色 =====
-    const bg_gradient = ctx.createLinearGradient(0, 0, SHARE_CARD_WIDTH, card_height)
-    bg_gradient.addColorStop(0, "#0B1E36")
-    bg_gradient.addColorStop(1, "#0b1a37")
-    ctx.fillStyle = bg_gradient
-    ctx.fillRect(0, 0, SHARE_CARD_WIDTH, card_height)
+    const FONT = "'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 
-    // ---- 外框：金色細框，呼應網站卡片一貫的 border 風格 ----
-    ctx.strokeStyle = "#c9a84c"
-    ctx.lineWidth = 3
-    ctx.strokeRect(6, 6, SHARE_CARD_WIDTH - 12, card_height - 12)
+    // 1. 外層畫布底色 ＋ 柔和暖金光暈
+    ctx.fillStyle = T.canvasBg
+    ctx.fillRect(0, 0, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT)
 
-    // ===== 標題區（左上角）=====
-    ctx.textBaseline = "alphabetic"   // Canvas 文字預設的基準線，明確寫出來避免不同瀏覽器預設值不一致
-    ctx.fillStyle = "#fff"
-    ctx.font = "bold 40px 'Noto Serif TC', sans-serif"
-    ctx.fillText("TCTC 繁體中文打字中心", 50, 80)
+    const glow1 = ctx.createRadialGradient(160, 140, 20, 160, 140, 520)
+    glow1.addColorStop(0, T.glow)
+    glow1.addColorStop(1, "transparent")
+    ctx.fillStyle = glow1
+    ctx.fillRect(0, 0, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT)
 
-    ctx.fillStyle = "rgba(255,255,255,0.5)"
-    ctx.font = "16px 'Noto Serif TC', sans-serif"
-    ctx.fillText("TRADITIONAL CHINESE TYPING CENTER", 50, 105)
+    const glow2 = ctx.createRadialGradient(820, 1060, 20, 820, 1060, 480)
+    glow2.addColorStop(0, T.glow)
+    glow2.addColorStop(1, "transparent")
+    ctx.fillStyle = glow2
+    ctx.fillRect(0, 0, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT)
 
-    // ===== 關卡 / 模式名稱 =====
-    if(sub_label){
-        ctx.fillStyle = "rgba(255,255,255,0.6)"
-        ctx.font = "18px 'Noto Serif TC', sans-serif"
-        ctx.fillText(sub_label, 50, 155)
-    }
-    ctx.fillStyle = "whitesmoke"
-    ctx.font = "26px 'Noto Serif TC', sans-serif"
-    ctx.fillText(label, 50, 190)
+    // 2. 主白/炭黑圓角卡片
+    const pad = 48
+    const cardX = pad
+    const cardY = pad
+    const cardW = SHARE_CARD_WIDTH - pad * 2
+    const cardH = SHARE_CARD_HEIGHT - pad * 2
 
-    // ===== 主要數據：WPM 用超大字體當視覺焦點 =====
-    const wpm_text = String(wpm)
-    ctx.fillStyle = "#c9a84c"
-    ctx.font = "bold 120px 'Noto Serif TC', sans-serif"
-    ctx.fillText(wpm_text, 50, 350)
+    ctx.save()
+    ctx.shadowColor = themeKey === "dark" ? "rgba(0,0,0,0.45)" : "rgba(20,20,20,0.08)"
+    ctx.shadowBlur = 42
+    ctx.shadowOffsetY = 18
+    _Round_Rect(ctx, cardX, cardY, cardW, cardH, 34)
+    ctx.fillStyle = T.cardBg
+    ctx.fill()
+    ctx.restore()
 
-    // 「WPM」這三個字要接在數字後面，用 measureText() 量出數字實際畫出來的寬度，
-    // 才能準確算出下一段文字要從哪裡開始畫，不會跟數字疊在一起，也不會留太多空隙。
-    const wpm_text_width = ctx.measureText(wpm_text).width
-    ctx.fillStyle = "whitesmoke"
-    ctx.font = "30px 'Noto Serif TC', sans-serif"
-    ctx.fillText("WPM", 50 + wpm_text_width + 16, 350)
-
-    // ===== 次要數據：準確率 =====
-    ctx.fillStyle = "rgba(255,255,255,0.55)"
-    ctx.font = "18px 'Noto Serif TC', sans-serif"
-    ctx.fillText("準確率", 50, 400)
-
-    ctx.fillStyle = "#c9a84c"
-    ctx.font = "bold 32px 'Noto Serif TC', sans-serif"
-    ctx.fillText(acc + "%", 50, 435)
-
-    // ===== 【新增】分隔線：把上面「主要數據」跟下面「細項表格」視覺上區隔開 =====
-    ctx.strokeStyle = "rgba(255,255,255,0.15)"
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    ctx.moveTo(50, 465)
-    ctx.lineTo(SHARE_CARD_WIDTH - 50, 465)
+    _Round_Rect(ctx, cardX, cardY, cardW, cardH, 34)
+    ctx.strokeStyle = T.cardBorder
+    ctx.lineWidth = 2
     ctx.stroke()
 
-    // ===== 【新增】細項表格：三欄排版，把 all_details 裡每一筆 { label, value } 都畫出來 =====
-    // 例如難度、關卡時間限制、總打字元數、正確／錯誤字元數、修正次數、瞬時最高CPM、跳過次數、總耗時...
-    // 呼叫端想放多少筆都可以，畫布高度已經在建立 canvas 時依筆數算好了，這裡只管畫，不用擔心裝不下。
-    all_details.forEach(function(item, index){
-        const col = index % SHARE_CARD_DETAILS_COLS
-        const row = Math.floor(index / SHARE_CARD_DETAILS_COLS)
-        const x = SHARE_CARD_DETAILS_COL_X[col]
-        const y = SHARE_CARD_DETAILS_TOP_Y + row * SHARE_CARD_DETAILS_ROW_H
+    const innerL = cardX + 56
+    const innerR = cardX + cardW - 56
+    const innerW = innerR - innerL
 
-        // 這一欄實際可以畫多寬：不是最後一欄就抓到下一欄開始前留一點間距，
-        // 是最後一欄就抓到卡片右邊界留一點間距，避免文字太長時「爆版」畫出卡片外面。
-        const max_width = (col < SHARE_CARD_DETAILS_COLS - 1)
-            ? SHARE_CARD_DETAILS_COL_X[col + 1] - x - 24
-            : SHARE_CARD_WIDTH - x - 50
+    // 3. 頂部品牌列：左側 TCTC. ＋ 右側模式膠囊
+    ctx.textBaseline = "middle"
+    ctx.fillStyle = T.inkPrimary
+    ctx.font = `700 34px ${FONT}`
+    ctx.fillText("TCTC.", innerL, cardY + 72)
 
-        // label 用偏灰的金色、value 緊接在後面用亮白色，兩段分開畫才能各自控制顏色深淺，
-        // 視覺上一眼就能分辨「這是欄位名稱」還是「這是實際數值」。
-        const label_text = String(item.label ?? "") + "："
-        ctx.font = "18px 'Noto Serif TC', sans-serif"
-        ctx.fillStyle = "rgba(201,168,76,0.75)"
-        ctx.fillText(label_text, x, y)
-        const label_width = ctx.measureText(label_text).width
+    const brandW = ctx.measureText("TCTC.").width
+    ctx.fillStyle = T.inkMuted
+    ctx.font = `500 18px ${FONT}`
+    ctx.fillText("繁中打字中心", innerL + brandW + 14, cardY + 74)
 
-        // ---- value 如果太長、會被下一欄擋到，就用「…」截斷，不讓文字畫出這一欄的範圍 ----
-        // 逐字往下砍到量出來的寬度塞得進剩餘空間為止；這種逐字量測的做法比較笨，
-        // 但細項的字數通常不多（頂多十幾個字），效能完全不用擔心。
-        let value_text = String(item.value ?? "")
-        const available_width = Math.max(max_width - label_width, 20)
-        if(ctx.measureText(value_text).width > available_width){
-            while(value_text.length > 1 && ctx.measureText(value_text + "…").width > available_width){
-                value_text = value_text.slice(0, -1)
-            }
-            value_text += "…"
+    // 模式膠囊
+    ctx.font = `600 18px ${FONT}`
+    const modeTagText = _Truncate_Text(ctx, sub_label, 340)
+    const modeTagW = ctx.measureText(modeTagText).width + 36
+    const modeTagX = innerR - modeTagW
+    const modeTagY = cardY + 52
+    _Round_Rect(ctx, modeTagX, modeTagY, modeTagW, 40, 20)
+    ctx.fillStyle = T.goldSoftBg
+    ctx.fill()
+    ctx.fillStyle = T.gold
+    ctx.fillText(modeTagText, modeTagX + 18, modeTagY + 21)
+
+    // 分隔細線
+    ctx.strokeStyle = T.divider
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(innerL, cardY + 124)
+    ctx.lineTo(innerR, cardY + 124)
+    ctx.stroke()
+
+    // 4. 玩家身分列（頭像＋名字＋勝出/關卡徽章）
+    const profileY = cardY + 188
+    let nameStartX = innerL
+
+    if(avatar_img){
+        const r = 30
+        ctx.save()
+        ctx.beginPath()
+        ctx.arc(innerL + r, profileY, r, 0, Math.PI * 2)
+        ctx.closePath()
+        ctx.clip()
+        ctx.drawImage(avatar_img, innerL, profileY - r, r * 2, r * 2)
+        ctx.restore()
+        ctx.beginPath()
+        ctx.arc(innerL + r, profileY, r, 0, Math.PI * 2)
+        ctx.strokeStyle = T.cardBorder
+        ctx.lineWidth = 2
+        ctx.stroke()
+        nameStartX = innerL + r * 2 + 18
+    } else {
+        const r = 28
+        ctx.beginPath()
+        ctx.arc(innerL + r, profileY, r, 0, Math.PI * 2)
+        ctx.fillStyle = T.tileBg
+        ctx.fill()
+        ctx.strokeStyle = T.tileBorder
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+        ctx.fillStyle = T.inkPrimary
+        ctx.font = `700 22px ${FONT}`
+        ctx.textAlign = "center"
+        ctx.fillText(String(playerName).slice(0, 1).toUpperCase(), innerL + r, profileY + 1)
+        ctx.textAlign = "left"
+        nameStartX = innerL + r * 2 + 16
+    }
+
+    // 右側結果徽章
+    const badgeText = battle
+        ? (battle.isDraw ? "平手對決" : (battle.myRank === 1 ? "★ 第 1 名 · 勝出" : `第 ${battle.myRank} 名`))
+        : (label || "完賽紀錄")
+    ctx.font = `700 20px ${FONT}`
+    const badgeTrunc = _Truncate_Text(ctx, badgeText, 280)
+    const badgeW = ctx.measureText(badgeTrunc).width + 38
+    const badgeX = innerR - badgeW
+    const badgeY = profileY - 22
+    const isHighlightBadge = !battle || battle.myRank === 1
+    _Round_Rect(ctx, badgeX, badgeY, badgeW, 44, 22)
+    ctx.fillStyle = isHighlightBadge ? T.goldPillBg : T.tileBg
+    ctx.fill()
+    if(!isHighlightBadge){
+        ctx.strokeStyle = T.tileBorder
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+    }
+    ctx.fillStyle = isHighlightBadge ? T.goldPillInk : T.inkPrimary
+    ctx.fillText(badgeTrunc, badgeX + 19, profileY + 1)
+
+    // 玩家名稱
+    ctx.fillStyle = T.inkPrimary
+    ctx.font = `700 28px ${FONT}`
+    const maxNameW = Math.max(120, badgeX - nameStartX - 18)
+    ctx.fillText(_Truncate_Text(ctx, playerName, maxNameW), nameStartX, profileY - 4)
+
+    ctx.fillStyle = T.inkMuted
+    ctx.font = `500 17px ${FONT}`
+    ctx.fillText(_Get_Speed_Vibe_Tag(wpm), nameStartX, profileY + 24)
+
+    // 5. 核心視覺焦點：超大 WPM ＋ 正確率
+    const heroY = cardY + 375
+    ctx.textBaseline = "alphabetic"
+    const wpmStr = String(wpm)
+    ctx.fillStyle = T.inkPrimary
+    ctx.font = `700 168px ${FONT}`
+    ctx.fillText(wpmStr, innerL - 6, heroY)
+
+    const wpmW = ctx.measureText(wpmStr).width
+    ctx.fillStyle = T.gold
+    ctx.font = `700 34px ${FONT}`
+    ctx.fillText("字 / 分", innerL + wpmW + 12, heroY - 12)
+
+    ctx.fillStyle = T.inkMuted
+    ctx.font = `500 20px ${FONT}`
+    ctx.fillText("WPM", innerL + wpmW + 14, heroY - 56)
+
+    // 正確率膠囊列
+    const accRowY = heroY + 46
+    ctx.textBaseline = "middle"
+    const accLabel = `正確率 ${acc}%`
+    ctx.font = `600 22px ${FONT}`
+    const accPillW = ctx.measureText(accLabel).width + 38
+    _Round_Rect(ctx, innerL, accRowY - 22, accPillW, 44, 22)
+    ctx.fillStyle = T.tileBg
+    ctx.fill()
+    ctx.strokeStyle = T.tileBorder
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+    ctx.fillStyle = T.inkPrimary
+    ctx.fillText(accLabel, innerL + 19, accRowY + 1)
+
+    // 若非對戰模式且有副標題，放旁邊
+    if(!battle && label){
+        ctx.fillStyle = T.inkSecondary
+        ctx.font = `500 21px ${FONT}`
+        ctx.fillText(_Truncate_Text(ctx, label, innerW - accPillW - 24), innerL + accPillW + 20, accRowY + 1)
+    }
+
+    // 6. 中間區塊：多人對戰 VS 對決卡 OR 單人 6 格細項方磚
+    const midTopY = cardY + 510
+
+    if(battle && Array.isArray(battle.players) && battle.players.length > 0){
+        const players = battle.players.slice(0, 3)
+        const maxWpm = Math.max(20, ...players.map(function(p){ return Number(p.wpm) || 0 }))
+        const boxH = players.length <= 2 ? 250 : 300
+
+        _Round_Rect(ctx, innerL, midTopY, innerW, boxH, 24)
+        ctx.fillStyle = T.tileBg
+        ctx.fill()
+        ctx.strokeStyle = T.tileBorder
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+
+        // 區塊小標
+        ctx.fillStyle = T.inkMuted
+        ctx.font = `600 18px ${FONT}`
+        ctx.fillText(players.length === 2 ? "1v1 對決速報" : "同場排名速報", innerL + 28, midTopY + 36)
+
+        // 1v1 速度差提示
+        if(players.length === 2){
+            const meP = players.find(function(p){ return p.isMe }) || players[0]
+            const oppP = players.find(function(p){ return !p.isMe }) || players[1]
+            const diff = (Number(meP.wpm) || 0) - (Number(oppP.wpm) || 0)
+            const diffText = diff > 0
+                ? `快了對手 +${diff} 字/分`
+                : (diff < 0 ? `僅差對手 ${Math.abs(diff)} 字/分` : "與對手同速拉鋸")
+            ctx.font = `600 18px ${FONT}`
+            ctx.fillStyle = diff >= 0 ? T.gold : T.inkSecondary
+            ctx.textAlign = "right"
+            ctx.fillText(diffText, innerR - 28, midTopY + 36)
+            ctx.textAlign = "left"
         }
 
-        ctx.fillStyle = "whitesmoke"
-        ctx.fillText(value_text, x + label_width, y)
-    })
+        const rowStartY = midTopY + 86
+        const rowStep = players.length <= 2 ? 80 : 68
+        const barX = innerL + 28
+        const barW = innerW - 56
 
-    // ===== 底部：小字標註網站網址，讓分享出去的人知道是哪個網站 =====
-    ctx.fillStyle = "rgba(255,255,255,0.35)"
-    ctx.font = "20px 'Noto Serif TC', sans-serif"
-    ctx.fillText("https://tctc-typing.pages.dev/", 50, card_height - 30)
+        players.forEach(function(p, idx){
+            const y = rowStartY + idx * rowStep
+            const pName = _Truncate_Text(ctx, (p.isMe ? `${p.name}（你）` : p.name) || "玩家", 420)
+            const pWpm = Number(p.wpm) || 0
+            const pAcc = p.acc !== undefined ? p.acc : 100
 
-    // ---- 輸出成 base64 圖片，格式跟頭像功能存的 data_url 一樣，可以直接放進 <img src> ----
+            ctx.fillStyle = p.isMe ? T.inkPrimary : T.inkSecondary
+            ctx.font = `${p.isMe ? "700" : "500"} 22px ${FONT}`
+            ctx.fillText(`#${idx + 1}  ${pName}`, barX, y)
+
+            ctx.textAlign = "right"
+            ctx.fillStyle = p.isMe ? T.gold : T.inkSecondary
+            ctx.font = `700 22px ${FONT}`
+            ctx.fillText(`${pWpm} 字/分  ·  ${pAcc}%`, innerR - 28, y)
+            ctx.textAlign = "left"
+
+            // 橫向速度條
+            const trackY = y + 20
+            _Round_Rect(ctx, barX, trackY, barW, 12, 6)
+            ctx.fillStyle = T.trackBg
+            ctx.fill()
+
+            const ratio = Math.max(0.06, Math.min(1, pWpm / maxWpm))
+            _Round_Rect(ctx, barX, trackY, Math.round(barW * ratio), 12, 6)
+            ctx.fillStyle = p.isMe ? T.gold : T.oppBar
+            ctx.fill()
+        })
+
+        // 下方 3 格精華數據磚
+        const bottomDetails = (options.details || []).slice(0, 3)
+        if(bottomDetails.length > 0){
+            const tilesY = midTopY + boxH + 22
+            const gap = 16
+            const tileW = (innerW - gap * (bottomDetails.length - 1)) / bottomDetails.length
+            const tileH = 112
+
+            bottomDetails.forEach(function(item, i){
+                const tx = innerL + i * (tileW + gap)
+                _Round_Rect(ctx, tx, tilesY, tileW, tileH, 18)
+                ctx.fillStyle = T.tileBg
+                ctx.fill()
+                ctx.strokeStyle = T.tileBorder
+                ctx.lineWidth = 1.5
+                ctx.stroke()
+
+                ctx.fillStyle = T.inkMuted
+                ctx.font = `500 17px ${FONT}`
+                ctx.fillText(_Truncate_Text(ctx, item.label, tileW - 36), tx + 20, tilesY + 36)
+
+                ctx.fillStyle = T.inkPrimary
+                ctx.font = `700 26px ${FONT}`
+                ctx.fillText(_Truncate_Text(ctx, item.value, tileW - 36), tx + 20, tilesY + 76)
+            })
+        }
+    } else {
+        // 單人模式：最多取 6 筆重點數據畫成 2x3 現代數據磚
+        const tiles = (options.details || []).slice(0, 6)
+        const cols = 3
+        const gap = 16
+        const tileW = (innerW - gap * (cols - 1)) / cols
+        const tileH = 122
+
+        tiles.forEach(function(item, index){
+            const col = index % cols
+            const row = Math.floor(index / cols)
+            const tx = innerL + col * (tileW + gap)
+            const ty = midTopY + row * (tileH + gap)
+
+            _Round_Rect(ctx, tx, ty, tileW, tileH, 18)
+            ctx.fillStyle = T.tileBg
+            ctx.fill()
+            ctx.strokeStyle = T.tileBorder
+            ctx.lineWidth = 1.5
+            ctx.stroke()
+
+            ctx.fillStyle = T.inkMuted
+            ctx.font = `500 17px ${FONT}`
+            ctx.fillText(_Truncate_Text(ctx, item.label, tileW - 36), tx + 20, ty + 40)
+
+            ctx.fillStyle = T.inkPrimary
+            ctx.font = `700 26px ${FONT}`
+            ctx.fillText(_Truncate_Text(ctx, item.value, tileW - 36), tx + 20, ty + 82)
+        })
+    }
+
+    // 7. 卡片底部品牌與日期
+    const footerY = cardY + cardH - 58
+    ctx.strokeStyle = T.divider
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(innerL, footerY - 38)
+    ctx.lineTo(innerR, footerY - 38)
+    ctx.stroke()
+
+    ctx.fillStyle = T.inkMuted
+    ctx.font = `500 19px ${FONT}`
+    ctx.fillText(`tctc-typing.pages.dev  ·  ${played_date}`, innerL, footerY)
+
+    ctx.textAlign = "right"
+    ctx.fillStyle = T.gold
+    ctx.font = `600 20px ${FONT}`
+    ctx.fillText("敢不敢來破紀錄 →", innerR, footerY)
+    ctx.textAlign = "left"
+
     return canvas.toDataURL("image/png")
 }
 
-// ===== 私有工具：只在第一次呼叫時把彈窗需要的 CSS 插進 <head>，避免重複插入 =====
+// ===== 彈窗樣式（吃全站紙墨語意變數，深淺色一致） =====
 let _share_card_style_injected = false
 function _Ensure_Share_Card_Style(){
     if(_share_card_style_injected) return
@@ -217,133 +479,255 @@ function _Ensure_Share_Card_Style(){
         .tctc_share_overlay{
             position: fixed;
             inset: 0;
-            background-color: rgba(0,0,0,0.6);
+            background-color: var(--overlay-backdrop, rgba(20, 20, 20, 0.52));
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 10000;
-            padding: 1rem;
+            z-index: 25000;
+            padding: 16px;
             box-sizing: border-box;
         }
         .tctc_share_modal{
-            background-color: #0B1E36;
-            border: 1px solid #18004b;
-            border-radius: 10px;
-            padding: 1.6rem;
-            max-width: 90vw;
-            max-height: 90vh;
+            background-color: var(--bg-surface, #FFFFFF);
+            color: var(--ink-primary, #141414);
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.1));
+            border-radius: 22px;
+            padding: 22px 24px;
+            width: min(460px, 94vw);
+            max-height: 92vh;
             overflow-y: auto;
             box-sizing: border-box;
+            box-shadow: var(--toast-shadow, 0 24px 60px rgba(20, 20, 20, 0.2));
+            font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
             text-align: center;
         }
-        .tctc_share_modal_title{
-            color: whitesmoke;
-            font-size: 1.05rem;
-            letter-spacing: 1px;
-            margin: 0 0 1rem;
+        .tctc_share_head{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
         }
-        .tctc_share_modal img{
+        .tctc_share_modal_title{
+            margin: 0;
+            color: var(--ink-primary, #141414);
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+        .tctc_share_theme_switch{
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 999px;
+            background-color: var(--bg-warm, #E9E6DF);
+            gap: 2px;
+        }
+        .tctc_share_theme_btn{
+            border: none;
+            background: transparent;
+            color: var(--ink-secondary, #57534E);
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: 500;
+            padding: 5px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .tctc_share_theme_btn.is_active{
+            background-color: var(--bg-surface, #FFFFFF);
+            color: var(--ink-primary, #141414);
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(20, 20, 20, 0.08);
+        }
+        .tctc_share_preview_img{
             display: block;
             max-width: 100%;
-            /* 【修正】細項變多之後，卡片本身的實際像素高度可能長到 700~800px，
-               先前只有 max-width 沒有 max-height，圖片會照原比例把寬度撐到 90vw，
-               連帶把高度也撐得比螢幕還高，導致整個彈窗爆版、下載按鈕被推到畫面外。
-               這裡改成寬高都設上限（object-fit: contain 保比例縮放），
-               卡片內容看不完的話彈窗本身還會出現捲軸（見上面 .tctc_share_modal 的 overflow-y），
-               兩層保險一起上，不管細項塞多滿都不會把頁面擠爆。 */
-            max-height: 65vh;
+            max-height: 58vh;
             width: auto;
             height: auto;
             object-fit: contain;
-            border-radius: 6px;
-            margin: 0 auto 1.2rem;
+            border-radius: 14px;
+            margin: 0 auto 16px;
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.08));
         }
         .tctc_share_loading{
-            color: rgba(255,255,255,0.6);
-            padding: 3.5rem 4.5rem;
+            color: var(--ink-muted, #858078);
+            padding: 56px 24px;
             font-size: 0.9rem;
-            letter-spacing: 1px;
         }
         .tctc_share_modal_actions{
             display: flex;
-            gap: 0.7rem;
+            flex-wrap: wrap;
+            gap: 8px;
             justify-content: center;
         }
         .tctc_share_btn{
-            padding: 0.55rem 1.3rem;
-            font-size: 0.9rem;
-            letter-spacing: 1px;
-            border-radius: 5px;
+            padding: 10px 18px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            border-radius: 999px;
             cursor: pointer;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+            font-family: inherit;
             text-decoration: none;
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: opacity 0.15s ease, border-color 0.15s ease;
+        }
+        .tctc_share_btn:hover{
+            opacity: 0.88;
         }
         .tctc_share_btn_download{
-            background-color: #c9a84c;
-            color: #0b1a37;
-            border: 1px solid #c9a84c;
+            background-color: var(--btn-primary-bg, #141414);
+            color: var(--btn-primary-ink, #F4F2EE);
+            border: none;
+        }
+        .tctc_share_btn_secondary{
+            background-color: var(--bg-canvas, #F4F2EE);
+            color: var(--ink-primary, #141414);
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.14));
         }
         .tctc_share_btn_close{
             background-color: transparent;
-            color: rgb(190,190,190);
-            border: 1px solid rgba(255,255,255,0.25);
+            color: var(--ink-secondary, #57534E);
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.14));
         }
     `
     document.head.appendChild(style)
 }
 
-// ===== 對外主要入口：跳出「產生中 → 預覽 + 下載」的彈窗 =====
-// options 格式同 Generate_Result_Share_Card()：{ wpm, acc, label, sub_label }
+function _DataURL_To_File(dataUrl, filename){
+    const parts = dataUrl.split(",")
+    const mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/png"
+    const binStr = atob(parts[1])
+    const arr = new Uint8Array(binStr.length)
+    for(let i = 0; i < binStr.length; i++) arr[i] = binStr.charCodeAt(i)
+    return new File([arr], filename, { type: mime })
+}
+
 async function Open_Share_Card_Modal(options){
     _Ensure_Share_Card_Style()
 
-    // ---- 先建立遮罩 + 彈窗骨架，顯示「圖片產生中...」，避免玩家點了按鈕卻覺得沒反應 ----
+    let currentTheme = _Get_Default_Card_Theme()
+    let currentDataUrl = ""
+
     const overlay = document.createElement("div")
     overlay.className = "tctc_share_overlay"
     overlay.innerHTML = `
         <div class="tctc_share_modal">
-            <p class="tctc_share_modal_title">你的成績卡</p>
-            <div class="tctc_share_loading">圖片產生中...</div>
+            <div class="tctc_share_head">
+                <p class="tctc_share_modal_title">成績分享卡</p>
+                <div class="tctc_share_theme_switch">
+                    <button type="button" class="tctc_share_theme_btn ${currentTheme === "light" ? "is_active" : ""}" data-card-theme="light">白</button>
+                    <button type="button" class="tctc_share_theme_btn ${currentTheme === "dark" ? "is_active" : ""}" data-card-theme="dark">黑</button>
+                </div>
+            </div>
+            <div class="tctc_share_stage">
+                <div class="tctc_share_loading">成績卡繪製中...</div>
+            </div>
+            <div class="tctc_share_modal_actions"></div>
         </div>
     `
     document.body.appendChild(overlay)
 
-    // 點遮罩背景關閉；用 event.target === overlay 判斷是不是「直接點在遮罩上」，
-    // 這樣點卡片本體（modal 內部）不會被誤判成要關閉，玩家想仔細看圖也不怕手滑點掉
     overlay.addEventListener("click", function(event){
         if(event.target === overlay) overlay.remove()
     })
 
-    let data_url
-    try {
-        data_url = await Generate_Result_Share_Card(options)
-    } catch(error){
-        // Canvas 繪製失敗（極少見，例如某些瀏覽器安全性設定擋掉 toDataURL）就顯示錯誤訊息，
-        // 不要讓整個網站因為分享功能出錯而卡住
-        console.log("[share_card] 產生成績卡失敗", error)
-        overlay.querySelector(".tctc_share_modal").innerHTML = `
-            <p class="tctc_share_modal_title">圖片產生失敗，請稍後再試一次</p>
-            <div class="tctc_share_modal_actions">
-                <button class="tctc_share_btn tctc_share_btn_close" type="button">關閉</button>
-            </div>
-        `
-        overlay.querySelector(".tctc_share_btn_close").addEventListener("click", function(){
-            overlay.remove()
+    const modalEl = overlay.querySelector(".tctc_share_modal")
+    const stageEl = overlay.querySelector(".tctc_share_stage")
+    const actionsEl = overlay.querySelector(".tctc_share_modal_actions")
+    const themeBtns = overlay.querySelectorAll(".tctc_share_theme_btn")
+
+    async function renderCard(themeKey){
+        currentTheme = themeKey
+        themeBtns.forEach(function(b){
+            b.classList.toggle("is_active", b.dataset.cardTheme === themeKey)
         })
-        return
+        try {
+            currentDataUrl = await Generate_Result_Share_Card(options, themeKey)
+        } catch (error) {
+            console.log("[share_card] 產生成績卡失敗", error)
+            stageEl.innerHTML = `<div class="tctc_share_loading">圖片產生失敗，請稍後再試一次</div>`
+            actionsEl.innerHTML = `<button class="tctc_share_btn tctc_share_btn_close" type="button" data-action="close">關閉</button>`
+            return
+        }
+
+        stageEl.innerHTML = `<img class="tctc_share_preview_img" src="${currentDataUrl}" alt="TCTC 打字成績卡">`
+
+        let canNativeFileShare = false
+        try {
+            if(navigator.share && navigator.canShare){
+                const testFile = _DataURL_To_File(currentDataUrl, "TCTC-成績分享卡.png")
+                canNativeFileShare = navigator.canShare({ files: [testFile] })
+            }
+        } catch (e) {}
+
+        const hasShareLink = Boolean(options.share_url)
+
+        actionsEl.innerHTML = `
+            <a class="tctc_share_btn tctc_share_btn_download" href="${currentDataUrl}" download="tctc_result.png">下載圖片</a>
+            ${canNativeFileShare ? `<button class="tctc_share_btn tctc_share_btn_secondary" type="button" data-action="native_share">分享至 IG / LINE</button>` : ""}
+            ${hasShareLink ? `<button class="tctc_share_btn tctc_share_btn_secondary" type="button" data-action="copy_link">分享給朋友挑戰</button>` : ""}
+            <button class="tctc_share_btn tctc_share_btn_close" type="button" data-action="close">關閉</button>
+        `
     }
 
-    // ---- 圖片產生完成，換成「預覽圖 + 下載按鈕」----
-    overlay.querySelector(".tctc_share_modal").innerHTML = `
-        <p class="tctc_share_modal_title">你的成績卡</p>
-        <img src="${data_url}" alt="TCTC 打字成績卡">
-        <div class="tctc_share_modal_actions">
-            <a class="tctc_share_btn tctc_share_btn_download" href="${data_url}" download="tctc_result.png">下載圖片</a>
-            <button class="tctc_share_btn tctc_share_btn_close" type="button">關閉</button>
-        </div>
-    `
-    overlay.querySelector(".tctc_share_btn_close").addEventListener("click", function(){
-        overlay.remove()
+    themeBtns.forEach(function(btn){
+        btn.addEventListener("click", function(){
+            renderCard(btn.dataset.cardTheme)
+        })
     })
+
+    modalEl.addEventListener("click", async function(e){
+        const btn = e.target.closest("[data-action]")
+        if(!btn) return
+        const act = btn.dataset.action
+        if(act === "close"){
+            overlay.remove()
+        } else if(act === "native_share" && currentDataUrl){
+            try {
+                const file = _DataURL_To_File(currentDataUrl, "tctc_result.png")
+                await navigator.share({
+                    files: [file],
+                    title: "TCTC 繁中打字中心成績卡",
+                    text: options.share_text || `我在 TCTC 打出 ${options.wpm ?? 0} 字/分（正確率 ${options.acc ?? 100}%）！`
+                })
+            } catch (err) {}
+        } else if(act === "copy_link" && options.share_url){
+            const copyText = options.share_text || options.share_url
+            let copied = false
+            if(window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText){
+                try {
+                    await navigator.clipboard.writeText(copyText)
+                    copied = true
+                } catch (err) {}
+            }
+            if(!copied){
+                try {
+                    const ta = document.createElement("textarea")
+                    ta.value = copyText
+                    ta.setAttribute("readonly", "")
+                    ta.style.position = "fixed"
+                    ta.style.top = "-9999px"
+                    ta.style.left = "-9999px"
+                    ta.style.opacity = "0"
+                    document.body.appendChild(ta)
+                    ta.focus()
+                    ta.select()
+                    try { ta.setSelectionRange(0, copyText.length) } catch (e) {}
+                    copied = !!document.execCommand("copy")
+                    document.body.removeChild(ta)
+                } catch (e) {}
+            }
+            const orig = btn.textContent
+            btn.textContent = copied ? "✓ 已複製挑戰文案" : "複製失敗，請重試"
+            setTimeout(function(){ btn.textContent = orig }, 2000)
+        }
+    })
+
+    await renderCard(currentTheme)
 }

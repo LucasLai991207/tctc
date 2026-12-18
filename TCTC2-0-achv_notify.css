@@ -103,7 +103,30 @@
 
 /* ===== 文字區 ===== */
 .achv_notify_body{
+    flex: 1;
     min-width: 0;   /* 讓過長的成就名稱可以被 text-overflow 正常截斷，不撐爆卡片寬度 */
+}
+.achv_notify_close{
+    flex-shrink: 0;
+    margin-left: 0.25rem;
+    width: 1.55rem;
+    height: 1.55rem;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--ink-muted, rgba(var(--text-rgb, 20, 20, 20), 0.48));
+    font-size: 1.1rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+.achv_notify_close:hover{
+    background-color: rgba(var(--text-rgb, 20, 20, 20), 0.08);
+    color: var(--ink-primary, #141414);
 }
 .achv_notify_eyebrow{
     margin: 0 0 0.15rem;
@@ -130,9 +153,41 @@
     letter-spacing: 1px;
 }
 
-@media (max-width: 26rem){
+@media (max-width: 640px){
+    .achv_notify_stack{
+        top: 74px;
+        gap: 0.4rem;
+    }
     .achv_notify_toast{
-        min-width: 82vw;
-        max-width: 90vw;
+        min-width: 0;
+        width: auto;
+        max-width: min(86vw, 290px);
+        padding: 0.52rem 0.72rem;
+        gap: 0.58rem;
+        border-radius: 10px;
+    }
+    .achv_notify_medal{
+        width: 2.05rem;
+        height: 2.05rem;
+    }
+    .achv_notify_medal svg{
+        width: 1.05rem;
+        height: 1.05rem;
+    }
+    .achv_notify_eyebrow{
+        font-size: 0.62rem;
+        letter-spacing: 1px;
+    }
+    .achv_notify_name{
+        font-size: 0.82rem;
+    }
+    .achv_notify_tier{
+        font-size: 0.68rem;
+        letter-spacing: 0.5px;
+    }
+    .achv_notify_close{
+        width: 1.35rem;
+        height: 1.35rem;
+        font-size: 0.98rem;
     }
 }

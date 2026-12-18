@@ -119,8 +119,13 @@ function TCTC_Record_Daily_Login(){
             return statsRef.update(update)
         })
     }).then(function(){
-        if(did_write_streak && typeof ACHV_Schedule_Notify_Check === "function"){
-            ACHV_Schedule_Notify_Check()
+        if(did_write_streak){
+            if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined" && XP_CONFIG.actions.daily_login > 0){
+                Sync_XP(XP_CONFIG.actions.daily_login)
+            }
+            if(typeof ACHV_Schedule_Notify_Check === "function"){
+                ACHV_Schedule_Notify_Check()
+            }
         }
     }).catch(function(error){
         console.warn("[login_streak] 寫入被拒絕或失敗：", error.message)

@@ -779,6 +779,14 @@
     .game_retry_fixed_btn img {
         height: 1.1rem !important;
     }
+    .game_rank_floating_btn svg.tctc_ui_icon,
+    .kb_toggle_btn svg.tctc_ui_icon,
+    .sound_toggle_btn svg.tctc_ui_icon,
+    .game_retry_fixed_btn svg.tctc_ui_icon,
+    .countdown_settings_btn svg.tctc_ui_icon {
+        width: 1.15rem !important;
+        height: 1.15rem !important;
+    }
     .game_timer_wrap {
         top: 6.4rem; 
         right: 0.6rem;

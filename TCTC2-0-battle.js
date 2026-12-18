@@ -68,8 +68,10 @@
     let cachedPlayerBattleAvgWpm = 0;
     let hasRecordedThisMatch = false;
     let hasRecordedBattleHistoryThisMatch = false;
+    let hasAwardedBattleXpThisMatch = false;
     const BATTLE_HISTORY_KEY = "tctc2.0-battle_history";
     const BATTLE_CHART_POINTS = 40;
+    let battleChartMetric = "wpm";
     let cachedPlayerDisplayName = (localStorage.getItem("username") || "").trim();
     let roomSessionWins = {};
     let winRecordedForCurrentRound = false;
@@ -78,12 +80,6 @@
     let targetText = "";
     let charSpans = [];
     let isComposing = false;
-    let compUpdateSteps = 0;
-    let compSawKeystrokeChars = false;
-    let lastCompEndAt = 0;
-    let recentKeydownTimes = [];
-    let voiceSuspicionChars = 0;
-    let lastVerifiedKeystrokeValue = "";
     let matchStarted = false;
     let matchFinished = false;
     let matchStartLocalMs = 0;
@@ -174,6 +170,7 @@
     const btnRematch = $("btn_rematch");
     const btnBackToWaiting = $("btn_back_to_waiting");
     const btnShareResult = $("btn_share_result");
+    const btnCopyChallengeLink = $("btn_copy_challenge_link");
     const btnBackToLobby = $("btn_back_to_lobby");
     const rematchHintText = $("rematch_hint_text");
 
@@ -330,8 +327,10 @@
 
     function updateSoundIcons() {
         const enabled = localStorage.getItem("tctc2.0-typing_sound_enabled") !== "false";
-        const src = enabled ? "medium-volume.png" : "mute.png";
-        if (arenaSoundIcon) arenaSoundIcon.src = src;
+        if (arenaSoundBtn) {
+            arenaSoundBtn.classList.toggle("is_muted", !enabled);
+            arenaSoundBtn.setAttribute("aria-pressed", String(enabled));
+        }
     }
 
     function toggleSound() {
@@ -362,6 +361,7 @@
         }
 
         renderBattleProgressChart();
+        maybeRenderFriendChallengeBanner();
 
         if (typeof tctc_db !== "undefined") {
             tctc_db.ref(".info/serverTimeOffset").on("value", (snap) => {
@@ -403,19 +403,38 @@
 
     if (IS_MOBILE_DEVICE) {
         const battlePageEl = document.querySelector(".battle_page");
-        if (window.visualViewport && battlePageEl) {
-            window.visualViewport.addEventListener("resize", () => {
-                const kbOpen = window.visualViewport.height < window.innerHeight * 0.78;
+        const syncMobileViewport = () => {
+            if (!window.visualViewport) return;
+            const vv = window.visualViewport;
+            const kbOpen = vv.height < window.innerHeight * 0.78;
+            if (battlePageEl) {
                 battlePageEl.classList.toggle("is_kb_open", kbOpen);
-            });
+            }
+            if (countdownOverlay) {
+                if (kbOpen) {
+                    countdownOverlay.style.top = vv.offsetTop + "px";
+                    countdownOverlay.style.height = vv.height + "px";
+                    countdownOverlay.style.bottom = "auto";
+                } else {
+                    countdownOverlay.style.top = "";
+                    countdownOverlay.style.height = "";
+                    countdownOverlay.style.bottom = "";
+                }
+            }
+        };
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener("resize", syncMobileViewport);
+            window.visualViewport.addEventListener("scroll", syncMobileViewport);
         }
         arenaInput.addEventListener("focus", () => {
             setTimeout(() => {
                 const topbar = document.querySelector(".arena_topbar");
-                if (topbar && typeof topbar.scrollIntoView === "function") {
-                    topbar.scrollIntoView({ behavior: "smooth", block: "start" });
-                }
-            }, 260);
+                if (!topbar) return;
+                const navEl = document.querySelector(".site_nav");
+                const navH = navEl ? navEl.getBoundingClientRect().height : 68;
+                const targetY = topbar.getBoundingClientRect().top + window.scrollY - navH - 12;
+                window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+            }, 280);
         });
     }
 
@@ -700,6 +719,7 @@
         matchFinished = false;
         hasRecordedThisMatch = false;
         hasRecordedBattleHistoryThisMatch = false;
+        hasAwardedBattleXpThisMatch = false;
         lastCountdownNum = null;
     }
 
@@ -889,12 +909,37 @@
         }
     }
 
+    function copyTextSilently(text) {
+        const tryExecCommand = () => {
+            try {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                ta.setAttribute("readonly", "");
+                ta.style.position = "fixed";
+                ta.style.top = "-9999px";
+                ta.style.left = "-9999px";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                try { ta.setSelectionRange(0, text.length); } catch (e) {}
+                const ok = document.execCommand("copy");
+                document.body.removeChild(ta);
+                return !!ok;
+            } catch (e) {
+                return false;
+            }
+        };
+        if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text).then(() => true).catch(() => tryExecCommand());
+        }
+        return Promise.resolve(tryExecCommand());
+    }
+
     btnCopyCode.addEventListener("click", () => {
         if (!currentRoomCode) return;
-        navigator.clipboard.writeText(currentRoomCode).then(() => {
-            showToast(`已複製房號：${currentRoomCode}`);
-        }).catch(() => {
-            showToast(`房號：${currentRoomCode}`);
+        copyTextSilently(currentRoomCode).then((ok) => {
+            showToast(ok ? `已複製房號：${currentRoomCode}` : `房號：${currentRoomCode}`);
         });
     });
 
@@ -902,10 +947,8 @@
         if (!currentRoomCode) return;
         const url = new URL(window.location.href);
         url.searchParams.set("room", currentRoomCode);
-        navigator.clipboard.writeText(url.toString()).then(() => {
-            showToast("已複製邀請連結！直接傳給好友即可進房");
-        }).catch(() => {
-            showToast("複製失敗，請直接複製網址列");
+        copyTextSilently(url.toString()).then((ok) => {
+            showToast(ok ? "已複製邀請連結！直接傳給好友即可進房" : "複製失敗，請直接複製網址列");
         });
     });
 
@@ -998,10 +1041,6 @@
         arenaInput.disabled = true;
         prevTypedLen = 0;
         lastValidInputValue = "";
-        lastVerifiedKeystrokeValue = "";
-        voiceSuspicionChars = 0;
-        recentKeydownTimes = [];
-        lastCompEndAt = 0;
         isComposing = false;
         matchTimeLimitSec = DIFF_TIME_LIMITS[room.difficulty] || 60;
         lastEndTickSec = null;
@@ -1013,6 +1052,7 @@
         lastCountdownNum = null;
         hasRecordedThisMatch = false;
         hasRecordedBattleHistoryThisMatch = false;
+        hasAwardedBattleXpThisMatch = false;
         winRecordedForCurrentRound = false;
         botPostMatchScheduled = false;
     }
@@ -1146,63 +1186,19 @@
     });
 
     arenaInput.addEventListener("beforeinput", (e) => {
-        const blockedTypes = ["insertFromPaste", "insertFromDrop", "insertFromYank", "insertReplacementText"];
+        const blockedTypes = ["insertFromPaste", "insertFromDrop", "insertFromYank"];
         if (e.inputType && blockedTypes.includes(e.inputType)) {
             e.preventDefault();
             showToast("對戰中禁止貼上或拖曳輸入喔！");
         }
     });
 
-    function checkStreamingVoiceCheat(addedText, sawCompKeystrokes) {
-        if (!IS_MOBILE_DEVICE || !addedText) return false;
-        const hanCount = (addedText.match(/[\u4E00-\u9FFF]/g) || []).length;
-        if (hanCount <= 0) return false;
-
-        const now = Date.now();
-        recentKeydownTimes = recentKeydownTimes.filter((t) => now - t <= 1200);
-
-        // 有實際鍵盤按鍵或注音/字母組字過程 → 屬於正常打字，清零懷疑值
-        if (sawCompKeystrokes || recentKeydownTimes.length > 0) {
-            voiceSuspicionChars = 0;
-            lastVerifiedKeystrokeValue = arenaInput.value;
-            return false;
-        }
-
-        // 無按鍵紀錄且無注音組字卻連續冒出中文字（含分段串流式語音輸入）
-        voiceSuspicionChars += hanCount;
-        if (voiceSuspicionChars >= 3) {
-            arenaInput.value = lastVerifiedKeystrokeValue;
-            lastValidInputValue = lastVerifiedKeystrokeValue;
-            voiceSuspicionChars = 0;
-            showToast("偵測到語音輸入，已攔截！");
-            updateTypingMetrics(false);
-            return true;
-        }
-        return false;
-    }
-
     arenaInput.addEventListener("compositionstart", () => {
         isComposing = true;
-        compUpdateSteps = 0;
-        compSawKeystrokeChars = false;
-    });
-
-    arenaInput.addEventListener("compositionupdate", (e) => {
-        compUpdateSteps++;
-        if (e.data && /[\u3105-\u312F\u02D9\u02CA\u02C7\u02CBa-zA-Z0-9]/.test(e.data)) {
-            compSawKeystrokeChars = true;
-            voiceSuspicionChars = 0;
-            lastVerifiedKeystrokeValue = lastValidInputValue;
-        }
     });
 
     arenaInput.addEventListener("compositionend", () => {
         isComposing = false;
-        const addedText = arenaInput.value.slice(lastValidInputValue.length);
-        if (checkStreamingVoiceCheat(addedText, compSawKeystrokeChars)) {
-            return;
-        }
-        lastCompEndAt = Date.now();
         updateTypingMetrics(true);
     });
 
@@ -1217,11 +1213,6 @@
     arenaInput.addEventListener("keydown", (e) => {
         if (!matchStarted || matchFinished) return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;
-        const now = Date.now();
-        recentKeydownTimes.push(now);
-        recentKeydownTimes = recentKeydownTimes.filter((t) => now - t <= 1200);
-        voiceSuspicionChars = 0;
-        lastVerifiedKeystrokeValue = arenaInput.value;
         if (e.code === "Space") {
             if (typeof Play_Space_Sound === "function") Play_Space_Sound();
             return;
@@ -1234,35 +1225,71 @@
         if (typeof Play_Correct_Sound === "function") Play_Correct_Sound();
     });
 
-    arenaInput.addEventListener("input", (e) => {
-        const now = Date.now();
-        const justFinishedComp = (now - lastCompEndAt) < 120;
-        const addedText = arenaInput.value.slice(lastValidInputValue.length);
-        const addedLen = addedText.length;
-
-        // 桌機仍擋單次大量貼上/腳本灌字；手機改走累計無鍵盤語音串流偵測
-        if (!IS_MOBILE_DEVICE) {
-            if (!isComposing && addedLen >= 12) {
-                arenaInput.value = lastValidInputValue;
-                showToast("偵測到異常批次輸入，已攔截！");
-                return;
-            }
-            updateTypingMetrics(!isComposing);
+    arenaInput.addEventListener("input", () => {
+        // 僅在桌機攔截非組字狀態下的異常大量灌字（外掛/腳本），手機端不攔截以避免誤殺正常注音整段輸入
+        if (!IS_MOBILE_DEVICE && !isComposing && arenaInput.value.length - lastValidInputValue.length >= 12) {
+            arenaInput.value = lastValidInputValue;
+            showToast("偵測到異常批次輸入，已攔截！");
             return;
-        }
-
-        if (!isComposing && !justFinishedComp && checkStreamingVoiceCheat(addedText, false)) {
-            return;
-        }
-        if (isComposing && addedLen > 0) {
-            // 部分手機語音輸入會卡在 isComposing=true 狀態下連續串流吐漢字（不含任何注音符號）
-            if (!compSawKeystrokeChars && checkStreamingVoiceCheat(addedText, false)) {
-                isComposing = false;
-                return;
-            }
         }
         updateTypingMetrics(!isComposing);
     });
+
+    function alignTypedToTarget(typed, target) {
+        let t = 0;
+        let g = 0;
+        const status = new Array(target.length).fill("pending");
+        let extraCount = 0;
+        const LOOKAHEAD = 2;
+
+        function matchesAt(str, idx, needle) {
+            if (needle.length === 0 || idx < 0 || idx + needle.length > str.length) return false;
+            for (let k = 0; k < needle.length; k++) {
+                if (str[idx + k] !== needle[k]) return false;
+            }
+            return true;
+        }
+
+        while (t < typed.length && g < target.length) {
+            if (typed[t] === target[g]) {
+                status[g] = "correct";
+                t++;
+                g++;
+                continue;
+            }
+
+            let skipped = false;
+            for (let skip = 1; skip <= 2; skip++) {
+                const win = Math.min(LOOKAHEAD, typed.length - t, target.length - g - skip);
+                if (win > 0 && matchesAt(typed, t, target.slice(g + skip, g + skip + win))) {
+                    for (let s = 0; s < skip; s++) status[g + s] = "missed";
+                    g += skip;
+                    skipped = true;
+                    break;
+                }
+            }
+            if (skipped) continue;
+
+            let extraded = false;
+            for (let ex = 1; ex <= 2; ex++) {
+                const win = Math.min(LOOKAHEAD, typed.length - t - ex, target.length - g);
+                if (win > 0 && matchesAt(typed, t + ex, target.slice(g, g + win))) {
+                    extraCount += ex;
+                    t += ex;
+                    extraded = true;
+                    break;
+                }
+            }
+            if (extraded) continue;
+
+            status[g] = "wrong";
+            t++;
+            g++;
+        }
+
+        if (g < target.length) status[g] = "current";
+        return { status, targetPointer: g, extraCount };
+    }
 
     function updateTypingMetrics(shouldPlaySoundAndCheckFinish) {
         if (!matchStarted || matchFinished) return;
@@ -1270,24 +1297,24 @@
         const typed = arenaInput.value;
         let correctCount = 0;
         const targetLen = targetText.length;
+        const alignment = alignTypedToTarget(typed, targetText);
 
         for (let i = 0; i < targetLen; i++) {
             const span = charSpans[i];
-            if (i < typed.length) {
-                if (typed[i] === targetText[i]) {
-                    span.className = "b_char is_correct";
-                    correctCount++;
-                } else {
-                    span.className = "b_char is_wrong";
-                }
-            } else if (i === typed.length) {
+            const st = alignment.status[i];
+            if (st === "correct") {
+                span.className = "b_char is_correct";
+                correctCount++;
+            } else if (st === "wrong" || st === "missed") {
+                span.className = "b_char is_wrong";
+            } else if (st === "current") {
                 span.className = "b_char is_current";
             } else {
                 span.className = "b_char";
             }
         }
 
-        const activeSpan = charSpans[Math.min(typed.length, targetLen - 1)];
+        const activeSpan = charSpans[Math.min(alignment.targetPointer, targetLen - 1)];
         if (activeSpan) {
             const topOffset = activeSpan.offsetTop - arenaTextStage.offsetTop;
             if (topOffset > arenaTextStage.scrollTop + arenaTextStage.clientHeight - 70 || topOffset < arenaTextStage.scrollTop) {
@@ -1296,8 +1323,8 @@
         }
 
         if (shouldPlaySoundAndCheckFinish && typed.length > prevTypedLen) {
-            const lastIdx = typed.length - 1;
-            if (lastIdx < targetLen && typed[lastIdx] !== targetText[lastIdx]) {
+            const checkIdx = Math.max(0, alignment.targetPointer - 1);
+            if (checkIdx < targetLen && (alignment.status[checkIdx] === "wrong" || alignment.status[checkIdx] === "missed")) {
                 if (typeof Play_Wrong_Sound === "function") {
                     Play_Wrong_Sound();
                 }
@@ -1311,7 +1338,8 @@
         const elapsedMs = Math.max(1000, Date.now() - matchStartLocalMs);
         const elapsedMin = elapsedMs / 60000;
         const wpm = Math.min(299, Math.round(correctCount / elapsedMin));
-        const acc = typed.length === 0 ? 100 : Math.round((correctCount / typed.length) * 100);
+        const denom = Math.max(typed.length, alignment.targetPointer);
+        const acc = denom === 0 ? 100 : Math.min(100, Math.round((correctCount / denom) * 100));
         const progress = targetLen === 0 ? 0 : Math.min(100, Math.round((correctCount / targetLen) * 100));
 
         arenaCharProgress.textContent = `${correctCount} / ${targetLen}`;
@@ -1335,12 +1363,12 @@
             if (meta) meta.textContent = `${progress}% · ${wpm}字/分`;
         }
 
-        if (shouldPlaySoundAndCheckFinish && typed.length >= targetLen) {
+        if (shouldPlaySoundAndCheckFinish && (alignment.targetPointer >= targetLen || typed.length >= targetLen)) {
             if (correctCount === targetLen) {
                 completeMatchAsFinisher(elapsedMs);
                 return;
             } else {
-                showToast("已打到最後一字，請修正紅色錯字即可衝線！");
+                showToast("已打到最後一字，請補齊或修正紅色錯字即可衝線！");
             }
         }
 
@@ -1597,6 +1625,18 @@
             });
         }
 
+        if (!hasAwardedBattleXpThisMatch && me) {
+            const myCorrect = Number(me.correctChars) || 0;
+            const battleXp = (typeof XP_Calculate_Battle_XP === "function")
+                ? XP_Calculate_Battle_XP(myCorrect, Boolean(iWon), Boolean(localBotId))
+                : 0;
+            if (battleXp > 0) {
+                hasAwardedBattleXpThisMatch = true;
+                if (typeof Sync_Chars_Typed === "function") Sync_Chars_Typed(myCorrect);
+                if (typeof Sync_XP === "function") Sync_XP(battleXp);
+            }
+        }
+
         if (resultTrophyIcon) {
             resultTrophyIcon.classList.toggle("is_hidden", !iWon);
         }
@@ -1667,28 +1707,73 @@
             btnBackToWaiting.classList.toggle("is_hidden", isLocalBotMatch || !currentRoomRef);
         }
 
-        // 準備成績分享卡資料（給「分享成績卡」按鈕使用）
+        // 準備成績分享卡資料（含 1v1 VS 對決數據 ＋ 永久有效戰績挑戰連結）
         const myTimeDisplay = (me && me.finished && me.finishTimeMs)
             ? `${(me.finishTimeMs / 1000).toFixed(1)} 秒`
             : `${(me && me.progress) || 0}%`;
+        const myWpm = (me && me.wpm) || 0;
+        const myAcc = (me && me.acc !== undefined) ? me.acc : 100;
+        const myName = (me && me.name) || cachedPlayerDisplayName || "玩家";
+        const oppObj = ranked.find((p) => p.id !== myPlayerId) || null;
+        const shareSnapshot = {
+            n: String(myName).slice(0, 16),
+            w: myWpm,
+            a: myAcc,
+            r: myRank,
+            t: ranked.length,
+            d: room.difficulty || "easy",
+            o: oppObj ? String(oppObj.name || "").slice(0, 16) : "",
+            ow: oppObj ? (Number(oppObj.wpm) || 0) : 0,
+            txt: String(room.text || "").slice(0, 220)
+        };
+        let shareUrl = "";
+        try {
+            const jsonStr = JSON.stringify(shareSnapshot);
+            const utf8Bytes = new TextEncoder().encode(jsonStr);
+            let bin = "";
+            utf8Bytes.forEach((b) => { bin += String.fromCharCode(b); });
+            const b64url = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+            const urlObj = new URL(location.href);
+            urlObj.search = "";
+            urlObj.hash = "";
+            urlObj.searchParams.set("res", b64url);
+            shareUrl = urlObj.toString();
+        } catch (e) {}
+
+        const shareText = shareUrl
+            ? `我在 TCTC 打出 ${myWpm} 字/分（正確率 ${myAcc}%），敢不敢打同一篇文章贏過我？\n${shareUrl}`
+            : `我在 TCTC 多人對戰打出 ${myWpm} 字/分（正確率 ${myAcc}%，第 ${myRank} 名）！`;
+
         lastShareCardPayload = {
-            wpm: (me && me.wpm) || 0,
-            acc: (me && me.acc !== undefined) ? me.acc : 100,
+            wpm: myWpm,
+            acc: myAcc,
+            player_name: myName,
             label: isDraw ? "多人對戰 · 平手" : `多人對戰 · 第 ${myRank} 名`,
-            sub_label: `${DIFF_LABELS[room.difficulty] || "初級"} · ${TYPE_LABELS[room.type] || "精選短文"}`,
+            sub_label: `${ranked.length <= 2 ? "1v1 即時對戰" : `${ranked.length} 人對戰`} · ${DIFF_LABELS[room.difficulty] || "初級"}`,
+            battle: {
+                myRank: myRank,
+                totalPlayers: ranked.length,
+                isDraw: isDraw,
+                players: ranked.slice(0, 3).map((p) => ({
+                    name: p.name || "玩家",
+                    wpm: Number(p.wpm) || 0,
+                    acc: p.acc !== undefined ? p.acc : 100,
+                    isMe: p.id === myPlayerId
+                }))
+            },
             details: [
-                { label: "名次", value: `第 ${myRank} / ${ranked.length} 名` },
-                { label: "同場人數", value: `${ranked.length} 人` },
-                { label: "完成進度", value: `${(me && me.progress) || 0}%` },
-                { label: "正確字數", value: `${(me && me.correctChars) || 0} 字` },
-                { label: me && me.finished ? "完賽耗時" : "最終進度", value: myTimeDisplay }
-            ]
+                { label: "本場名次", value: `第 ${myRank} / ${ranked.length} 名` },
+                { label: me && me.finished ? "完賽耗時" : "完成進度", value: myTimeDisplay },
+                { label: "正確字數", value: `${(me && me.correctChars) || 0} 字` }
+            ],
+            share_url: shareUrl,
+            share_text: shareText
         };
 
         if (otherOnlineCount === 0) {
-            btnRematch.textContent = "無其他在線玩家";
+            btnRematch.textContent = "對方已離開";
             btnRematch.disabled = true;
-            rematchHintText.textContent = "其他玩家已離開房間，請返回對戰大廳重新開房。";
+            rematchHintText.textContent = "對方已離開房間，請返回對戰大廳重新開房。";
         } else {
             btnRematch.textContent = myRematch ? "已請求再戰..." : "再來一局";
             btnRematch.disabled = myRematch;
@@ -1810,6 +1895,28 @@
         });
     }
 
+    if (btnCopyChallengeLink) {
+        btnCopyChallengeLink.addEventListener("click", () => {
+            if (!lastShareCardPayload || !lastShareCardPayload.share_url) {
+                showToast("暫時無法產生挑戰連結");
+                return;
+            }
+            const copyText = lastShareCardPayload.share_text || lastShareCardPayload.share_url;
+            copyTextSilently(copyText).then((ok) => {
+                if (ok) {
+                    const origText = btnCopyChallengeLink.textContent;
+                    btnCopyChallengeLink.textContent = "已複製連結 ✓";
+                    showToast("已複製挑戰連結與文案，直接貼給朋友吧！");
+                    setTimeout(() => {
+                        btnCopyChallengeLink.textContent = origText;
+                    }, 2000);
+                } else {
+                    showToast("瀏覽器限制自動複製，請稍後再試");
+                }
+            });
+        });
+    }
+
     btnBackToLobby.addEventListener("click", () => {
         leaveRoom(true);
     });
@@ -1851,58 +1958,230 @@
             return;
         }
 
-        const svgW = 480;
-        const svgH = 96;
-        const padX = 14;
-        const padY = 14;
-        const wpms = history.map((r) => Number(r.wpm) || 0);
-        const maxWpm = Math.max.apply(null, wpms);
-        const minWpm = Math.min.apply(null, wpms);
-        const range = Math.max(maxWpm - minWpm, 1);
-        const avgWpm = Math.round(wpms.reduce((a, b) => a + b, 0) / wpms.length);
+        const isAcc = battleChartMetric === "acc";
+        const svgW = Math.max(260, Math.round((chartEl.clientWidth || 640) - 36));
+        const svgH = 120;
+        const padLeft = isAcc ? 42 : 36;
+        const padRight = 14;
+        const padTop = 12;
+        const padBottom = 28;
+        const plotBottom = svgH - padBottom;
+        const plotH = plotBottom - padTop;
+        const values = history.map((r) => Number(isAcc ? r.acc : r.wpm) || 0);
+        const rawMax = Math.max.apply(null, values);
+        const rawMin = Math.min.apply(null, values);
+        let axisMin = rawMax === rawMin ? Math.max(0, rawMin - 5) : rawMin;
+        let axisMax = rawMax === rawMin ? rawMax + 5 : rawMax;
+        if (isAcc) {
+            axisMin = Math.max(0, axisMin);
+            axisMax = Math.min(100, axisMax);
+            if (axisMax === axisMin) axisMin = Math.max(0, axisMax - 5);
+        }
+        const axisMid = Math.round((axisMin + axisMax) / 2);
+        const range = Math.max(axisMax - axisMin, 1);
+        const avgVal = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
         const winCount = history.filter((r) => r.win).length;
         const winRate = Math.round((winCount / history.length) * 100);
 
+        const formatDateLabel = (ts) => {
+            if (!ts) return "—";
+            const d = new Date(ts);
+            if (Number.isNaN(d.getTime())) return "—";
+            return `${d.getMonth() + 1}/${d.getDate()}`;
+        };
+
+        const formatFullDateTime = (ts) => {
+            if (!ts) return "未知日期";
+            const d = new Date(ts);
+            if (Number.isNaN(d.getTime())) return "未知日期";
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, "0");
+            const dd = String(d.getDate()).padStart(2, "0");
+            const hh = String(d.getHours()).padStart(2, "0");
+            const mi = String(d.getMinutes()).padStart(2, "0");
+            return `${yyyy}/${mm}/${dd} ${hh}:${mi}`;
+        };
+
         const coords = history.map((r, i) => {
-            const x = padX + (i / (history.length - 1)) * (svgW - padX * 2);
-            const y = svgH - padY - (((Number(r.wpm) || 0) - minWpm) / range) * (svgH - padY * 2);
-            return { x, y, r };
+            const val = Number(isAcc ? r.acc : r.wpm) || 0;
+            const x = padLeft + (i / (history.length - 1)) * (svgW - padLeft - padRight);
+            const y = plotBottom - ((val - axisMin) / range) * plotH;
+            return { x, y, r, rawDate: r.date, dateLabel: formatDateLabel(r.date), fullDate: formatFullDateTime(r.date) };
         });
 
-        const points = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
-        const dots = coords.map((c) => {
-            const d = c.r.date
-                ? new Date(c.r.date).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric" })
-                : "—";
-            const outcome = c.r.win ? "勝利" : "落敗";
-            const tip = `${d}｜${c.r.wpm} WPM｜正確率 ${c.r.acc}%｜${outcome}`;
+        const minGap = 62;
+        const maxLabels = Math.max(2, Math.floor((svgW - padLeft - padRight) / minGap) + 1);
+        const uniqueDates = new Set(coords.map((c) => c.dateLabel));
+        const pickedIndices = [];
+        if (uniqueDates.size <= 1) {
+            pickedIndices.push(0);
+            if (coords.length > 1 && coords[coords.length - 1].x - coords[0].x >= minGap) {
+                const t0 = coords[0].rawDate ? new Date(coords[0].rawDate) : null;
+                const t1 = coords[coords.length - 1].rawDate ? new Date(coords[coords.length - 1].rawDate) : null;
+                if (t0 && t1 && !Number.isNaN(t0.getTime()) && !Number.isNaN(t1.getTime())
+                    && (t0.getHours() !== t1.getHours() || t0.getMinutes() !== t1.getMinutes())) {
+                    coords[0].axisText = `${coords[0].dateLabel} ${String(t0.getHours()).padStart(2, "0")}:${String(t0.getMinutes()).padStart(2, "0")}`;
+                    coords[coords.length - 1].axisText = `${coords[coords.length - 1].dateLabel} ${String(t1.getHours()).padStart(2, "0")}:${String(t1.getMinutes()).padStart(2, "0")}`;
+                    pickedIndices.push(coords.length - 1);
+                }
+            }
+        } else {
+            pickedIndices.push(0);
+            if (coords.length > 2 && maxLabels > 2) {
+                const step = Math.ceil((coords.length - 1) / (maxLabels - 1));
+                let lastX = coords[0].x;
+                let lastLabel = coords[0].dateLabel;
+                for (let i = step; i < coords.length - 1; i += step) {
+                    const c = coords[i];
+                    if (c.x - lastX < minGap) continue;
+                    if (coords[coords.length - 1].x - c.x < minGap) continue;
+                    if (c.dateLabel === lastLabel) continue;
+                    pickedIndices.push(i);
+                    lastX = c.x;
+                    lastLabel = c.dateLabel;
+                }
+            }
+            if (coords.length > 1 && coords[coords.length - 1].x - coords[pickedIndices[pickedIndices.length - 1]].x >= 36) {
+                pickedIndices.push(coords.length - 1);
+            }
+        }
+
+        const dateAxis = pickedIndices.map((idx) => {
+            const c = coords[idx];
+            const text = c.axisText || c.dateLabel;
+            let anchor = "middle";
+            if (idx === 0 && c.x <= padLeft + 16) anchor = "start";
+            else if (idx === coords.length - 1 && c.x >= svgW - padRight - 16) anchor = "end";
             return `
-                <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="var(--accent-gold, #A9832E)" pointer-events="none" />
-                <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="10" fill="transparent" style="cursor:pointer;">
-                    <title>${tip}</title>
-                </circle>
+                <line x1="${c.x.toFixed(1)}" y1="${plotBottom}" x2="${c.x.toFixed(1)}" y2="${plotBottom + 4}" stroke="var(--border-hairline, rgba(128,128,128,0.3))" stroke-width="1" />
+                <text x="${c.x.toFixed(1)}" y="${svgH - 6}" text-anchor="${anchor}" fill="var(--ink-muted, rgba(128,128,128,0.85))" font-size="10.5" font-family="Noto Sans TC, sans-serif">${text}</text>
             `;
         }).join("");
+
+        const midY = (padTop + plotBottom) / 2;
+        const unitSuffix = isAcc ? "%" : "";
+        const yTicks = [
+            { y: padTop, label: `${axisMax}${unitSuffix}`, solid: false },
+            { y: midY, label: `${axisMid}${unitSuffix}`, solid: false },
+            { y: plotBottom, label: `${axisMin}${unitSuffix}`, solid: true }
+        ];
+        const gridLines = yTicks.map((t) => {
+            const dash = t.solid ? "" : `stroke-dasharray="3 3"`;
+            const stroke = t.solid ? "var(--border-hairline, rgba(128,128,128,0.3))" : "var(--border-hairline, rgba(128,128,128,0.18))";
+            return `
+                <line x1="${padLeft}" y1="${t.y.toFixed(1)}" x2="${svgW - padRight}" y2="${t.y.toFixed(1)}" stroke="${stroke}" stroke-width="1" ${dash} />
+                <text x="${padLeft - 7}" y="${t.y.toFixed(1)}" text-anchor="end" dominant-baseline="middle" fill="var(--ink-muted, rgba(128,128,128,0.85))" font-size="10" font-family="Noto Sans TC, sans-serif">${t.label}</text>
+            `;
+        }).join("");
+
+        const points = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+        const dots = coords.map((c, idx) => {
+            const outcome = c.r.win ? "勝利" : "落敗";
+            return `
+                <circle class="tctc_chart_dot" data-idx="${idx}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="var(--bg-surface, #ffffff)" stroke="var(--accent-gold, #A9832E)" stroke-width="2" pointer-events="none" />
+                <circle class="tctc_chart_hit" data-idx="${idx}" data-x="${c.x.toFixed(1)}" data-y="${c.y.toFixed(1)}" data-date="${c.fullDate}" data-wpm="${c.r.wpm}" data-acc="正確率 ${c.r.acc}% · ${outcome}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="10" fill="transparent" style="cursor:pointer;" />
+            `;
+        }).join("");
+
+        const summaryLine = isAcc
+            ? `最高 ${rawMax}% · 平均 ${avgVal}% · 勝率 ${winRate}%`
+            : `最高 ${rawMax} WPM · 平均 ${avgVal} WPM · 勝率 ${winRate}%`;
 
         chartEl.innerHTML = `
             <div class="battle_chart_head">
                 <h3 class="battle_chart_title">對戰表現趨勢（最近 ${history.length} 場）</h3>
-                <span class="battle_chart_summary">最高 ${maxWpm} WPM · 平均 ${avgWpm} WPM · 勝率 ${winRate}%</span>
+                <div class="tctc_chart_metric_tabs" role="tablist" aria-label="圖表指標切換">
+                    <button type="button" class="tctc_chart_metric_btn ${battleChartMetric === "wpm" ? "is_active" : ""}" data-metric="wpm">WPM</button>
+                    <button type="button" class="tctc_chart_metric_btn ${battleChartMetric === "acc" ? "is_active" : ""}" data-metric="acc">正確率 (%)</button>
+                </div>
+                <span class="battle_chart_summary">${summaryLine}</span>
             </div>
-            <svg class="battle_chart_svg" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="none">
-                <polyline
-                    points="${points}"
-                    fill="none"
-                    stroke="var(--accent-gold, #A9832E)"
-                    stroke-width="2.5"
-                    stroke-linejoin="round"
-                    stroke-linecap="round"
-                />
-                ${dots}
-            </svg>
-            <p class="battle_chart_meta">將滑鼠停留在圓點上可查看該場詳細成績</p>
+            <div class="tctc_chart_stage" data-svg-w="${svgW}" data-svg-h="${svgH}">
+                <svg class="battle_chart_svg" viewBox="0 0 ${svgW} ${svgH}">
+                    ${gridLines}
+                    <polyline
+                        points="${points}"
+                        fill="none"
+                        stroke="var(--accent-gold, #A9832E)"
+                        stroke-width="2.2"
+                        stroke-linejoin="round"
+                        stroke-linecap="round"
+                    />
+                    ${dots}
+                    ${dateAxis}
+                </svg>
+                <div class="tctc_chart_tooltip" aria-hidden="true"></div>
+            </div>
+            <p class="battle_chart_meta">將滑鼠移到節點上可即時查看完整日期與該場成績</p>
         `;
+
+        const stage = chartEl.querySelector(".tctc_chart_stage");
+        const tooltip = chartEl.querySelector(".tctc_chart_tooltip");
+        const svg = chartEl.querySelector("svg");
+        if (stage && tooltip && svg) {
+            let activeDot = null;
+            const showTip = (hit) => {
+                const x = Number(hit.dataset.x);
+                const y = Number(hit.dataset.y);
+                const idx = hit.dataset.idx;
+                if (activeDot) activeDot.setAttribute("r", "4");
+                activeDot = svg.querySelector(`.tctc_chart_dot[data-idx="${idx}"]`);
+                if (activeDot) activeDot.setAttribute("r", "5.5");
+
+                tooltip.innerHTML = `
+                    <div class="tctc_chart_tooltip_date">${hit.dataset.date || ""}</div>
+                    <div class="tctc_chart_tooltip_val">${hit.dataset.wpm || "0"} WPM · ${hit.dataset.acc || ""}</div>
+                `;
+                tooltip.classList.add("is_visible");
+
+                const stageW = stage.clientWidth || svgW;
+                const stageH = stage.clientHeight || svgH;
+                const rawX = (x / svgW) * stageW;
+                const rawY = (y / svgH) * stageH;
+                const halfW = (tooltip.offsetWidth || 130) / 2;
+                const clampedX = Math.max(halfW + 4, Math.min(stageW - halfW - 4, rawX));
+                tooltip.style.left = `${clampedX.toFixed(1)}px`;
+                if (rawY < 50) {
+                    tooltip.style.top = `${(rawY + 12).toFixed(1)}px`;
+                    tooltip.style.transform = "translate(-50%, 0)";
+                } else {
+                    tooltip.style.top = `${(rawY - 12).toFixed(1)}px`;
+                    tooltip.style.transform = "translate(-50%, -100%)";
+                }
+            };
+            const hideTip = () => {
+                tooltip.classList.remove("is_visible");
+                if (activeDot) {
+                    activeDot.setAttribute("r", "4");
+                    activeDot = null;
+                }
+            };
+            svg.querySelectorAll(".tctc_chart_hit").forEach((hit) => {
+                hit.addEventListener("pointerenter", () => showTip(hit));
+                hit.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    showTip(hit);
+                });
+            });
+            svg.addEventListener("pointerleave", hideTip);
+        }
+
+        chartEl.querySelectorAll(".tctc_chart_metric_btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const next = btn.dataset.metric;
+                if (next && next !== battleChartMetric) {
+                    battleChartMetric = next;
+                    renderBattleProgressChart();
+                }
+            });
+        });
     }
+
+    let battleChartResizeTimer = null;
+    window.addEventListener("resize", () => {
+        clearTimeout(battleChartResizeTimer);
+        battleChartResizeTimer = setTimeout(renderBattleProgressChart, 150);
+    });
 
     function loadPlayerBattleAvgWpm() {
         const localCached = Number(localStorage.getItem(`tctc_battle_avg_wpm_${DEVICE_BUCKET}`) || 0);
@@ -1998,10 +2277,32 @@
                     setTimeout(() => {
                         if (isLocalBotMatch && currentRoomData) restartLocalBotRematch();
                     }, 350);
+                } else {
+                    // 主動邀戰後若玩家約 10~14 秒仍未回應，就取消邀戰並離開房間
+                    const abandonDelayMs = 9500 + Math.random() * 4500;
+                    botRematchTimer = setTimeout(() => {
+                        if (!isLocalBotMatch || !currentRoomData || currentRoomData.status !== "finished") return;
+                        const b = currentRoomData.players && currentRoomData.players[localBotId];
+                        const player = currentRoomData.players && currentRoomData.players[myPlayerId];
+                        if (!b || b.online === false || (player && player.rematch)) return;
+                        b.rematch = false;
+                        b.online = false;
+                        handleRoomSnapshot(currentRoomData);
+                    }, abandonDelayMs);
                 }
             }, delayMs);
         } else if (roll < 0.80) {
             botPostMatchIntent = "wait";
+            // 觀望狀態若玩家約 11~16 秒都沒有按再來一局，也會自然離開
+            const idleLeaveDelayMs = 11000 + Math.random() * 5500;
+            botRematchTimer = setTimeout(() => {
+                if (!isLocalBotMatch || !currentRoomData || currentRoomData.status !== "finished") return;
+                const b = currentRoomData.players && currentRoomData.players[localBotId];
+                const player = currentRoomData.players && currentRoomData.players[myPlayerId];
+                if (!b || b.online === false || (player && player.rematch)) return;
+                b.online = false;
+                handleRoomSnapshot(currentRoomData);
+            }, idleLeaveDelayMs);
         } else {
             botPostMatchIntent = "leave";
             const leaveDelayMs = 2600 + Math.random() * 3200;
@@ -2453,6 +2754,115 @@
             currentRoomRef.child(`players/${myPlayerId}/online`).set(false);
         }
     });
+
+    function launchFriendGhostChallenge(data) {
+        const diff = (data.d === "medium" || data.d === "hard") ? data.d : "easy";
+        const ghostName = `${String(data.n || "好友").slice(0, 12)}（紀錄）`;
+        const ghostWpm = Math.max(15, Math.min(200, Math.round(Number(data.w) || 45)));
+        const text = (data.txt && String(data.txt).trim().length >= 8)
+            ? String(data.txt).trim()
+            : pickPassage(diff, "article");
+        const botId = "p_ghost_" + Math.random().toString(36).slice(2, 8);
+
+        isLocalBotMatch = true;
+        localBotId = botId;
+        myRole = "host";
+        localBotConfig = {
+            diff: diff,
+            targetWpm: ghostWpm,
+            momentumPhase: Math.random() * Math.PI * 2,
+            driftSpeed: 0.35,
+            typoChance: Math.max(0.01, Math.min(0.15, (100 - (Number(data.a) || 96)) / 100))
+        };
+
+        currentRoomData = {
+            code: generateRoomCode(),
+            hostId: myPlayerId,
+            guestId: "MAX_2",
+            difficulty: diff,
+            type: "article",
+            text: text,
+            status: "countdown",
+            startAt: getServerNow() + 3000,
+            winnerId: null,
+            players: {
+                [myPlayerId]: Object.assign(createPlayerPayload("host"), { ready: true }),
+                [botId]: {
+                    name: ghostName,
+                    role: "guest",
+                    ready: true,
+                    online: true,
+                    progress: 0,
+                    correctChars: 0,
+                    typedChars: 0,
+                    wpm: 0,
+                    acc: 100,
+                    finished: false,
+                    finishTimeMs: null,
+                    rematch: false
+                }
+            }
+        };
+
+        handleRoomSnapshot(currentRoomData);
+    }
+
+    function maybeRenderFriendChallengeBanner() {
+        const params = new URLSearchParams(location.search);
+        const resParam = params.get("res");
+        if (!resParam || !viewLobby) return;
+        try {
+            const padLen = (4 - (resParam.length % 4)) % 4;
+            const b64 = resParam.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat(padLen);
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const data = JSON.parse(new TextDecoder().decode(bytes));
+            if (!data || typeof data.w !== "number") return;
+
+            const safeName = escapeHtml(String(data.n || "好友").slice(0, 16));
+            const safeWpm = Math.max(0, Math.min(299, Math.round(data.w)));
+            const safeAcc = Math.max(0, Math.min(100, Math.round(Number(data.a) || 100)));
+            const safeRank = Math.max(1, Math.round(Number(data.r) || 1));
+            const safeTotal = Math.max(2, Math.round(Number(data.t) || 2));
+            const hasSameText = Boolean(data.txt && String(data.txt).trim().length >= 8);
+            const oppText = data.o ? `（對手：${escapeHtml(String(data.o).slice(0, 16))} ${Math.round(Number(data.ow) || 0)} 字/分）` : "";
+
+            const banner = document.createElement("div");
+            banner.id = "friend_challenge_banner";
+            banner.style.cssText = "background:var(--bg-surface,#FFFFFF); border:1.5px solid var(--accent-gold,#A9832E); border-radius:18px; padding:22px 24px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; box-shadow:0 14px 36px rgba(20,20,20,0.08);";
+            banner.innerHTML = `
+                <div style="min-width:220px; flex:1;">
+                    <div style="font-size:0.74rem; font-weight:700; letter-spacing:0.12em; color:var(--accent-gold,#A9832E); margin-bottom:4px;">好友戰績挑戰帖</div>
+                    <div style="font-size:1.15rem; font-weight:700; color:var(--ink-primary,#141414); margin-bottom:4px;">「${safeName}」打出 <span style="color:var(--accent-gold,#A9832E);">${safeWpm} 字/分</span> · 正確率 ${safeAcc}%</div>
+                    <div style="font-size:0.84rem; color:var(--ink-secondary,#57534E);">取得第 ${safeRank} / ${safeTotal} 名${oppText} — ${hasSameText ? "點擊下方即可打同一篇文章跟他的紀錄即時競速！" : "敢不敢馬上開一局破紀錄？"}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <button type="button" id="btn_accept_friend_challenge" class="battle_primary_btn">${hasSameText ? "同題挑戰他的紀錄" : "立即 1v1 挑戰"}</button>
+                    <button type="button" id="btn_dismiss_friend_challenge" class="battle_ghost_btn">收起</button>
+                </div>
+            `;
+            viewLobby.insertBefore(banner, viewLobby.firstChild);
+
+            const acceptBtn = document.getElementById("btn_accept_friend_challenge");
+            const dismissBtn = document.getElementById("btn_dismiss_friend_challenge");
+            if (acceptBtn) {
+                acceptBtn.addEventListener("click", () => {
+                    banner.remove();
+                    if (hasSameText) {
+                        launchFriendGhostChallenge(data);
+                    } else if (btnQuickMatch) {
+                        btnQuickMatch.click();
+                    }
+                });
+            }
+            if (dismissBtn) {
+                dismissBtn.addEventListener("click", () => banner.remove());
+            }
+        } catch (e) {
+            console.warn("[battle] 無法解析好友挑戰連結：", e);
+        }
+    }
 
     initPage();
 })();

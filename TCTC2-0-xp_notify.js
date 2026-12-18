@@ -37,21 +37,34 @@ function XP_Notify_Show(gained, xp_before, xp_after){
                 <p class="xp_notify_name">LV ${level_before} → LV ${level_after}</p>
                 <p class="xp_notify_sub">+${gained} XP</p>
             </div>
+            <button type="button" class="xp_notify_close" aria-label="關閉通知">×</button>
         `
-        : `<p class="xp_notify_plain_text">+${gained} XP</p>`
+        : `<p class="xp_notify_plain_text">+${gained} XP</p><button type="button" class="xp_notify_close" aria-label="關閉通知">×</button>`
+
+    let dismissed = false
+    function dismissToast(){
+        if(dismissed) return
+        dismissed = true
+        clearTimeout(autoTimer)
+        toast.classList.remove("xp_notify_toast_show")
+        toast.classList.add("xp_notify_toast_hide")
+        setTimeout(function(){ toast.remove() }, 260)
+    }
+
+    const closeBtn = toast.querySelector(".xp_notify_close")
+    if(closeBtn){
+        closeBtn.addEventListener("click", function(e){
+            e.stopPropagation()
+            dismissToast()
+        })
+    }
 
     container.appendChild(toast)
 
-    // 進場動畫延後一幀才加 show class，理由跟 achv_notify.js 完全一致：
-    // 避免瀏覽器把「初始狀態」跟「顯示狀態」合併成一次繪製，動畫直接跳出來、沒有過場
     requestAnimationFrame(function(){
         toast.classList.add("xp_notify_toast_show")
     })
 
     const duration = leveled_up ? XP_NOTIFY_LEVELUP_DURATION_MS : XP_NOTIFY_DURATION_MS
-    setTimeout(function(){
-        toast.classList.remove("xp_notify_toast_show")
-        toast.classList.add("xp_notify_toast_hide")
-        setTimeout(function(){ toast.remove() }, 320)
-    }, duration)
+    const autoTimer = setTimeout(dismissToast, duration)
 }

@@ -37,8 +37,65 @@ function XP_Ensure_Progress_Bar_DOM(){
     return wrap
 }
 
+const XP_RING_CIRCUMFERENCE = 2 * Math.PI * 20
+
+function XP_Ensure_Floating_Ring_DOM(){
+    let badge = document.getElementById("tctc_xp_ring_badge")
+    if(badge) return badge
+    if(!document.body) return null
+
+    badge = document.createElement("a")
+    badge.id = "tctc_xp_ring_badge"
+    badge.className = "tctc_xp_ring_badge"
+    badge.href = "TCTC2-0-profile.html"
+    badge.setAttribute("aria-label", "玩家等級與經驗值進度")
+    badge.innerHTML = `
+        <svg class="tctc_xp_ring_svg" viewBox="0 0 48 48" aria-hidden="true">
+            <circle class="tctc_xp_ring_track" cx="24" cy="24" r="20" fill="none" stroke-width="3.2" />
+            <circle class="tctc_xp_ring_fill" id="tctc_xp_ring_fill" cx="24" cy="24" r="20" fill="none" stroke-width="3.2"
+                stroke-linecap="round"
+                stroke-dasharray="${XP_RING_CIRCUMFERENCE.toFixed(2)}"
+                stroke-dashoffset="${XP_RING_CIRCUMFERENCE.toFixed(2)}"
+                transform="rotate(-90 24 24)" />
+        </svg>
+        <div class="tctc_xp_ring_center">
+            <span class="tctc_xp_ring_prefix">LV</span>
+            <span class="tctc_xp_ring_num" id="tctc_xp_ring_num">0</span>
+        </div>
+        <div class="tctc_xp_ring_tip" id="tctc_xp_ring_tip">Lv.0 · 0 / 100 XP</div>
+    `
+    document.body.appendChild(badge)
+    return badge
+}
+
+function XP_Render_Floating_Ring(xp){
+    if(typeof XP_Get_Level_Progress !== "function") return
+    const badge = XP_Ensure_Floating_Ring_DOM()
+    if(!badge) return
+
+    const safeXp = Math.max(0, Number(xp) || 0)
+    const progress = XP_Get_Level_Progress(safeXp)
+    const numEl = document.getElementById("tctc_xp_ring_num")
+    const fillEl = document.getElementById("tctc_xp_ring_fill")
+    const tipEl = document.getElementById("tctc_xp_ring_tip")
+
+    if(numEl) numEl.textContent = String(progress.level)
+    if(fillEl){
+        const ratio = Math.max(0, Math.min(1, progress.percent / 100))
+        const offset = XP_RING_CIRCUMFERENCE * (1 - ratio)
+        fillEl.style.strokeDashoffset = offset.toFixed(2)
+    }
+    if(tipEl){
+        tipEl.textContent = (progress.level >= XP_CONFIG.max_level)
+            ? `Lv.${progress.level} 滿級 · ${safeXp} XP`
+            : `Lv.${progress.level} · ${progress.current} / ${progress.needed} XP (${progress.percent}%)`
+    }
+}
+
 function XP_Render(stats){
     const xp = stats ? (stats.xp || 0) : 0
+    _xp_ring_last_xp = xp
+    try { localStorage.setItem("tctc_cached_xp", String(xp)) } catch(e){}
 
     const lvEl = document.querySelector(".main_lobby_main_frame_player_profile_left_div_LV")
 
@@ -50,9 +107,9 @@ function XP_Render(stats){
     const progress = XP_Get_Level_Progress(xp)
 
     if(lvEl) lvEl.textContent = `LV ${progress.level}`
-    // 【稱號先不動】.main_lobby_main_frame_player_profile_left_div_rank 這裡故意
-    // 沒有動——稱號要對應到哪個 LV 區間之後再另外設計，目前維持 main.html 裡
-    // 原本寫死的文字，不要因為這支檔案覆蓋掉它。
+
+    const cgXpEl = document.getElementById("cg_profile_points")
+    if(cgXpEl) cgXpEl.textContent = String(xp)
 
     const wrap = XP_Ensure_Progress_Bar_DOM()
     if(wrap){
@@ -65,14 +122,154 @@ function XP_Render(stats){
                 : `${progress.current} / ${progress.needed} XP`
         }
     }
+
+    XP_Render_Floating_Ring(xp)
 }
 
+let _xp_ring_last_xp = null
+let _xp_burst_pending_gained = 0
+let _xp_burst_target_xp = null
+let _xp_burst_timer = null
+
+function XP_Get_Burst_Origin(){
+    const candidates = [
+        document.querySelector("#game_result.show"),
+        document.querySelector("#cg_result_window:not(.is_hidden)"),
+        document.querySelector("#screen_result:not(.is_hidden) .result_banner")
+    ]
+    for(let i = 0; i < candidates.length; i++){
+        const el = candidates[i]
+        if(el){
+            const r = el.getBoundingClientRect()
+            if(r.width > 0 && r.height > 0){
+                return { x: r.left + r.width / 2, y: r.top + Math.min(r.height * 0.42, 160) }
+            }
+        }
+    }
+    return { x: window.innerWidth * 0.5, y: window.innerHeight * 0.42 }
+}
+
+function XP_Play_Burst_To_Ring(gained, targetXp){
+    const badge = XP_Ensure_Floating_Ring_DOM()
+    if(!badge || gained <= 0){
+        XP_Render({ xp: targetXp })
+        return
+    }
+
+    const rect = badge.getBoundingClientRect()
+    const targetX = rect.left + rect.width / 2
+    const targetY = rect.top + rect.height / 2
+    const origin = XP_Get_Burst_Origin()
+
+    const prevXp = _xp_ring_last_xp !== null ? _xp_ring_last_xp : Math.max(0, targetXp - gained)
+    const prevLevel = typeof XP_Get_Level === "function" ? XP_Get_Level(prevXp) : 0
+    const nextLevel = typeof XP_Get_Level === "function" ? XP_Get_Level(targetXp) : prevLevel
+    const didLevelUp = nextLevel > prevLevel
+
+    const orbCount = Math.max(6, Math.min(14, Math.round(gained / 5) + 5))
+    let absorbed = false
+
+    const triggerAbsorb = function(){
+        if(absorbed) return
+        absorbed = true
+        XP_Render({ xp: targetXp })
+
+        badge.classList.remove("is_absorbing", "is_levelup")
+        void badge.offsetWidth
+        badge.classList.add("is_absorbing")
+        if(didLevelUp) badge.classList.add("is_levelup")
+
+        const floatEl = document.createElement("span")
+        floatEl.className = "tctc_xp_ring_gain_float"
+        floatEl.textContent = didLevelUp ? `LV.${nextLevel} (+${gained} XP)` : `+${gained} XP`
+        badge.appendChild(floatEl)
+        setTimeout(function(){
+            floatEl.remove()
+            badge.classList.remove("is_absorbing", "is_levelup")
+        }, 1250)
+    }
+
+    const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if(prefersReduced || typeof Element.prototype.animate !== "function"){
+        triggerAbsorb()
+        return
+    }
+
+    for(let i = 0; i < orbCount; i++){
+        const orb = document.createElement("span")
+        orb.className = "tctc_xp_orb"
+        const size = 6 + (i % 3) * 2
+        orb.style.width = `${size}px`
+        orb.style.height = `${size}px`
+        orb.style.left = `${origin.x}px`
+        orb.style.top = `${origin.y}px`
+        document.body.appendChild(orb)
+
+        const angle = (Math.PI * 2 * i) / orbCount + (Math.random() - 0.5) * 0.5
+        const radius = 36 + Math.random() * 48
+        const midX = Math.cos(angle) * radius
+        const midY = Math.sin(angle) * radius - 14
+        const endX = targetX - origin.x
+        const endY = targetY - origin.y
+        const delay = i * 28
+        const duration = 620 + Math.random() * 140
+
+        const anim = orb.animate([
+            { transform: "translate(-50%, -50%) scale(0.4)", opacity: 0 },
+            { transform: `translate(calc(-50% + ${midX.toFixed(1)}px), calc(-50% + ${midY.toFixed(1)}px)) scale(1.15)`, opacity: 1, offset: 0.28 },
+            { transform: `translate(calc(-50% + ${endX.toFixed(1)}px), calc(-50% + ${endY.toFixed(1)}px)) scale(0.55)`, opacity: 0.9 }
+        ], {
+            duration: duration,
+            delay: delay,
+            easing: "cubic-bezier(0.32, 0.08, 0.24, 1)",
+            fill: "forwards"
+        })
+
+        if(i === Math.floor(orbCount / 2)){
+            setTimeout(triggerAbsorb, delay + Math.round(duration * 0.85))
+        }
+        anim.onfinish = function(){
+            orb.remove()
+        }
+    }
+
+    setTimeout(triggerAbsorb, 1100)
+}
+
+window.addEventListener("tctc:xp-updated", function(e){
+    const detail = e && e.detail ? e.detail : null
+    if(!detail) return
+    const nextXp = Number(detail.xp)
+    const gained = Number(detail.gained) || 0
+    if(Number.isNaN(nextXp)) return
+
+    if(gained > 0){
+        _xp_burst_pending_gained += gained
+        _xp_burst_target_xp = Math.max(_xp_burst_target_xp || 0, nextXp)
+        clearTimeout(_xp_burst_timer)
+        _xp_burst_timer = setTimeout(function(){
+            const totalGained = _xp_burst_pending_gained
+            const finalXp = _xp_burst_target_xp
+            _xp_burst_pending_gained = 0
+            _xp_burst_target_xp = null
+            XP_Play_Burst_To_Ring(totalGained, finalXp)
+        }, 220)
+    } else {
+        XP_Render({ xp: nextXp })
+    }
+})
+
 document.addEventListener("DOMContentLoaded", function(){
+    const cachedXp = Number(localStorage.getItem("tctc_cached_xp")) || 0
+    _xp_ring_last_xp = cachedXp
+    XP_Render_Floating_Ring(cachedXp)
+
     if(typeof Get_Own_Player_Stats !== "function"){
-        console.warn("[xp_display] 找不到 Get_Own_Player_Stats，請確認有先載入 TCTC2-0-firebase.js")
         return
     }
     Get_Own_Player_Stats(function(stats){
+        const freshXp = stats ? (stats.xp || 0) : 0
+        _xp_ring_last_xp = freshXp
         XP_Render(stats || {})
     })
 })

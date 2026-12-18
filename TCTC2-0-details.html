@@ -36,74 +36,82 @@
 
 
     <style>
-        :root{
-            --darker-blue : var(--darker-blue);
-            --dark-blue : var(--dark-blue);
-            --light-blue : var(--light-blue);
-            --champagne-gold : var(--champagne-gold);
-            --accent-rgb : 201, 168, 76;
-            --light-gray : lightgray;
-            --gold-soft : rgba(var(--accent-rgb), 0.15);
-            --gold-line : rgba(var(--accent-rgb), 0.35);
-                    --error-rgb : 192, 57, 43;
+        body {
+            color: var(--ink-primary);
+            font-size: 0.95rem;
         }
-        body h1{
-            color: #ffffff;
+        .detail_main_box {
+            max-width: 860px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 36px 24px 64px;
+            box-sizing: border-box;
         }
-        body{
-            color: #fff;
-            font-size: small;
+        .faq_category {
+            margin-bottom: 14px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 14px;
+            padding: 18px 22px;
         }
-        .detail_main_box{
-            padding: 7.5vw;
+        .faq_category summary.detail_h2 {
+            color: var(--accent-gold);
+            margin: 0;
+            font-size: 1.08rem;
+            font-weight: 700;
+            cursor: pointer;
+            list-style: none;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
-        .detail_ans{
-            color:  var(--light-gray);
-            margin-bottom: 5rem;
-            margin-left: 1rem;
-            width: 70vw;
-        }
-        .detail_h2{
-            color: var(--champagne-gold);
-            margin-bottom: 2rem;
-            font-size: 1.2rem;
-        }
-
-        
-
-        /* details 標籤本身：負責包住一整個分類（標題 + 底下所有 QA） */
-        .faq_category{
-            margin-bottom: 1rem;
-        }
-
-        /* summary = 可點擊的大標題列，取代原本的 h2 */
-        .faq_category summary{
-            color: var(--champagne-gold);
-            margin-bottom: 2rem;
-            cursor: pointer;         
-            list-style: none;        
-            user-select: none;       
-        }
-
-        .faq_category summary::-webkit-details-marker{
+        .faq_category summary::-webkit-details-marker {
             display: none;
         }
-
-        /* 自己畫一個簡單的文字箭頭圖示，讓使用者知道現在是收合還是展開狀態 */
-        .faq_category summary::before{
-            content: "▶ ";     /* 收合時預設顯示的箭頭符號 */
+        .faq_category summary::before {
+            content: "▸";
             font-size: 0.9rem;
-            display: inline-block;
+            color: var(--ink-muted);
+            transition: transform 0.15s ease;
         }
-
-        /* details[open] 是「屬性選擇器」的寫法：
-           當瀏覽器幫 <details> 加上 open 這個屬性時（也就是展開狀態），
-           就套用這條規則，把箭頭換成朝下的樣子。
-           因為沒有 transition，這裡是「瞬間切換」，沒有旋轉動畫。 */
-        .faq_category[open] summary::before{
-            content: " ▼ ";
+        .faq_category[open] summary::before {
+            transform: rotate(90deg);
+            color: var(--accent-gold);
         }
-        </style>
+        .faq_category[open] summary.detail_h2 {
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-hairline);
+        }
+        .faq_item {
+            margin-bottom: 20px;
+        }
+        .faq_item:last-child {
+            margin-bottom: 0;
+        }
+        .faq_item h3 {
+            margin: 0 0 6px;
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: var(--ink-primary);
+            line-height: 1.5;
+        }
+        .detail_ans {
+            margin: 0;
+            font-size: 0.9rem;
+            font-weight: 400;
+            color: var(--ink-secondary);
+            line-height: 1.8;
+        }
+        .detail_ans ul {
+            margin: 8px 0 6px;
+            padding-left: 1.25rem;
+        }
+        .detail_ans li {
+            margin-bottom: 4px;
+        }
+    </style>
     <link rel="stylesheet" href="TCTC2-0-paper_design.css">
 </head>
 <body class="paper_subpage">
@@ -177,314 +185,128 @@
           - 底下所有 QA 內容直接放在 <details> 裡面即可，
             details 沒有 open 屬性 = 預設收合狀態
         -->
-        <details class="faq_category">
-        <summary class="detail_h2">-技術方面</summary>
+        <details class="faq_category" open>
+        <summary class="detail_h2">開始使用與模式介紹</summary>
 
-        <h3>Q: 為什麼打字到一半打錯字就卡住？</h3><br>
-        <h4 class="detail_ans">如果打錯字（字變成紅色），系統會暫時卡在當前目標，按下鍵盤右上角「刪除鍵」刪除之後即可繼續往前。</h4>
+        <div class="faq_item">
+            <h3>Q: TCTC 是什麼？需要下載軟體嗎？</h3>
+            <p class="detail_ans">TCTC（Traditional Chinese Typing Center）是專為繁體中文使用者設計的線上打字訓練與即時對戰平台，打開瀏覽器即可直接使用，無須安裝任何軟體。</p>
+        </div>
 
-        <h3>Q: 為什麼打字打不出來、沒反應？</h3><br>
-        <h4 class="detail_ans">如果在逐字輸入式模式中，需要切換成英文輸入法才能夠被系通偵測；直接輸入模式則不需要。用自己順手的輸入法即可。</h4>
-        
-        
-        <h3>Q: 為什麼速度很快卻沒有通關？為什麼我打完了初級關卡之後主畫面的正確率以及速度統計沒有改變？</h3><br>
-        <h4 class="detail_ans">因為主畫面的統計只採計正確率 > 89％ 的初級的階段驗收、章節驗收以及中高級關卡，普通的初級關卡因為平衡性問題所以並不會影響到統計。</h4>
+        <div class="faq_item">
+            <h3>Q: 需要登入嗎？訪客資料會不見嗎？</h3>
+            <p class="detail_ans">不登入也能直接使用大部分功能，系統會為訪客配發一組匿名編號保存進度與上榜紀錄；但清除瀏覽器資料或更換裝置時會歸零。註冊並登入帳號（支援 Google 或信箱）即可跨裝置永久同步個人進度、成就與等級。</p>
+        </div>
 
-        <h3>Q: 為什麼關卡打完了，但是卻沒有在主畫面標記過關</h3><br>
-        <h4 class="detail_ans">因為如果正確率低於90％，將不會被系統採計，更不會標記為過關。</h4>
-
-        <h3>Q: 逐字注音模式跟直接輸入模式怎麼切換？</h3><br>
-        <h4 class="detail_ans">由該關卡本身的設計決定，不是玩家自己切換的。基礎輸入、部分中級關卡走「直接輸入模式」（用自己的輸入法一次打出完整句子）。剩下的大部分關卡走「逐字注音模式」（依序輸入注音符號，畫面上會有虛擬鍵盤跟著顯示）。</h4>
-
-        <h3>Q: 遊戲畫面左上角的圖示分別是什麼？</h3><br>
-        <h4 class="detail_ans">依序是：返回大廳、排行榜、開關虛擬鍵盤顯示、開關音效、重新挑戰這一關。中高級專屬的倒數計時器則在更右邊，會在時間快到時變成紅色。</h4>
+        <div class="faq_item">
+            <h3>Q: 支援手機與其他輸入法（倉頡、拼音）嗎？</h3>
+            <p class="detail_ans">支援電腦與手機瀏覽器（主線初級逐字鍵位課限電腦使用，挑戰與對戰皆支援手機）。輸入法以注音為主，直接輸入模式、挑戰與對戰也可使用自己慣用的倉頡、拼音或系統鍵盤。</p>
+        </div>
         </details>
 
-
-
-
         <details class="faq_category">
-        <summary class="detail_h2">-開始使用</summary>
+        <summary class="detail_h2">操作與過關判定</summary>
 
-        <h3>Q: TCTC 是什麼</h3><br>
-        <h4 class="detail_ans">TCTC（Traditional Chinese Typing Center）是專為繁體中文使用者設計的打字練習平台，從零開始學習注音打字，到提升中文輸入速度。</h4>
+        <div class="faq_item">
+            <h3>Q: 為什麼逐字注音模式打不出來或打錯會卡住？</h3>
+            <p class="detail_ans">逐字注音模式須先將系統切換為「英文輸入法」才能準確偵測單鍵位置；直接輸入模式、挑戰與對戰則使用你慣用的中文輸入法即可。若打錯字（變紅）導致游標停住，按鍵盤右上角 Backspace 刪除即可繼續。</p>
+        </div>
 
-        <h3>Q: 需要下載軟體嗎？</h3><br>
-        <h4 class="detail_ans">不需要，只要打開瀏覽器即可開始練習。</h4>
-
-        <h3>Q: 需要登入嗎？</h3><br>
-        <h4 class="detail_ans">大部分功能可直接使用，登入後可同步個人資料、紀錄與排行榜。（如果未來有登入）</h4>
-
-        <h3>Q: 支援哪些裝置？</h3><br>
-        <h4 class="detail_ans">建議使用電腦與實體鍵盤，以獲得最佳體驗。</h4>
-
-        <h3>Q: 可以使用倉頡、拼音嗎？</h3><br>
-        <h4 class="detail_ans">可以，但是主要支援注音輸入。</h4>
-
-        <h3>Q: 一定要盲打嗎？</h3><br>
-        <h4 class="detail_ans">不需要，但課程會逐步引導你建立正確指法。</h4>
-        </details>
-
-
-
-
-        <details class="faq_category">
-        <summary class="detail_h2">-課程使用</summary>
-
-        <h3>Q: 一定要按照順序學嗎？</h3><br>
-        <h4 class="detail_ans">不一定需要。只要根據使用者程度練習即可。</h4>
-
-        <h3>Q: 如果打不過怎麼辦？</h3><br>
-        <h4 class="detail_ans">可以重複挑戰，每次完成都能提升速度與準確率。</h4>
-
-        <h3>Q: 需要登入嗎？</h3><br>
-        <h4 class="detail_ans">大部分功能可直接使用，登入後可同步個人資料、紀錄與排行榜。（如果未來有登入）</h4>
-
-        <h3>Q: 有速度要求嗎？</h3><br>
-        <h4 class="detail_ans">初級沒有速度限制；中級建議抓 50WPM 左右比較穩，但只有正確率門檻（&gt;89％）；高級關卡不一樣——每一關都設定了自己的最低速度跟最低正確率（預設抓 90％，部分關卡會另外調整），兩項都要達到才算過關，不是「建議」而是實際的過關門檻，數值大約落在 100WPM 以上，實際依關卡而定。</h4>
-        </details>
-
-
-
-        
-
-        <details class="faq_category">
-        <summary class="detail_h2">-成績計算</summary>
-
-        <h3>Q: WPM</h3><br>
-        <h4 class="detail_ans">WPM（Words Per Minute）代表每分鐘輸入速度，是衡量打字效率的重要指標。依模式不同，換算「一個字」的方式不一樣：<br><br>
-            <p style="color: var(--light-gray);line-height: 1.9;">
-                • <b>逐字注音模式</b>（依序輸入注音符號）：每敲擊 3 下鍵盤（聲符/韻符/聲調各算一下）視為 1 個字<br>
-                • <b>直接輸入模式</b>（基礎輸入、中級「直接輸入」等，使用你自己的輸入法一次打出完整文字）：以「真正打對的中文字數」直接當作字數，不用再除以 3
+        <div class="faq_item">
+            <h3>Q: 主線關卡的過關門檻與三星評等怎麼算？</h3>
+            <p class="detail_ans">
+                一般主線關卡正確率達 <strong>80% 以上</strong>即算通關，並依正確率給予最高三星評價（會同步顯示在主畫面關卡卡片上）：
+                <ul>
+                    <li><strong>一星（關卡通過）</strong>：正確率 ≥ 80%</li>
+                    <li><strong>二星（表現優秀）</strong>：正確率 ≥ 90%</li>
+                    <li><strong>三星（完美通關）</strong>：正確率 ≥ 95%</li>
+                </ul>
+                高級關卡除了正確率外，還須同時達到該關指定的最低 WPM 門檻才算過關；未達門檻則顯示「未過關」且不標記完成。
             </p>
-            兩種模式最後都是「這次算出的字數 ÷ 花費分鐘數」得出 WPM。
-        </h4>
+        </div>
 
-        <h3>Q: 正確率怎麼計算？</h3><br>
-        <h4 class="detail_ans">
-            <p style="color: var(--light-gray);line-height: 1.9;">
-                • <b>逐字注音模式</b>：正確率 = 1 − ( 按錯次數 ÷ (打對次數 + 按錯次數) )<br>
-                • <b>直接輸入模式</b>：正確率 = 真正打對的字數 ÷ 目標句子總字數
-            </p>
-            簡單說：錯誤越少，正確率越高。
-        </h4>
-
-        <h3>Q: 我的紀錄會保存嗎？</h3><br>
-        <h4 class="detail_ans">會，瀏覽器會保存你的練習進度與個人成績。（若有登入則可跨裝置同步）</h4>
-
-        <h3>Q: 「在線時長」怎麼計算？</h3><br>
-        <h4 class="detail_ans">只要分頁在前景（沒切到別的分頁、沒切到別的 App、沒鎖螢幕）就算在線，不需要真的一直打字。切走分頁或關閉分頁的當下會自動結算時間。</h4>
-
-        <h3>Q: 如果有人作弊怎麼辦？</h3><br>
-        <h4 class="detail_ans">如果發現作弊者請踴躍檢舉。如果確認屬實發現異常成績，我們會進行檢查，強制移除該筆排行榜紀錄，並封號或刪號。</h4>
+        <div class="faq_item">
+            <h3>Q: 遊戲畫面左上角的圖示分別是什麼？</h3>
+            <p class="detail_ans">依序是：返回大廳、查看本關排行榜、開關虛擬鍵盤、開關打字音效、再試一次。中高級關卡右上角另附倒數計時器設定。</p>
+        </div>
         </details>
-
-
-
 
         <details class="faq_category">
-        <summary class="detail_h2">-挑戰模式積分</summary>
+        <summary class="detail_h2">成績計算與多人對戰</summary>
 
-        <h3>Q: 挑戰模式的積分怎麼算？</h3><br>
-        <h4 class="detail_ans">
-            積分 = 「時間長度的基礎分」 × 「難度倍率」，公式如下：<br><br>
-            <p style="color: var(--light-gray);line-height: 1.9;">
-                時間長度基礎分：30 秒 = 1 分、1 分鐘 = 2 分、3 分鐘 = 6 分、5 分鐘 = 10 分、10 分鐘 = 20 分<br>
-                難度倍率：簡單 ×1、普通 ×1.5、困難 ×2、極限 ×3
+        <div class="faq_item">
+            <h3>Q: WPM 與正確率怎麼計算？</h3>
+            <p class="detail_ans">
+                <ul>
+                    <li><strong>逐字注音模式</strong>：每 3 次正確按鍵視為 1 字（WPM = 字數 ÷ 分鐘數）；正確率 = 1 −（按錯次數 ÷ 總按鍵次數）。</li>
+                    <li><strong>直接輸入／挑戰／對戰模式</strong>：以實際打對的中文字數直接計算 WPM；正確率 = 正確字數 ÷（輸入字數 + 修正次數）。</li>
+                </ul>
             </p>
-            舉例：選「困難、5 分鐘」完成一場，可以拿到 10 × 2 = 20 積分。積分會累積進「積分累積」成就，也會被排行榜的「積分」榜採計。
-        </h4>
+        </div>
+
+        <div class="faq_item">
+            <h3>Q: 多人對戰怎麼玩？可以跟朋友單挑嗎？</h3>
+            <p class="detail_ans">對戰大廳支援 1v1 隨機匹配、建立／加入好友房間，以及結算後的「分享給朋友挑戰」幽靈連結——朋友點開連結就能與你剛剛這場的節奏紀錄一決勝負。</p>
+        </div>
+
+        <div class="faq_item">
+            <h3>Q: 「在線時長」怎麼計算？有人作弊怎麼辦？</h3>
+            <p class="detail_ans">分頁停留在前景即會累計在線時長，切走或關閉時自動結算。系統內建防貼上與異常檢測，若發現作弊者也可透過「回報問題」檢舉，查證屬實將下架成績或停權。</p>
+        </div>
         </details>
-
-
-
 
         <details class="faq_category">
-        <summary class="detail_h2">-排行榜</summary>
+        <summary class="detail_h2">經驗值（XP）與玩家等級</summary>
 
-        <h3>Q: 排行榜怎麼更新？</h3><br>
-        <h4 class="detail_ans">完成符合條件(acc > 90)的挑戰並「重新整理頁面」後，成績會自動更新。</h4>
-
-        <h3>Q: 為什麼我的成績沒有出現？</h3><br>
-        <h4 class="detail_ans">可能是速度不夠快、未達排行榜條件(前五十名)、開啟了無痕模式，或成績仍在系統更新、同步中。</h4>
-
-        <h3>Q: 排行榜有哪些榜可以看？</h3><br>
-        <h4 class="detail_ans">
-            <p style="color: var(--light-gray);line-height: 1.9;">
-                • <b>主線關卡榜</b>：依難度／章節／關卡篩選，看單一關卡的 WPM 排名<br>
-                • <b>挑戰模式榜</b>：依難度／模式／時間長度篩選<br>
-                • <b>玩家總榜</b>：平均WPM、平均正確率、積分、成就等級、玩家等級（表現類）；在線時長、瀏覽次數、連續登入、累積天數（活躍度類）
+        <div class="faq_item">
+            <h3>Q: 經驗值（XP）怎麼獲得？</h3>
+            <p class="detail_ans">
+                全站統一累積 XP（原挑戰積分已整合為 XP），三大模式皆可穩定升級：
+                <ul>
+                    <li><strong>主線關卡</strong>：計分關卡過關 +8 XP，首次通關額外 +35 XP。</li>
+                    <li><strong>挑戰模式</strong>：達標（正確率 ≥ 75%、WPM ≥ 5 且達最低字數門檻）依時長與難度結算基礎 XP，高正確率（≥ 95%）與高速（≥ 60 WPM）另有額外加成。</li>
+                    <li><strong>多人對戰</strong>：單場輸入滿 10 字完賽 +12 XP；真人對戰獲勝額外 +12 XP，擬真對手獲勝額外 +6 XP。</li>
+                    <li><strong>共通獎勵</strong>：每累積打對 20 字 +1 XP、每日首次登入 +20 XP、解鎖成就（銅 +20 / 銀 +50 / 金 +100 / 白金 +200 XP）。</li>
+                </ul>
             </p>
-        </h4>
+        </div>
 
-        <h3>Q: 我沒進前 50 名，還看得到自己的名次嗎？</h3><br>
-        <h4 class="detail_ans">看得到。只要那份榜單查得到你的成績，畫面底部會浮出一條「名次」提示條，顯示你實際排第幾名，不用真的擠進前 50 才看得到自己的排名。</h4>
+        <div class="faq_item">
+            <h3>Q: 等級怎麼計算？右下角圓圈是什麼？</h3>
+            <p class="detail_ans">
+                滿級為 Lv.50，採分段門檻：1～10 級每級 100 XP、11～20 級每級 250 XP、21～30 級每級 500 XP、31～40 級每級 750 XP、41～50 級每級 1,000 XP。右下角的圓形徽章會即時顯示目前等級與外圈經驗進度，點擊即可前往個人檔案。
+            </p>
+        </div>
         </details>
-
 
         <details class="faq_category">
-        <summary class="detail_h2">-段位系統</summary>
+        <summary class="detail_h2">排行榜與成就系統</summary>
 
-        <h3>Q: 段位系統是什麼？</h3><br>
-        <h4 class="detail_ans">段位是依照 WPM 速度換算出的稱號，目前僅作為對照參考，尚未正式整合進主畫面或排行榜顯示，未來可能會調整分類方式。</h4>
-
-        <h3>Q: 段位具體怎麼分類？</h3><br>
-        <h4 class="detail_ans">以下為對應段位以及wpm要求：<br><br>
-初學&nbsp;&nbsp;&nbsp;
-0–20<br>
-入門&nbsp;&nbsp;&nbsp;
-21–40<br>
-進階&nbsp;&nbsp;&nbsp;
-41–60<br>
-熟練&nbsp;&nbsp;&nbsp;
-61–80<br>
-精通&nbsp;&nbsp;&nbsp;
-81–120<br>
-大師&nbsp;&nbsp;&nbsp;
-121–150<br>
-宗師&nbsp;&nbsp;&nbsp;
-151–170<br>
-傳說&nbsp;&nbsp;&nbsp;
-171–200<br>
-???&nbsp;&nbsp;&nbsp;
-200以上<br>
-
-</h4>
-        </details>
-
-    <details class="faq_category">
-        <summary class="detail_h2">-經驗值（XP）與玩家等級</summary>
-
-        <h3>Q: 經驗值（XP）怎麼獲得？</h3><br>
-        <h4 class="detail_ans">
-            <p style="color: var(--light-gray);line-height: 1.9;">
-                • 主線關卡每完成一次「有算進排行榜」的測驗（初級的章節驗收、中高級）：+8 XP（次數不限）<br>
-                • 主線關卡「第一次」破某一關：額外再 +35 XP<br>
-                • 累積打字：每打對 20 個字，+1 XP（主線／挑戰模式都一樣）<br>
-                • 挑戰模式：這次測驗拿到的積分 × 3 = 這次額外拿到的 XP<br>
-                • 成就升階：銅牌 +20、銀牌 +50、金牌 +100、白金 +200 XP<br>
-                • 每日登入（連續登入天數 +1 的那天）：+20 XP
+        <div class="faq_item">
+            <h3>Q: 排行榜有哪些分類？手機與電腦有分榜嗎？</h3>
+            <p class="detail_ans">
+                分成「主線關卡榜」、「挑戰模式榜」與「玩家總榜（平均 WPM、成就等級、玩家等級，以及在線時長、瀏覽次數、連續登入、累積天數）」。電腦版與手機版自動分榜計算；手機版單場超過 150 WPM 不計入榜單與平均速度。未進前 50 名時，底部名次條仍會顯示你的實際排名。
             </p>
-        </h4>
+        </div>
 
-        <h3>Q: 等級怎麼計算？</h3><br>
-        <h4 class="detail_ans">
-            <p style="color: var(--light-gray);line-height: 1.9;">
-                • 1 ~ 10 等：每 100 XP 升一級<br>
-                • 11 ~ 20 等：每 250 XP 升一級<br>
-                • 21 ~ 30 等：每 500 XP 升一級<br>
-                • 31 ~ 40 等：每 750 XP 升一級<br>
-                • 41 ~ 50 等：每 1000 XP 升一級
-            </p>
-            越到後期升級所需經驗越多，讓等級能長期反映投入的練習量。等級上限是 50 級，滿級之後 XP 還是會繼續累積、顯示在個人資料裡，但等級數字不會再往上跳。
-        </h4>
-
-        <h3>Q: 挑戰模式也會累積 XP 嗎？</h3><br>
-        <h4 class="detail_ans">會，而且挑戰大廳現在也會顯示你目前的等級跟 XP 進度條（位置在頭像旁邊，跟主線大廳一致）。升級的當下，畫面下方也會跳出一個簡短的升級提示。</h4>
+        <div class="faq_item">
+            <h3>Q: 成就與列印證書怎麼運作？</h3>
+            <p class="detail_ans">個人榮譽牆分成堅持、活躍度、打字、關卡完成度、速度與精準六大類，每項皆分銅／銀／金／白金四階。初級或中級關卡完成度達 100% 時，可於榮譽牆生成專屬紀念證書。</p>
+        </div>
         </details>
-
-    <details class="faq_category">
-        <summary class="detail_h2">-成就系統</summary>
-
-        <h3>Q: 個人榮譽牆的成就怎麼分類？</h3><br>
-        <h4 class="detail_ans">
-            目前分成六大類，共 20 項成就：<br><br>
-            <p style="color: var(--light-gray);line-height: 1.9;">
-                • <b>堅持</b>：連續登入天數、累積登入天數、中斷後回歸<br>
-                • <b>活躍度</b>：網站瀏覽次數、累積在線時長、挑戰模式積分累積、獲得其他玩家的讚數<br>
-                • <b>打字</b>：累積打字字數、完成課程章節數（尚未開放）<br>
-                • <b>關卡完成度</b>：初級／中級／高級／總關卡完成百分比<br>
-                • <b>速度</b>：挑戰模式單次最高 WPM、連續 7 場維持高速<br>
-                • <b>精準</b>：挑戰模式單次最高正確率、100% 正確次數、連續高正確率次數
-            </p>
-        </h4>
-
-        <h3>Q: 每項成就怎麼分等級？</h3><br>
-        <h4 class="detail_ans">每項成就都有 4 個門檻，依序對應銅牌、銀牌、金牌、白金，達到對應數值就解鎖那一階，數值越高的階級當然越難達成。舉例：「連續登入」要連續 3／7／14／30 天分別對應銅／銀／金／白金；「累積打字字數」要 1,000／10,000／50,000／200,000 字分別對應銅／銀／金／白金。排行榜的「成就等級」榜，統計的就是你目前所有成就「解鎖到第幾階」加總起來的總數（銅/銀/金/白金各算一階）。</h4>
-
-        <h3>Q: 初級/中級完成度滿級後的「列印證書」是什麼？</h3><br>
-        <h4 class="detail_ans">初級或中級關卡完成度達到 100%（白金）時，個人榮譽牆該項成就旁會出現「🎓 列印證書」連結，可以生成一張紀念證書。高級難度目前沒有證書功能。</h4>
-        </details>
-
-    <details class="faq_category">
-        <summary class="detail_h2">-畫面問題</summary>
-
-        <h3>Q: 主畫面的LV 代表著什麼？</h3><br>
-        <h4 class="detail_ans">代表玩家的經驗等級，完成主線關卡、打字、挑戰模式、解鎖成就、每日登入都能累積經驗值升等，等級門檻越到後期需要的經驗越多（詳見上方「經驗值與玩家等級」分類）。</h4>
-
-        <h3>Q: 主畫面的頭像不能自訂嗎？</h3><br>
-        <h4 class="detail_ans">當然可以！不過目前是僅自己可見..</h4>
-
-        <h3>Q: 主畫面的正確率, WPM如何計算？</h3><br>
-        <h4 class="detail_ans">初級難度的階段驗收、章節練習、中高級所有關卡，在正確率至少90％的情況下的平均值</h4>
-        </details>
-
-
-
 
         <details class="faq_category">
-        <summary class="detail_h2">-隱私</summary>
+        <summary class="detail_h2">隱私與其他功能</summary>
 
-        <h3>Q: 會收集我的資料？</h3><br>
-        <h4 class="detail_ans">TCTC 僅收集提供服務所需的基本資料，例如使用者名稱、登入資訊（頭像、名字）及練習成績（以防止作弊、篡改數據）。我們沒有權力收集與打字練習無關的個人資料，而且純前端網頁也沒辦法獲取。且所有密碼到後端都經過雜湊，我們絕對看不到明文。</h4>
+        <div class="faq_item">
+            <h3>Q: 可以自訂文章練習或隱藏排行榜嗎？</h3>
+            <p class="detail_ans">可以！上方選單「更多 → 自訂模式」可自由貼上文章與管理常用文本；「外觀與設定」可自訂頭像、個人簡介、深淺主題，也能開啟「隱藏排行榜」不公開成績。</p>
+        </div>
 
-        <h3>Q: 我的成績是公開的嗎？</h3><br>
-        <h4 class="detail_ans">若參與排行榜，你的使用者名稱與成績可能會公開顯示於排行榜中。除了排行榜所需資訊外，不會公開其他個人資料。</h4>
-
-        <h3>Q: 可以隱藏排行榜嗎？</h3><br>
-        <h4 class="detail_ans">可以。個人設定有這項功能。</h4>
-
-        <h3>Q: 訪客（沒登入）的資料存在哪？會不見嗎？</h3><br>
-        <h4 class="detail_ans">訪客也會被分配一組匿名編號存在瀏覽器裡，成績照樣能累積、上榜。但換瀏覽器、清除瀏覽器資料，或是換裝置，會被視為全新訪客、紀錄重新歸零——如果想保留紀錄，建議註冊登入帳號，帳號紀錄就好一直被保留。</h4>
-        </details>
-
-
-
-
-        <details class="faq_category">
-        <summary class="detail_h2">-難度分級</summary>
-
-        <h3>Q: 關卡字卡裡面的☆★代表什麼？</h3><br>
-        <h4 class="detail_ans">代表關卡難度 分級如下：<br><br>
-            <p style="color: var(--light-gray);line-height: 30px;">
-                無級別 &nbsp;☆☆☆☆☆☆☆ 毫無難度<br>
-                新生級 &nbsp;☆☆☆☆☆☆★ 初學者可輕易上手<br>
-                暖身級 &nbsp;☆☆☆☆☆★★ 打過字就能通關<br>
-                寶寶級 &nbsp;☆☆☆☆★★★ 有手就行<br>
-                幼幼級 &nbsp;☆☆☆★★★★ 眼睛睜開就能過<br>
-                細胞級 &nbsp;☆☆★★★★★ 我阿嬤都比你快<br>
-                原子級 &nbsp;☆★★★★★★ 閉著眼都能打<br>
-                夸克級 &nbsp;★★★★★★★ 暖身結束而已<br>
-                神話級 &nbsp;✧✧✧✧✧&nbsp;&nbsp;  連鍵盤都不用熱機<br>
-                傳說級 &nbsp;✧✧✧✧✦&nbsp;&nbsp;  手指還在睡覺<br>
-                史詩級 &nbsp;✧✧✧✦✦&nbsp;&nbsp;  建議單手挑戰<br>
-                終極級 &nbsp;✧✧✦✦✦&nbsp;&nbsp;  打得比我講話快<br>
-                大神級 &nbsp;✧✦✦✦✦&nbsp;&nbsp; 好像有點實力<br>
-                虛無級 &nbsp;✦✦✦✦✦&nbsp;&nbsp; 打字猶如呼吸<br>
-                ??? &nbsp;&nbsp;&nbsp;&nbsp;◎◎◎&nbsp;&nbsp;&nbsp; 還沒開始就結束了<br>
-            </p>
-        </h4>
-        </details>
-        
-
-
-        <details class="faq_category">
-        <summary class="detail_h2">-其他</summary>
-
-        <h3>Q: 我有辦法給你們建議或是聯絡你們嗎？</h3><br>
-        <h4 class="detail_ans">當然可以，非常歡迎。直接使用gmail聯絡即可：✉ tctc.official.tw@gmail.com</h4>
-
-        <h3>Q: 可以自己建立題目嗎？</h3><br>
-        <h4 class="detail_ans">目前仍在開發當中..</h4>
-
-        <h3>Q: 可以投稿文章嗎？</h3><br>
-        <h4 class="detail_ans">當然可以，非常歡迎。直接使用gmail聯絡即可：✉ tctc.official.tw@gmail.com</h4>
-
-        <h3>Q: 網站多久更新一次？</h3><br>
-        <h4 class="detail_ans">目前期間維持不定時高頻率更新，最少每週1~2次。</h4>
-
-        <h3>Q: 「我的教室」是什麼功能？</h3><br>
-        <h4 class="detail_ans">給老師/團體使用的功能，可以看到底下學生的練習狀況（例如 WPM、正確率）列表，方便掌握整體學習進度。</h4>
+        <div class="faq_item">
+            <h3>Q: 「我的教室」是什麼？如何投稿或回報問題？</h3>
+            <p class="detail_ans">「我的教室」提供老師或團體查看成員練習進度與速度表現。若想投稿文章、提供建議或回報錯誤，歡迎使用「回報問題」頁面或來信 tctc.official.tw@gmail.com。</p>
+        </div>
         </details>
 
     </div>
@@ -572,7 +394,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+    <script src="TCTC2-0-xp_data.js"></script>
     <script src="TCTC2-0-firebase.js?v=3"></script>
+    <script src="TCTC2-0-xp_display.js"></script>
     <script src="TCTC2-0-auth_ui.js"></script>
     <script src="TCTC2-0-achv_data.js"></script>
     <script src="TCTC2-0-achv_notify.js"></script>

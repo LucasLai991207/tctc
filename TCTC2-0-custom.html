@@ -620,7 +620,7 @@
                         <img src="back_pointer_gold.png" alt="返回">
                         <span>返回</span>
                     </div>
-                    <button type="button" class="game_sound_toggle_btn" id="cus_sound_toggle_btn" title="開啟/關閉打字音效" style="position:static !important; width:36px; height:36px; border:1px solid var(--border-hairline); border-radius:10px; background:var(--bg-surface);"><img id="cus_sound_toggle_icon" src="mute.png" alt="音效開關"></button>
+                    <button type="button" class="game_sound_toggle_btn is_muted" id="cus_sound_toggle_btn" title="開啟/關閉打字音效" style="position:static !important; width:36px; height:36px; border:1px solid var(--border-hairline); border-radius:10px; background:var(--bg-surface);"><svg class="tctc_ui_icon icon_sound_on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><svg class="tctc_ui_icon icon_sound_off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg></button>
                 </div>
                 <div class="cus_elapsed" id="cus_elapsed">00:00</div>
                 <div class="cus_stats">
@@ -725,7 +725,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+    <script src="TCTC2-0-xp_data.js"></script>
     <script src="TCTC2-0-firebase.js?v=3"></script>
+    <script src="TCTC2-0-xp_display.js"></script>
 
     <script src="TCTC2-0-auth_ui.js"></script>
 
