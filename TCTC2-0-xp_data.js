@@ -167,3 +167,40 @@ function XP_Calculate_Battle_XP(correctChars, didWin, isBotMatch){
     }
     return xp
 }
+
+// ===== 等級稱號系統（Lv.0 ~ Lv.100，對應 10 階難度分層） =====
+const XP_LEVEL_TITLES = [
+    { min: 0,   max: 0,   title: "新手學徒" },
+    { min: 1,   max: 10,  title: "注音見習生" },
+    { min: 11,  max: 20,  title: "鍵盤探索者" },
+    { min: 21,  max: 30,  title: "流暢打字員" },
+    { min: 31,  max: 40,  title: "疾風輸入手" },
+    { min: 41,  max: 50,  title: "行雲流水手" },
+    { min: 51,  max: 60,  title: "精準速記師" },
+    { min: 61,  max: 70,  title: "鍵盤藝術家" },
+    { min: 71,  max: 80,  title: "無影神射手" },
+    { min: 81,  max: 90,  title: "字海宗師" },
+    { min: 91,  max: 99,  title: "中文打字傳奇" },
+    { min: 100, max: 100, title: "文字之神" }
+]
+
+function XP_Get_Level_Title(level){
+    const lv = Math.max(0, Math.min(XP_CONFIG.max_level, Math.floor(Number(level) || 0)))
+    const found = XP_LEVEL_TITLES.find(function(item){
+        return lv >= item.min && lv <= item.max
+    })
+    return found ? found.title : XP_LEVEL_TITLES[0].title
+}
+
+function XP_Get_Next_Title_Info(level){
+    const lv = Math.max(0, Math.min(XP_CONFIG.max_level, Math.floor(Number(level) || 0)))
+    const next = XP_LEVEL_TITLES.find(function(item){
+        return item.min > lv
+    })
+    if(!next) return null
+    return {
+        title: next.title,
+        unlockLevel: next.min,
+        levelsRemaining: next.min - lv
+    }
+}

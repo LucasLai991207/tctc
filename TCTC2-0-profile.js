@@ -21,6 +21,8 @@ if(localStorage.getItem("intro") === "" || localStorage.getItem("intro") === nul
 else{
     console.log("[local] intro:", localStorage.getItem("intro"))
     profile_intro_input_block.value = localStorage.getItem("intro")
+    const heroIntroEl = document.getElementById("profile_hero_intro")
+    if(heroIntroEl) heroIntroEl.textContent = localStorage.getItem("intro")
 }
 
 let profile_toast_timer = null
@@ -38,17 +40,44 @@ function Show_Profile_Toast(message, is_error){
     }, 2600)
 }
 
+function Save_Profile_Intro_Only(profile_intro_input_value){
+    if(profile_intro_input_value){
+        localStorage.setItem("intro", profile_intro_input_value)
+    } else {
+        localStorage.removeItem("intro")
+    }
+
+    const heroIntroEl = document.getElementById("profile_hero_intro")
+    if(heroIntroEl){
+        heroIntroEl.textContent = profile_intro_input_value.trim() || "尚未填寫個人簡介"
+    }
+
+    if(typeof Set_Own_Intro === "function"){
+        Set_Own_Intro(profile_intro_input_value)
+    }
+}
+
 function Update_profile(){
 
     const warningEl = document.getElementById("profile_username_warning")
     const btnEl = document.getElementById("profile_update_btn")
     if(warningEl) warningEl.textContent = ""
 
+    const raw_username_value = profile_input_block.value
+    const trimmed_username_value = raw_username_value.trim()
+    const current_saved_username = (localStorage.getItem("username") || "").trim()
+    const profile_intro_input_value = profile_intro_input_block.value
+
+    // 若使用者沒有修改名字，直接只更新個人簡介，不重複觸發 Claim_Username 驗證
+    if(trimmed_username_value === current_saved_username){
+        Save_Profile_Intro_Only(profile_intro_input_value)
+        Show_Profile_Toast("個人簡介已更新", false)
+        return
+    }
+
     // ===== 【新增】改名字現在要過兩關：1) 格式規則  2) 全站不能重複 =====
     // 格式檢查要用「原始輸入」（不能先 trim），不然開頭空格會被靜靜吃掉，
     // 玩家永遠不會知道自己違反了規則
-    const raw_username_value = profile_input_block.value
-
     if(typeof Validate_Username_Format !== "function" || typeof Claim_Username !== "function"){
         console.log("[username] Firebase 尚未載入，無法檢查名字")
         if(warningEl) warningEl.textContent = "系統暫時無法確認名字，請重新整理頁面再試一次"
@@ -63,8 +92,6 @@ function Update_profile(){
         Show_Profile_Toast(validation.reason, true)
         return
     }
-
-    const trimmed_username_value = raw_username_value.trim()
 
     if(btnEl){
         btnEl.disabled = true
@@ -89,19 +116,7 @@ function Update_profile(){
         const profile_username_default = document.getElementById("profile_history_default_name")
         if(profile_username_default) profile_username_default.textContent = trimmed_username_value
 
-        const profile_intro_input_value = profile_intro_input_block.value
-
-        if(profile_intro_input_value){
-            console.log("[intro]成功獲取資料", profile_intro_input_value)
-            localStorage.setItem("intro", profile_intro_input_value)
-        }
-        else{
-            console.log("[intro]並未輸入或改變資料")
-        }
-
-        if(typeof Set_Own_Intro === "function"){
-            Set_Own_Intro(profile_intro_input_value)
-        }
+        Save_Profile_Intro_Only(profile_intro_input_value)
 
         Show_Profile_Toast("資料已更新", false)
         if(btnEl){
@@ -116,24 +131,96 @@ const main_average_wpm = localStorage.getItem("average_wpm") || 0
 const main_average_acc = localStorage.getItem("average_acc") || 0
 
 if(document.querySelector("#profile_history_main_wpm")){
-    console.log("[local] main average wpm: ", main_average_wpm)
     document.querySelector("#profile_history_main_wpm").textContent = `${main_average_wpm} WPM`
 }
 if(document.querySelector("#profile_history_main_acc")){
-    console.log("[local] main average acc: ", main_average_acc)
-    document.querySelector("#profile_history_main_acc").textContent = `${main_average_acc} %`
+    document.querySelector("#profile_history_main_acc").textContent = `${main_average_acc}%`
+}
+if(document.getElementById("profile_hero_main_wpm")){
+    document.getElementById("profile_hero_main_wpm").textContent = `${main_average_wpm} WPM`
+}
+if(document.getElementById("profile_hero_main_acc")){
+    document.getElementById("profile_hero_main_acc").textContent = `正確率 ${main_average_acc}%`
 }
 
 const challenge_average_wpm = localStorage.getItem("average_challenge_wpm") || 0
 const challenge_average_acc = localStorage.getItem("average_challenge_acc") || 0
 
 if(document.querySelector("#profile_history_challenge_wpm")){
-    console.log("[local] challenge average wpm: ", challenge_average_wpm)
     document.querySelector("#profile_history_challenge_wpm").textContent = `${challenge_average_wpm} WPM`
 }
 if(document.querySelector("#profile_history_challenge_acc")){
-    console.log("[local] challenge average acc: ", challenge_average_acc)
-    document.querySelector("#profile_history_challenge_acc").textContent = `${challenge_average_acc} %`
+    document.querySelector("#profile_history_challenge_acc").textContent = `${challenge_average_acc}%`
+}
+if(document.getElementById("profile_hero_challenge_wpm")){
+    document.getElementById("profile_hero_challenge_wpm").textContent = `${challenge_average_wpm} WPM`
+}
+if(document.getElementById("profile_hero_challenge_acc")){
+    document.getElementById("profile_hero_challenge_acc").textContent = `正確率 ${challenge_average_acc}%`
+}
+
+function Render_Profile_Hero_XP(xpValue){
+    const safeXp = Math.max(0, Math.floor(Number(xpValue) || 0))
+    const prog = (typeof XP_Get_Level_Progress === "function")
+        ? XP_Get_Level_Progress(safeXp)
+        : { level: 0, current: 0, needed: 120, percent: 0 }
+    const title = (typeof XP_Get_Level_Title === "function")
+        ? XP_Get_Level_Title(prog.level)
+        : "新手學徒"
+    const nextInfo = (typeof XP_Get_Next_Title_Info === "function")
+        ? XP_Get_Next_Title_Info(prog.level)
+        : null
+
+    const lvBadge = document.getElementById("profile_hero_level_badge")
+    const titleBadge = document.getElementById("profile_hero_title_badge")
+    const nextTitleEl = document.getElementById("profile_hero_next_title")
+    const xpTextEl = document.getElementById("profile_hero_xp_text")
+    const xpFillEl = document.getElementById("profile_hero_xp_fill")
+    const totalXpEl = document.getElementById("profile_history_total_xp")
+    const currentTitleEl = document.getElementById("profile_history_current_title")
+    const ladderMetaEl = document.getElementById("profile_title_ladder_meta")
+
+    if(lvBadge) lvBadge.textContent = `LV.${prog.level}`
+    if(titleBadge) titleBadge.textContent = title
+    if(nextTitleEl){
+        nextTitleEl.textContent = nextInfo
+            ? `再升 ${nextInfo.levelsRemaining} 等解鎖「${nextInfo.title}」`
+            : "已達最高等級稱號"
+    }
+    if(xpTextEl){
+        xpTextEl.textContent = (prog.level >= (typeof XP_CONFIG !== "undefined" ? XP_CONFIG.max_level : 100))
+            ? `MAX · ${safeXp.toLocaleString()} XP`
+            : `${prog.current.toLocaleString()} / ${prog.needed.toLocaleString()} XP`
+    }
+    if(xpFillEl) xpFillEl.style.width = `${Math.max(0, Math.min(100, prog.percent))}%`
+    if(totalXpEl) totalXpEl.textContent = `${safeXp.toLocaleString()} XP`
+    if(currentTitleEl) currentTitleEl.textContent = `LV.${prog.level} ${title}`
+    if(ladderMetaEl) ladderMetaEl.textContent = `LV.${prog.level} · ${title}`
+
+    Render_Profile_Title_Ladder(prog.level)
+}
+
+function Render_Profile_Title_Ladder(currentLevel){
+    const grid = document.getElementById("profile_title_ladder_grid")
+    if(!grid || typeof XP_LEVEL_TITLES === "undefined") return
+
+    const lv = Math.max(0, Math.floor(Number(currentLevel) || 0))
+    grid.innerHTML = XP_LEVEL_TITLES.map(function(item){
+        const isCurrent = lv >= item.min && lv <= item.max
+        const isUnlocked = lv >= item.min
+        const rangeText = item.min === item.max ? `LV.${item.min}` : `LV.${item.min}–${item.max}`
+        const stateClass = isCurrent ? "is_current" : (isUnlocked ? "is_unlocked" : "is_locked")
+        const statusLabel = isCurrent ? "目前稱號" : (isUnlocked ? "已解鎖" : "未解鎖")
+        return `
+            <div class="profile_title_tier ${stateClass}">
+                <div class="profile_title_tier_top">
+                    <span class="profile_title_tier_lv">${rangeText}</span>
+                    <span class="profile_title_tier_state">${statusLabel}</span>
+                </div>
+                <div class="profile_title_tier_name">${item.title}</div>
+            </div>
+        `
+    }).join("")
 }
 
 function Format_Online_Seconds_For_Profile(total_seconds){
@@ -150,16 +237,27 @@ function Format_Online_Seconds_For_Profile(total_seconds){
 
 function Load_Cloud_Player_Stats(){
     const onlineTimeEl = document.getElementById("profile_history_online_time")
-    const totalPointsEl = document.getElementById("profile_history_total_points")
+    const heroOnlineTimeEl = document.getElementById("profile_hero_online_time")
     const pageViewsEl = document.getElementById("profile_history_page_views")
     const likeCountEl = document.getElementById("profile_history_like_count")
+    const heroLikesEl = document.getElementById("profile_hero_likes")
+    const battleWpmEl = document.getElementById("profile_history_battle_wpm")
+    const streakLongestEl = document.getElementById("profile_history_streak_longest")
+    const totalCharsEl = document.getElementById("profile_history_total_chars")
+    const heroStreakEl = document.getElementById("profile_hero_streak")
+    const heroStreakBestEl = document.getElementById("profile_hero_streak_best")
     const leaderboardToggleEl = document.getElementById("profile_leaderboard_toggle")
     const profileViewToggleEl = document.getElementById("profile_view_toggle")
+    const copyPublicBtn = document.getElementById("profile_copy_public_link_btn")
+
+    // 先用本機快取快速渲染 XP 與等級稱號，避免空白等待
+    const cachedXp = Number(localStorage.getItem("tctc_cached_xp")) || 0
+    Render_Profile_Hero_XP(cachedXp)
 
     if(typeof Get_Own_Player_Stats !== "function"){
         console.log("[profile] Firebase 尚未載入，無法讀取雲端統計資料")
         if(onlineTimeEl) onlineTimeEl.textContent = "無法載入"
-        if(totalPointsEl) totalPointsEl.textContent = "無法載入"
+        if(heroOnlineTimeEl) heroOnlineTimeEl.textContent = "無法載入"
         if(pageViewsEl) pageViewsEl.textContent = "無法載入"
         if(likeCountEl) likeCountEl.textContent = "無法載入"
         return
@@ -170,19 +268,68 @@ function Load_Cloud_Player_Stats(){
         if(stats === null){
             console.log("[profile] 讀取雲端統計資料失敗")
             if(onlineTimeEl) onlineTimeEl.textContent = "讀取失敗"
-            if(totalPointsEl) totalPointsEl.textContent = "讀取失敗"
+            if(heroOnlineTimeEl) heroOnlineTimeEl.textContent = "讀取失敗"
             if(pageViewsEl) pageViewsEl.textContent = "讀取失敗"
             if(likeCountEl) likeCountEl.textContent = "讀取失敗"
-
             return
         }
 
-        console.log("[profile] 雲端統計資料：", stats)
-        if(onlineTimeEl) onlineTimeEl.textContent = Format_Online_Seconds_For_Profile(stats.online_seconds ?? 0)
-        if(totalPointsEl) totalPointsEl.textContent = `${stats.total_points ?? 0} 積分`
-        if(pageViewsEl) pageViewsEl.textContent = `${stats.page_views ?? 0} 次`
+        const formattedOnline = Format_Online_Seconds_For_Profile(stats.online_seconds ?? 0)
+        const likeCount = stats.like_count ?? 0
+        const streakCurrent = Number(stats.streak_current) || 0
+        const streakLongest = Math.max(streakCurrent, Number(stats.streak_longest) || 0)
+        const battleWpm = Math.round(Number(stats.avg_battle_wpm) || 0)
+        const totalChars = Number(stats.total_chars_typed) || 0
 
-        if(likeCountEl) likeCountEl.textContent = `${stats.like_count ?? 0} 讚`
+        Render_Profile_Hero_XP(stats.xp ?? cachedXp)
+
+        if(onlineTimeEl) onlineTimeEl.textContent = formattedOnline
+        if(heroOnlineTimeEl) heroOnlineTimeEl.textContent = formattedOnline
+        if(pageViewsEl) pageViewsEl.textContent = `${stats.page_views ?? 0} 次`
+        if(likeCountEl) likeCountEl.textContent = `${likeCount} 讚`
+        if(heroLikesEl) heroLikesEl.textContent = `獲得 ${likeCount} 讚`
+        if(battleWpmEl) battleWpmEl.textContent = `${battleWpm} WPM`
+        if(streakLongestEl) streakLongestEl.textContent = `${streakLongest} 天`
+        if(totalCharsEl) totalCharsEl.textContent = `${totalChars.toLocaleString()} 字`
+        if(heroStreakEl) heroStreakEl.textContent = `${streakCurrent} 天`
+        if(heroStreakBestEl) heroStreakBestEl.textContent = `最長紀錄 ${streakLongest} 天`
+
+        if(typeof stats.avg_wpm === "number" && stats.avg_wpm > 0){
+            const wpmVal = Math.round(stats.avg_wpm)
+            if(document.getElementById("profile_history_main_wpm")) document.getElementById("profile_history_main_wpm").textContent = `${wpmVal} WPM`
+            if(document.getElementById("profile_hero_main_wpm")) document.getElementById("profile_hero_main_wpm").textContent = `${wpmVal} WPM`
+        }
+        if(typeof stats.avg_acc === "number" && stats.avg_acc > 0){
+            const accVal = Math.round(stats.avg_acc)
+            if(document.getElementById("profile_history_main_acc")) document.getElementById("profile_history_main_acc").textContent = `${accVal}%`
+            if(document.getElementById("profile_hero_main_acc")) document.getElementById("profile_hero_main_acc").textContent = `正確率 ${accVal}%`
+        }
+        if(typeof stats.avg_challenge_wpm === "number" && stats.avg_challenge_wpm > 0){
+            const cwpm = Math.round(stats.avg_challenge_wpm)
+            if(document.getElementById("profile_history_challenge_wpm")) document.getElementById("profile_history_challenge_wpm").textContent = `${cwpm} WPM`
+            if(document.getElementById("profile_hero_challenge_wpm")) document.getElementById("profile_hero_challenge_wpm").textContent = `${cwpm} WPM`
+        }
+        if(typeof stats.avg_challenge_acc === "number" && stats.avg_challenge_acc > 0){
+            const cacc = Math.round(stats.avg_challenge_acc)
+            if(document.getElementById("profile_history_challenge_acc")) document.getElementById("profile_history_challenge_acc").textContent = `${cacc}%`
+            if(document.getElementById("profile_hero_challenge_acc")) document.getElementById("profile_hero_challenge_acc").textContent = `正確率 ${cacc}%`
+        }
+
+        if(copyPublicBtn && stats.public_id){
+            copyPublicBtn.classList.remove("is_hidden")
+            copyPublicBtn.onclick = function(){
+                const url = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}TCTC2-0-view_profile.html?id=${encodeURIComponent(stats.public_id)}`
+                if(navigator.clipboard && navigator.clipboard.writeText){
+                    navigator.clipboard.writeText(url).then(function(){
+                        Show_Profile_Toast("已複製公開個人檔案連結", false)
+                    }).catch(function(){
+                        Show_Profile_Toast("複製失敗，請手動複製網址", true)
+                    })
+                } else {
+                    Show_Profile_Toast("瀏覽器不支援自動複製", true)
+                }
+            }
+        }
 
         if(leaderboardToggleEl){
             leaderboardToggleEl.checked = !(stats.hide_from_leaderboard === true)
@@ -346,11 +493,118 @@ function Delete_All_Data_Clicked(){
 }
 
 document.addEventListener("DOMContentLoaded", function(){
+    Init_Profile_Tabs()
     Load_Cloud_Player_Stats()
     Init_Logout_Zone_Visibility()
     Init_Typing_Sound_Toggle()
+    Init_Typing_Prefs()
     Init_Theme_Picker()
 })
+
+function Init_Profile_Tabs(){
+    const btns = Array.from(document.querySelectorAll("[data-profile-tab]"))
+    const panels = Array.from(document.querySelectorAll("[data-profile-panel]"))
+    if(!btns.length || !panels.length) return
+
+    function activate(tabId){
+        const valid = btns.some(function(b){ return b.dataset.profileTab === tabId })
+        const target = valid ? tabId : "general"
+        btns.forEach(function(b){
+            const on = b.dataset.profileTab === target
+            b.classList.toggle("is_active", on)
+            b.setAttribute("aria-selected", on ? "true" : "false")
+        })
+        panels.forEach(function(p){
+            p.classList.toggle("is_active", p.dataset.profilePanel === target)
+        })
+    }
+
+    btns.forEach(function(btn){
+        btn.addEventListener("click", function(){
+            const tab = btn.dataset.profileTab
+            activate(tab)
+            if(window.history && window.history.replaceState){
+                window.history.replaceState(null, "", "#" + tab)
+            }
+        })
+    })
+
+    const initialHash = (window.location.hash || "").replace("#", "")
+    if(initialHash) activate(initialHash)
+}
+
+function Init_Typing_Prefs(){
+    if(typeof TCTC_USER_PREFS === "undefined") return
+
+    function bindSegmented(groupId, getter, setter, onUpdated){
+        const group = document.getElementById(groupId)
+        if(!group) return
+        const render = function(){
+            const cur = getter()
+            group.querySelectorAll(".profile_seg_btn").forEach(function(btn){
+                btn.classList.toggle("is_active", btn.dataset.prefValue === cur)
+            })
+        }
+        group.querySelectorAll(".profile_seg_btn").forEach(function(btn){
+            btn.addEventListener("click", function(){
+                const val = btn.dataset.prefValue
+                if(!val) return
+                setter(val)
+                render()
+                if(typeof onUpdated === "function") onUpdated(val)
+                Show_Profile_Toast("設定已儲存", false)
+            })
+        })
+        render()
+    }
+
+    const updatePreview = function(){
+        const box = document.getElementById("profile_font_preview_box")
+        if(!box) return
+        const size = TCTC_USER_PREFS.getFontSize()
+        const family = TCTC_USER_PREFS.getFontFamily()
+        box.dataset.previewSize = size
+        box.dataset.previewFamily = family
+    }
+
+    bindSegmented("profile_pref_font_size",
+        function(){ return TCTC_USER_PREFS.getFontSize() },
+        function(v){ TCTC_USER_PREFS.setFontSize(v) },
+        updatePreview
+    )
+    bindSegmented("profile_pref_font_family",
+        function(){ return TCTC_USER_PREFS.getFontFamily() },
+        function(v){ TCTC_USER_PREFS.setFontFamily(v) },
+        updatePreview
+    )
+    bindSegmented("profile_pref_medium_input",
+        function(){ return TCTC_USER_PREFS.getMediumInputMode() },
+        function(v){ TCTC_USER_PREFS.setMediumInputMode(v) }
+    )
+    bindSegmented("profile_pref_tut_os",
+        function(){ return TCTC_USER_PREFS.getTutorialOs() },
+        function(v){ TCTC_USER_PREFS.setTutorialOs(v) }
+    )
+    updatePreview()
+
+    const showKbEl = document.getElementById("profile_pref_show_kb")
+    if(showKbEl){
+        showKbEl.checked = TCTC_USER_PREFS.getShowKeyboard()
+        showKbEl.addEventListener("change", function(){
+            TCTC_USER_PREFS.setShowKeyboard(showKbEl.checked)
+            Show_Profile_Toast(showKbEl.checked ? "預設顯示模擬鍵盤" : "預設收合模擬鍵盤", false)
+        })
+    }
+
+    const focusEl = document.getElementById("profile_pref_focus_hide_live")
+    if(focusEl){
+        focusEl.checked = TCTC_USER_PREFS.getFocusHideLive()
+        focusEl.addEventListener("change", function(){
+            TCTC_USER_PREFS.setFocusHideLive(focusEl.checked)
+            Show_Profile_Toast(focusEl.checked ? "已開啟專注模式" : "已關閉專注模式", false)
+        })
+    }
+}
 
 function Init_Theme_Picker(){
     const gridEl = document.getElementById("profile_theme_grid")
@@ -442,6 +696,27 @@ function Init_Typing_Sound_Style_Selector(){
         })
     }
 
+    const volSlider = document.getElementById("profile_sound_volume_slider")
+    const volVal = document.getElementById("profile_sound_volume_val")
+    if(volSlider && typeof Get_Typing_Sound_Volume === "function"){
+        const curVol = Get_Typing_Sound_Volume()
+        volSlider.value = String(curVol)
+        if(volVal) volVal.textContent = `${curVol}%`
+
+        volSlider.addEventListener("input", function(){
+            const v = Set_Typing_Sound_Volume(volSlider.value)
+            if(volVal) volVal.textContent = `${v}%`
+        })
+        volSlider.addEventListener("change", function(){
+            const v = Set_Typing_Sound_Volume(volSlider.value)
+            if(volVal) volVal.textContent = `${v}%`
+            if(v > 0 && typeof Play_Correct_Sound === "function"){
+                if(typeof Init_Typing_Sound === "function") Init_Typing_Sound()
+                Play_Correct_Sound()
+            }
+        })
+    }
+
     renderActive()
 }
 
@@ -464,22 +739,28 @@ const AVATAR_JPEG_QUALITY = 0.8
 const avatar_preview_el = document.getElementById("profile_avatar_preview")
 const avatar_placeholder_el = document.getElementById("profile_avatar_placeholder")
 const avatar_img_el = document.getElementById("profile_avatar_img")
+const hero_avatar_placeholder_el = document.getElementById("profile_hero_avatar_placeholder")
+const hero_avatar_img_el = document.getElementById("profile_hero_avatar_img")
 const avatar_input_el = document.getElementById("profile_avatar_input")
 const avatar_remove_btn_el = document.getElementById("profile_avatar_remove_btn")
 
 function Render_Avatar_Preview(data_url){
-    if(!avatar_img_el || !avatar_placeholder_el) return
-
-    if(data_url){
-        avatar_img_el.src = data_url
-        avatar_img_el.style.display = "block"
-        avatar_placeholder_el.style.display = "none"
-    }
-    else{
-        avatar_img_el.removeAttribute("src")
-        avatar_img_el.style.display = "none"
-        avatar_placeholder_el.style.display = "block"
-    }
+    const pairs = [
+        { img: avatar_img_el, placeholder: avatar_placeholder_el },
+        { img: hero_avatar_img_el, placeholder: hero_avatar_placeholder_el }
+    ]
+    pairs.forEach(function(pair){
+        if(!pair.img || !pair.placeholder) return
+        if(data_url){
+            pair.img.src = data_url
+            pair.img.style.display = "block"
+            pair.placeholder.style.display = "none"
+        } else {
+            pair.img.removeAttribute("src")
+            pair.img.style.display = "none"
+            pair.placeholder.style.display = "block"
+        }
+    })
 }
 
 Render_Avatar_Preview(localStorage.getItem(AVATAR_STORAGE_KEY))

@@ -276,3 +276,75 @@ document.addEventListener("DOMContentLoaded", function(){
         XP_Render(stats || {})
     })
 })
+
+// ===== 全域打字與介面偏好設定（套用至所有練習／挑戰／對戰／自訂頁面） =====
+const TCTC_USER_PREFS = {
+    KEYS: {
+        fontSize: "tctc_typing_font_size",       // "normal" | "large" | "xlarge"
+        fontFamily: "tctc_typing_font_family",   // "sans" | "serif"
+        focusHideLive: "tctc_focus_hide_live",   // "true" | "false"
+        mediumInput: "tctc_medium_input_mode",   // "direct" | "box"
+        kbHidden: "tctc_kb_hidden",              // "1" | "0"
+        tutOs: "tctc_tut_os"                     // "win" | "mac"
+    },
+    getFontSize: function(){
+        const v = localStorage.getItem(this.KEYS.fontSize)
+        return (v === "large" || v === "xlarge") ? v : "normal"
+    },
+    setFontSize: function(v){
+        const safe = (v === "large" || v === "xlarge") ? v : "normal"
+        localStorage.setItem(this.KEYS.fontSize, safe)
+        this.apply()
+        return safe
+    },
+    getFontFamily: function(){
+        return localStorage.getItem(this.KEYS.fontFamily) === "serif" ? "serif" : "sans"
+    },
+    setFontFamily: function(v){
+        const safe = v === "serif" ? "serif" : "sans"
+        localStorage.setItem(this.KEYS.fontFamily, safe)
+        this.apply()
+        return safe
+    },
+    getFocusHideLive: function(){
+        return localStorage.getItem(this.KEYS.focusHideLive) === "true"
+    },
+    setFocusHideLive: function(enabled){
+        localStorage.setItem(this.KEYS.focusHideLive, enabled ? "true" : "false")
+        this.apply()
+        return !!enabled
+    },
+    getMediumInputMode: function(){
+        return localStorage.getItem(this.KEYS.mediumInput) === "box" ? "box" : "direct"
+    },
+    setMediumInputMode: function(mode){
+        const safe = mode === "box" ? "box" : "direct"
+        localStorage.setItem(this.KEYS.mediumInput, safe)
+        return safe
+    },
+    getShowKeyboard: function(){
+        return localStorage.getItem(this.KEYS.kbHidden) !== "1"
+    },
+    setShowKeyboard: function(show){
+        localStorage.setItem(this.KEYS.kbHidden, show ? "0" : "1")
+        return !!show
+    },
+    getTutorialOs: function(){
+        const saved = localStorage.getItem(this.KEYS.tutOs)
+        if(saved === "mac" || saved === "win") return saved
+        return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "") ? "mac" : "win"
+    },
+    setTutorialOs: function(os){
+        const safe = os === "mac" ? "mac" : "win"
+        localStorage.setItem(this.KEYS.tutOs, safe)
+        return safe
+    },
+    apply: function(){
+        const root = document.documentElement
+        if(!root) return
+        root.dataset.typingFontSize = this.getFontSize()
+        root.dataset.typingFontFamily = this.getFontFamily()
+        root.dataset.focusHideLive = this.getFocusHideLive() ? "true" : "false"
+    }
+}
+TCTC_USER_PREFS.apply()
