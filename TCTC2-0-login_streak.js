@@ -57,6 +57,8 @@ function TCTC_Record_Daily_Login(){
 
     const statsRef = tctc_db.ref(`player_stats/${anon_id}`)
     let did_write_streak = false
+    let written_streak_days = 1
+    let latest_streak_summary = null
 
     _streak_sync_in_flight = Promise.all([
         statsRef.once("value"),
@@ -70,18 +72,28 @@ function TCTC_Record_Daily_Login(){
 
             if(!current.streak_last_ts){
                 did_write_streak = true
+                written_streak_days = 1
+                latest_streak_summary = {
+                    current_streak: 1,
+                    longest_streak: Math.max(1, current.streak_longest || 0),
+                    total_login_days: (current.streak_total_days || 0) + 1
+                }
                 return statsRef.update(Object.assign({}, base_fields, {
                     streak_current: 1,
-                    streak_longest: Math.max(1, current.streak_longest || 0),
+                    streak_longest: latest_streak_summary.longest_streak,
                     streak_last_ts: firebase.database.ServerValue.TIMESTAMP,
-                    streak_total_days: (current.streak_total_days || 0) + 1
+                    streak_total_days: latest_streak_summary.total_login_days
                 }))
             }
 
             const elapsed = server_now - current.streak_last_ts
 
             if(elapsed < TCTC_STREAK_HOURS_MIN + TCTC_STREAK_BOUNDARY_BUFFER_MS){
-
+                latest_streak_summary = {
+                    current_streak: current.streak_current || 1,
+                    longest_streak: current.streak_longest || 1,
+                    total_login_days: current.streak_total_days || 1
+                }
                 if(Object.keys(base_fields).length > 0){
                     return statsRef.update(base_fields)
                 }
@@ -92,22 +104,34 @@ function TCTC_Record_Daily_Login(){
             if(elapsed < TCTC_STREAK_HOURS_MAX - TCTC_STREAK_BOUNDARY_BUFFER_MS){
 
                 const next_current = (current.streak_current || 0) + 1
+                written_streak_days = next_current
+                latest_streak_summary = {
+                    current_streak: next_current,
+                    longest_streak: Math.max(next_current, current.streak_longest || 0),
+                    total_login_days: (current.streak_total_days || 0) + 1
+                }
                 update = Object.assign({}, base_fields, {
                     streak_current: next_current,
-                    streak_longest: Math.max(next_current, current.streak_longest || 0),
+                    streak_longest: latest_streak_summary.longest_streak,
                     streak_last_ts: firebase.database.ServerValue.TIMESTAMP,
-                    streak_total_days: (current.streak_total_days || 0) + 1
+                    streak_total_days: latest_streak_summary.total_login_days
                 })
             } else {
 
                 const gap_days = Math.min(3650, Math.floor(elapsed / TCTC_ONE_DAY_MS))
                 const is_new_gap_record = gap_days > (current.longest_gap_days || 0)
+                written_streak_days = 1
+                latest_streak_summary = {
+                    current_streak: 1,
+                    longest_streak: Math.max(1, current.streak_longest || 1),
+                    total_login_days: (current.streak_total_days || 0) + 1
+                }
 
                 update = Object.assign({}, base_fields, {
                     streak_current: 1,
-                    streak_longest: Math.max(1, current.streak_longest || 1),
+                    streak_longest: latest_streak_summary.longest_streak,
                     streak_last_ts: firebase.database.ServerValue.TIMESTAMP,
-                    streak_total_days: (current.streak_total_days || 0) + 1
+                    streak_total_days: latest_streak_summary.total_login_days
                 })
                 if(is_new_gap_record){
                     update.longest_gap_days = gap_days
@@ -118,10 +142,19 @@ function TCTC_Record_Daily_Login(){
             return statsRef.update(update)
         })
     }).then(function(){
+        if(latest_streak_summary){
+            try { localStorage.setItem("tctc_cached_streak", JSON.stringify(latest_streak_summary)) } catch(e){}
+            window.dispatchEvent(new CustomEvent("tctc:streak-updated", { detail: latest_streak_summary }))
+        }
         if(did_write_streak){
-            if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined" && XP_CONFIG.actions.daily_login > 0){
-                Sync_XP(XP_CONFIG.actions.daily_login)
+            const reward = (typeof XP_Get_Daily_Login_Reward === "function")
+                ? XP_Get_Daily_Login_Reward(written_streak_days)
+                : { xp: (typeof XP_CONFIG !== "undefined" ? XP_CONFIG.actions.daily_login : 20), isMilestone: false, label: `連續第 ${written_streak_days} 天` }
+
+            if(typeof Sync_XP === "function" && reward.xp > 0){
+                Sync_XP(reward.xp)
             }
+            TCTC_Show_Streak_Toast(written_streak_days, reward)
             if(typeof ACHV_Schedule_Notify_Check === "function"){
                 ACHV_Schedule_Notify_Check()
             }
@@ -163,6 +196,34 @@ function TCTC_Get_Streak_Data(){
                 })
         })
     })
+}
+
+function TCTC_Show_Streak_Toast(streakDays, reward){
+    if(!document.body) return
+    const existing = document.getElementById("tctc_streak_toast")
+    if(existing) existing.remove()
+
+    const toast = document.createElement("div")
+    toast.id = "tctc_streak_toast"
+    toast.className = "tctc_streak_toast" + (reward && reward.isMilestone ? " is_milestone" : "")
+    toast.innerHTML = `
+        <div class="tctc_streak_toast_body">
+            <span class="tctc_streak_toast_title">今日打卡成功 · ${(reward && reward.label) || `連續第 ${streakDays} 天`}</span>
+            <span class="tctc_streak_toast_xp">+${reward ? reward.xp : 20} XP</span>
+        </div>
+        <button type="button" class="tctc_streak_toast_close" aria-label="關閉通知">&times;</button>
+    `
+    document.body.appendChild(toast)
+
+    const closeBtn = toast.querySelector(".tctc_streak_toast_close")
+    const dismiss = function(){
+        toast.classList.remove("is_show")
+        setTimeout(function(){ toast.remove() }, 200)
+    }
+    if(closeBtn) closeBtn.addEventListener("click", dismiss)
+
+    requestAnimationFrame(function(){ toast.classList.add("is_show") })
+    setTimeout(dismiss, 5200)
 }
 
 document.addEventListener("DOMContentLoaded", function(){

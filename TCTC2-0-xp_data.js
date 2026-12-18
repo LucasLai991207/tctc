@@ -36,7 +36,9 @@ const XP_CONFIG = {
             gold: 100,
             platinum: 200
         },
-        daily_login: 20
+        daily_login: 20,
+        daily_login_cycle: [20, 25, 30, 35, 40, 45, 80],
+        daily_login_milestone_30: 200
     },
 
     // 分級固定門檻（Lv.1 ~ Lv.100，總需求 299,200 XP）：前期順暢入門，後期拉開等級榜鑑別度
@@ -133,6 +135,25 @@ function XP_Calculate_Challenge_XP(seconds, difficulty, wpm, acc, correctChars){
         xp: Math.round(base * mult * quality),
         qualified: true,
         minChars: minChars
+    }
+}
+
+// 計算連續登入階梯式每日 XP（1~6 天遞增 20~45，每滿 7 天 +80，每滿 30 天 +200）
+function XP_Get_Daily_Login_Reward(streakDays){
+    const d = Math.max(1, Math.floor(Number(streakDays) || 1))
+    const a = XP_CONFIG.actions
+    if(d % 30 === 0){
+        return { xp: a.daily_login_milestone_30 || 200, isMilestone: true, label: `連續 ${d} 天里程碑` }
+    }
+    const cycle = Array.isArray(a.daily_login_cycle) && a.daily_login_cycle.length === 7
+        ? a.daily_login_cycle
+        : [20, 25, 30, 35, 40, 45, 80]
+    const dayInCycle = ((d - 1) % 7)
+    const isWeekMilestone = dayInCycle === 6
+    return {
+        xp: cycle[dayInCycle],
+        isMilestone: isWeekMilestone,
+        label: isWeekMilestone ? `連續 ${d} 天週里程碑` : `連續第 ${d} 天`
     }
 }
 
