@@ -88,9 +88,6 @@ function TCTC_Record_Daily_Login(){
                 return
             }
 
-            const gap_days = Math.floor(elapsed / TCTC_ONE_DAY_MS)
-            const is_new_gap_record = gap_days > (current.longest_gap_days || 0)
-
             let update
             if(elapsed < TCTC_STREAK_HOURS_MAX - TCTC_STREAK_BOUNDARY_BUFFER_MS){
 
@@ -103,16 +100,18 @@ function TCTC_Record_Daily_Login(){
                 })
             } else {
 
+                const gap_days = Math.min(3650, Math.floor(elapsed / TCTC_ONE_DAY_MS))
+                const is_new_gap_record = gap_days > (current.longest_gap_days || 0)
+
                 update = Object.assign({}, base_fields, {
                     streak_current: 1,
                     streak_longest: Math.max(1, current.streak_longest || 1),
                     streak_last_ts: firebase.database.ServerValue.TIMESTAMP,
                     streak_total_days: (current.streak_total_days || 0) + 1
                 })
-            }
-
-            if(is_new_gap_record){
-                update.longest_gap_days = gap_days
+                if(is_new_gap_record){
+                    update.longest_gap_days = gap_days
+                }
             }
 
             did_write_streak = true
@@ -143,11 +142,14 @@ function TCTC_Get_Streak_Data(){
 
         Wait_For_Streak_Sync(function(){
             const anon_id = Get_Anon_Id()
-            tctc_db.ref(`player_stats/${anon_id}`).once("value")
-                .then(function(snapshot){
-                    const val = snapshot.val() || {}
+            Promise.all([
+                tctc_db.ref(`player_stats/${anon_id}`).once("value"),
+                _Get_Server_Now_Estimate()
+            ]).then(function(results){
+                    const val = results[0].val() || {}
+                    const server_now = results[1]
                     const is_broken = typeof val.streak_last_ts === "number"
-                        && (Date.now() - val.streak_last_ts) >= TCTC_STREAK_HOURS_MAX
+                        && (server_now - val.streak_last_ts) >= TCTC_STREAK_HOURS_MAX
                     resolve({
                         current_streak: is_broken ? 0 : (val.streak_current || 0),
                         longest_streak: val.streak_longest || 0,

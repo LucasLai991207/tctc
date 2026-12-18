@@ -39,16 +39,21 @@ const XP_CONFIG = {
         daily_login: 20
     },
 
-    // 分級固定門檻：每個區間內每級 XP 一樣，跨區間逐段加重（避免單一斷崖式跳躍）
+    // 分級固定門檻（Lv.1 ~ Lv.100，總需求 299,200 XP）：前期順暢入門，後期拉開等級榜鑑別度
     level_tiers: [
-        { from: 1,  to: 10, xp_per_level: 100 },
-        { from: 11, to: 20, xp_per_level: 250 },
-        { from: 21, to: 30, xp_per_level: 500 },
-        { from: 31, to: 40, xp_per_level: 750 },
-        { from: 41, to: 50, xp_per_level: 1000 }
+        { from: 1,  to: 10,  xp_per_level: 120 },
+        { from: 11, to: 20,  xp_per_level: 300 },
+        { from: 21, to: 30,  xp_per_level: 600 },
+        { from: 31, to: 40,  xp_per_level: 1000 },
+        { from: 41, to: 50,  xp_per_level: 1500 },
+        { from: 51, to: 60,  xp_per_level: 2200 },
+        { from: 61, to: 70,  xp_per_level: 3200 },
+        { from: 71, to: 80,  xp_per_level: 4500 },
+        { from: 81, to: 90,  xp_per_level: 6500 },
+        { from: 91, to: 100, xp_per_level: 10000 }
     ],
 
-    max_level: 50
+    max_level: 100
 }
 
 let _XP_LEVEL_COST_TABLE = null

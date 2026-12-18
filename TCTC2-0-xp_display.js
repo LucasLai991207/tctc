@@ -79,7 +79,10 @@ function XP_Render_Floating_Ring(xp){
     const fillEl = document.getElementById("tctc_xp_ring_fill")
     const tipEl = document.getElementById("tctc_xp_ring_tip")
 
-    if(numEl) numEl.textContent = String(progress.level)
+    if(numEl){
+        numEl.textContent = String(progress.level)
+        numEl.style.fontSize = progress.level >= 100 ? "11.5px" : ""
+    }
     if(fillEl){
         const ratio = Math.max(0, Math.min(1, progress.percent / 100))
         const offset = XP_RING_CIRCUMFERENCE * (1 - ratio)

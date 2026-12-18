@@ -49,13 +49,17 @@
 
     // 把「目前這一段前景時間」結算進本機暫存區，並把起點歸零，
     // 代表這一段已經處理過，避免下次又被重複加總一次。
+    const MAX_SEGMENT_SECONDS = 60
+
     function Flush_Foreground_Segment() {
         if (segment_start === null) return
 
-        const elapsed_seconds = (Date.now() - segment_start) / 1000
+        const raw_elapsed = (Date.now() - segment_start) / 1000
         segment_start = null
 
-        if (elapsed_seconds <= 0) return
+        if (raw_elapsed <= 0) return
+        // 避免筆電休眠或系統凍結未觸發 visibilitychange 時，喚醒瞬間灌入數小時假在線時長
+        const elapsed_seconds = Math.min(raw_elapsed, MAX_SEGMENT_SECONDS)
 
         const prev_pending = Number(localStorage.getItem(PENDING_KEY)) || 0
         localStorage.setItem(PENDING_KEY, prev_pending + elapsed_seconds)
