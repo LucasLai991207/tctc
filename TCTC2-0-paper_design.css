@@ -1854,22 +1854,29 @@ body.paper_challenge .tctc_chart_head_row .cg_progress_title {
     border-color: var(--border-hairline);
 }
 
-/* 右下角浮動圓形等級進度圈 */
+/* 右下角浮動圓形等級進度圈（強制鎖定尺寸與盒模型，避免被各頁 a / font-size 樣式影響比例） */
 .tctc_xp_ring_badge {
-    position: fixed;
-    right: 20px;
-    bottom: 20px;
-    z-index: 950;
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
+    position: fixed !important;
+    right: 20px !important;
+    bottom: 20px !important;
+    z-index: 950 !important;
+    box-sizing: border-box !important;
+    width: 50px !important;
+    height: 50px !important;
+    min-width: 50px !important;
+    min-height: 50px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
     background-color: var(--bg-surface);
     border: 1px solid var(--border-hairline);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-decoration: none !important;
+    font-size: 14px !important;
+    line-height: 1 !important;
     cursor: pointer;
     touch-action: manipulation;
     transition: transform 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
@@ -2548,17 +2555,63 @@ body.paper_game .mode_toggle_btn.active {
     box-shadow: 0 2px 6px rgba(20, 20, 20, 0.08);
 }
 
-/* 虛擬注音鍵盤 */
+/* 虛擬注音鍵盤與打字區垂直空間優化（維持大標題份量，適度縮小鍵盤與提示字間距） */
+body.paper_game .game_main {
+    margin-top: 10px;
+    gap: 10px;
+    padding-bottom: 16px;
+    box-sizing: border-box;
+}
+
+body.paper_game .game_stage_info {
+    gap: 2px;
+}
+
+body.paper_game .game_stage_name {
+    font-size: 2rem;
+    line-height: 1.25;
+    margin: 0;
+}
+
+body.paper_game .gmae_stage_name3 {
+    font-size: 0.82rem;
+    line-height: 1.35;
+    margin: 2px auto 0;
+    justify-content: center;
+    text-align: center;
+}
+
+body.paper_game .game_input_hint {
+    font-size: 0.78rem;
+    margin: 0;
+}
+
 body.paper_game .live_keyboard {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-hairline);
     box-shadow: 0 8px 24px rgba(20, 20, 20, 0.04);
+    padding: 6px 8px;
+    gap: 3px;
+    max-width: 720px;
+}
+
+body.paper_game .kb_row {
+    gap: 4px;
 }
 
 body.paper_game .kb_key {
     background-color: var(--bg-canvas);
     border: 1px solid rgba(var(--text-rgb), 0.12);
     color: var(--ink-secondary);
+    height: clamp(28px, 4.1vh, 38px);
+}
+
+body.paper_game .kb_zhuyin {
+    font-size: 0.85rem;
+}
+
+body.paper_game .kb_letter {
+    font-size: 0.62rem;
 }
 
 body.paper_game .kb_key.kb_inactive {
@@ -3349,23 +3402,28 @@ body.paper_game .game_result.is_tutorial_result #share_result_btn {
 }
 
 body.paper_game.is_result_mode .game_main {
-    min-height: calc(100vh - 76px);
+    width: 100% !important;
+    margin-top: 0 !important;
+    min-height: calc(100vh - 64px);
+    padding: 18px 16px 28px !important;
     justify-content: center;
-    padding-top: 28px;
-    padding-bottom: 48px;
+    align-items: center;
+    box-sizing: border-box;
 }
 
 body.paper_game .game_result {
+    position: relative;
+    z-index: 10;
     box-sizing: border-box;
     background-color: var(--bg-surface);
     border: 1px solid var(--border-hairline);
     border-radius: 20px;
-    padding: 32px 30px 26px;
-    width: min(520px, 92vw);
+    padding: 24px 28px 22px;
+    width: min(500px, 92vw);
     max-width: 100%;
     margin: 0 auto;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
-    gap: 14px;
+    gap: 10px;
     animation: tctc_result_enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -3581,15 +3639,14 @@ body.paper_game .game_result_retry_secondary:hover {
     border-color: var(--accent-gold);
 }
 
-/* 主畫面關卡完成卡：三星評價顯示 */
+/* 主畫面關卡完成卡：三星評價顯示（放入卡片原本預留的 grid-area: done，不脫離文檔流） */
 .stage_card_grade_stars {
-    position: absolute;
-    right: 16px;
-    bottom: 14px;
+    grid-area: done;
+    justify-self: end;
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    padding: 3px 7px;
+    padding: 3px 8px;
     border-radius: 999px;
     background-color: var(--bg-canvas);
     border: 1px solid var(--border-hairline);
@@ -3619,7 +3676,8 @@ body.paper_game .game_result_title {
 }
 
 body.paper_game .game_result_wpm {
-    font-size: 4.2rem;
+    font-size: 3.3rem;
+    line-height: 1.05;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;

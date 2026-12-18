@@ -839,6 +839,7 @@ function Wait_For_Online_Time_Sync(callback) {
 }
 
 function Sync_Pending_Online_Time() {
+    if (_online_time_sync_in_flight) return
     const PENDING_KEY = "tctc2.0-pending_online_seconds"
     const pending_seconds = Math.floor(Number(localStorage.getItem(PENDING_KEY)) || 0)
     if (pending_seconds <= 0) return
