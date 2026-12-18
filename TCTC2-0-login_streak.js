@@ -1,9 +1,27 @@
 const TCTC_STREAK_HOURS_MIN = 20 * 60 * 60 * 1000
 const TCTC_STREAK_HOURS_MAX = 48 * 60 * 60 * 1000
+const TCTC_STREAK_FREEZE_MAX = 72 * 60 * 60 * 1000
+const TCTC_STREAK_FREEZE_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000
+const TCTC_STREAK_FREEZE_MIN_DAYS = 3
 
 const TCTC_ONE_DAY_MS = 24 * 60 * 60 * 1000
 
 const TCTC_STREAK_BOUNDARY_BUFFER_MS = 1000
+
+function _Compute_Freeze_Status(streakDays, freezeLastTs, serverNow){
+    const eligible = (streakDays || 0) >= TCTC_STREAK_FREEZE_MIN_DAYS
+    if(!eligible){
+        return { freeze_available: false, freeze_locked: true, freeze_cooldown_days: 0 }
+    }
+    if(typeof freezeLastTs === "number" && freezeLastTs > 0){
+        const sinceFreeze = serverNow - freezeLastTs
+        if(sinceFreeze < TCTC_STREAK_FREEZE_COOLDOWN_MS){
+            const remainDays = Math.max(1, Math.ceil((TCTC_STREAK_FREEZE_COOLDOWN_MS - sinceFreeze) / TCTC_ONE_DAY_MS))
+            return { freeze_available: false, freeze_locked: false, freeze_cooldown_days: remainDays }
+        }
+    }
+    return { freeze_available: true, freeze_locked: false, freeze_cooldown_days: 0 }
+}
 
 let _streak_sync_in_flight = null
 
@@ -57,6 +75,7 @@ function TCTC_Record_Daily_Login(){
 
     const statsRef = tctc_db.ref(`player_stats/${anon_id}`)
     let did_write_streak = false
+    let used_freeze_this_login = false
     let written_streak_days = 1
     let latest_streak_summary = null
 
@@ -73,11 +92,11 @@ function TCTC_Record_Daily_Login(){
             if(!current.streak_last_ts){
                 did_write_streak = true
                 written_streak_days = 1
-                latest_streak_summary = {
+                latest_streak_summary = Object.assign({
                     current_streak: 1,
                     longest_streak: Math.max(1, current.streak_longest || 0),
                     total_login_days: (current.streak_total_days || 0) + 1
-                }
+                }, _Compute_Freeze_Status(1, current.streak_freeze_last_ts, server_now))
                 return statsRef.update(Object.assign({}, base_fields, {
                     streak_current: 1,
                     streak_longest: latest_streak_summary.longest_streak,
@@ -89,43 +108,66 @@ function TCTC_Record_Daily_Login(){
             const elapsed = server_now - current.streak_last_ts
 
             if(elapsed < TCTC_STREAK_HOURS_MIN + TCTC_STREAK_BOUNDARY_BUFFER_MS){
-                latest_streak_summary = {
-                    current_streak: current.streak_current || 1,
+                const curDays = current.streak_current || 1
+                latest_streak_summary = Object.assign({
+                    current_streak: curDays,
                     longest_streak: current.streak_longest || 1,
                     total_login_days: current.streak_total_days || 1
-                }
+                }, _Compute_Freeze_Status(curDays, current.streak_freeze_last_ts, server_now))
                 if(Object.keys(base_fields).length > 0){
                     return statsRef.update(base_fields)
                 }
                 return
             }
 
+            const freezeStatusBefore = _Compute_Freeze_Status(current.streak_current || 0, current.streak_freeze_last_ts, server_now)
+            const can_auto_freeze = elapsed >= TCTC_STREAK_HOURS_MAX
+                && elapsed < TCTC_STREAK_FREEZE_MAX - TCTC_STREAK_BOUNDARY_BUFFER_MS
+                && freezeStatusBefore.freeze_available
+
             let update
             if(elapsed < TCTC_STREAK_HOURS_MAX - TCTC_STREAK_BOUNDARY_BUFFER_MS){
 
                 const next_current = (current.streak_current || 0) + 1
                 written_streak_days = next_current
-                latest_streak_summary = {
+                latest_streak_summary = Object.assign({
                     current_streak: next_current,
                     longest_streak: Math.max(next_current, current.streak_longest || 0),
                     total_login_days: (current.streak_total_days || 0) + 1
-                }
+                }, _Compute_Freeze_Status(next_current, current.streak_freeze_last_ts, server_now))
                 update = Object.assign({}, base_fields, {
                     streak_current: next_current,
                     streak_longest: latest_streak_summary.longest_streak,
                     streak_last_ts: firebase.database.ServerValue.TIMESTAMP,
                     streak_total_days: latest_streak_summary.total_login_days
                 })
+            } else if(can_auto_freeze){
+
+                const next_current = (current.streak_current || 0) + 1
+                written_streak_days = next_current
+                used_freeze_this_login = true
+                latest_streak_summary = Object.assign({
+                    current_streak: next_current,
+                    longest_streak: Math.max(next_current, current.streak_longest || 0),
+                    total_login_days: (current.streak_total_days || 0) + 1
+                }, _Compute_Freeze_Status(next_current, server_now, server_now))
+                update = Object.assign({}, base_fields, {
+                    streak_current: next_current,
+                    streak_longest: latest_streak_summary.longest_streak,
+                    streak_last_ts: firebase.database.ServerValue.TIMESTAMP,
+                    streak_total_days: latest_streak_summary.total_login_days,
+                    streak_freeze_last_ts: firebase.database.ServerValue.TIMESTAMP
+                })
             } else {
 
                 const gap_days = Math.min(3650, Math.floor(elapsed / TCTC_ONE_DAY_MS))
                 const is_new_gap_record = gap_days > (current.longest_gap_days || 0)
                 written_streak_days = 1
-                latest_streak_summary = {
+                latest_streak_summary = Object.assign({
                     current_streak: 1,
                     longest_streak: Math.max(1, current.streak_longest || 1),
                     total_login_days: (current.streak_total_days || 0) + 1
-                }
+                }, _Compute_Freeze_Status(1, current.streak_freeze_last_ts, server_now))
 
                 update = Object.assign({}, base_fields, {
                     streak_current: 1,
@@ -150,7 +192,7 @@ function TCTC_Record_Daily_Login(){
             if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined" && XP_CONFIG.actions.daily_login > 0){
                 Sync_XP(XP_CONFIG.actions.daily_login)
             }
-            TCTC_Show_Streak_Toast(written_streak_days)
+            TCTC_Show_Streak_Toast(written_streak_days, used_freeze_this_login)
             if(typeof ACHV_Schedule_Notify_Check === "function"){
                 ACHV_Schedule_Notify_Check()
             }
@@ -177,14 +219,19 @@ function TCTC_Get_Streak_Data(){
             ]).then(function(results){
                     const val = results[0].val() || {}
                     const server_now = results[1]
+                    const rawStreak = val.streak_current || 0
+                    const freezeStatus = _Compute_Freeze_Status(rawStreak, val.streak_freeze_last_ts, server_now)
+                    const maxAllowed = freezeStatus.freeze_available ? TCTC_STREAK_FREEZE_MAX : TCTC_STREAK_HOURS_MAX
                     const is_broken = typeof val.streak_last_ts === "number"
-                        && (server_now - val.streak_last_ts) >= TCTC_STREAK_HOURS_MAX
-                    resolve({
-                        current_streak: is_broken ? 0 : (val.streak_current || 0),
+                        && (server_now - val.streak_last_ts) >= maxAllowed
+                    const finalStreak = is_broken ? 0 : rawStreak
+                    const finalFreeze = _Compute_Freeze_Status(finalStreak, val.streak_freeze_last_ts, server_now)
+                    resolve(Object.assign({
+                        current_streak: finalStreak,
                         longest_streak: val.streak_longest || 0,
                         total_login_days: val.streak_total_days || 0,
                         longest_gap_days: val.longest_gap_days || 0
-                    })
+                    }, finalFreeze))
                 })
                 .catch(function(error){
                     console.warn("[login_streak] 讀取失敗：", error.message)
@@ -194,17 +241,20 @@ function TCTC_Get_Streak_Data(){
     })
 }
 
-function TCTC_Show_Streak_Toast(streakDays){
+function TCTC_Show_Streak_Toast(streakDays, usedFreeze){
     if(!document.body) return
     const existing = document.getElementById("tctc_streak_toast")
     if(existing) existing.remove()
 
     const toast = document.createElement("div")
     toast.id = "tctc_streak_toast"
-    toast.className = "tctc_streak_toast"
+    toast.className = "tctc_streak_toast" + (usedFreeze ? " is_milestone" : "")
+    const msg = usedFreeze
+        ? `保簽生效！已自動延續連續第 ${streakDays} 天`
+        : `今日已打卡 · 連續登入第 ${streakDays} 天`
     toast.innerHTML = `
         <div class="tctc_streak_toast_body">
-            <span class="tctc_streak_toast_title">今日已打卡 · 連續登入第 ${streakDays} 天</span>
+            <span class="tctc_streak_toast_title">${msg}</span>
         </div>
         <button type="button" class="tctc_streak_toast_close" aria-label="關閉通知">&times;</button>
     `

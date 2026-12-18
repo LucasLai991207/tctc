@@ -87,7 +87,7 @@
     </header>
         <main class="profile_main_style">
             <section class="profile_first_section">
-                <div class="profile_subpage_header_wrap" style="max-width: 60rem; margin: 0 auto; padding: 36px 1.2rem 0;">
+                <div class="profile_subpage_header_wrap">
                     <div class="lobby_top_bar">
                         <h1 class="lobby_page_title">個人設定</h1>
                         <div class="main_lobby_back_to_intro_button" onclick="window.location.href='TCTC2-0-main.html'">
@@ -97,162 +97,350 @@
                     </div>
                 </div>
 
-                <div class="profile_main_container" style="padding-top: 0;">
-                    <div class="profile_card profile_card_edit">
-                        <p class="profile_card_title">帳號資料</p>
-
-                        <div class="profile_avatar_row">
-                            <div class="profile_avatar_preview" id="profile_avatar_preview">
-                                <span id="profile_avatar_placeholder">未設定</span>
-                                <img id="profile_avatar_img" alt="頭像預覽" style="display:none;">
+                <div class="profile_v2_wrap">
+                    <!-- 頂部個人名片與等級稱號橫幅 -->
+                    <section class="profile_hero_card" aria-label="個人名片總覽">
+                        <div class="profile_hero_top">
+                            <div class="profile_hero_identity">
+                                <label class="profile_hero_avatar" for="profile_avatar_input" title="點擊更換頭像">
+                                    <span id="profile_hero_avatar_placeholder">未設定</span>
+                                    <img id="profile_hero_avatar_img" alt="玩家頭像" style="display:none;">
+                                    <span class="profile_hero_avatar_mask">更換</span>
+                                </label>
+                                <div class="profile_hero_meta">
+                                    <div class="profile_hero_name_row">
+                                        <h2 class="profile_hero_name" id="profile_history_default_name">玩家</h2>
+                                        <span class="profile_hero_level_badge" id="profile_hero_level_badge">LV.0</span>
+                                        <span class="profile_hero_title_badge" id="profile_hero_title_badge">新手學徒</span>
+                                    </div>
+                                    <p class="profile_hero_intro" id="profile_hero_intro">尚未填寫個人簡介</p>
+                                </div>
                             </div>
-                            <div class="profile_avatar_actions">
-                                <label class="profile_avatar_upload_btn" for="profile_avatar_input">上傳頭像</label>
-                                <input type="file" id="profile_avatar_input" accept="image/*" style="display:none;">
-                                <button type="button" class="profile_avatar_remove_btn" id="profile_avatar_remove_btn">移除頭像</button>
-                                <p class="profile_avatar_hint">只會儲存在這台裝置的瀏覽器裡而且只有你自己看得到，換裝置或清除瀏覽器資料就消失</p>
-                            </div>
-                        </div>
 
-                        <label class="profile_field_label" for="profile_username_input_block">用戶姓名</label>
-                        <input id="profile_username_input_block" type="text" name="username" class="profile_input" placeholder="輸入您想要更改的姓名" maxlength="13">
-                        <p id="profile_username_warning" class="profile_username_warning"></p>
-
-                        <label class="profile_field_label" for="profile_intro_input_block">個人簡介</label>
-                        <textarea id="profile_intro_input_block" name="intro" class="profile_textarea" placeholder="試著輸入點什麼...（此欄位為公開）"></textarea>
-
-                        <div class="profile_toggle_row">
-                            <div class="profile_toggle_text">
-                                <span class="profile_field_label" style="margin-bottom:0.2rem;">在排行榜上顯示我的成績</span>
-                                <p class="profile_toggle_hint">
-                                    你的成績跟統計數字不會出現在任何排行榜上，
-                                    但不影響你自己在這個頁面看到的統計數字。
-                                </p>
-                            </div>
-                            <label class="profile_toggle_switch">
-                                <input type="checkbox" id="profile_leaderboard_toggle" checked disabled onchange="Toggle_Leaderboard_Visibility(this.checked)">
-                                <span class="profile_toggle_slider"></span>
-                            </label>
-                        </div>
-
-                        <div class="profile_toggle_row">
-                            <div class="profile_toggle_text">
-                                <span class="profile_field_label" style="margin-bottom:0.2rem;">允許其他玩家查看我的個人資料</span>
-                                <p class="profile_toggle_hint">
-                                    其他玩家在排行榜點你的名字時只會看到「未公開」
-                                    。但不影響排行榜上是否顯示你的成績。
-                                </p>
-                            </div>
-                            <label class="profile_toggle_switch">
-                                <input type="checkbox" id="profile_view_toggle" checked disabled onchange="Toggle_Profile_Visibility(this.checked)">
-                                <span class="profile_toggle_slider"></span>
-                            </label>
-                        </div>
-
-                        <button class="profile_update_btn" id="profile_update_btn" onclick="Update_profile()">更新資料</button>
-
-                        <div class="profile_danger_zone is_hidden" id="profile_logout_zone">
-                            <button type="button" class="profile_danger_btn_cancel" id="profile_logout_clear_btn" onclick="Logout_And_Clear_Clicked()" style="width: 100%; box-sizing: border-box;">登出這台裝置上的帳號</button>
-                            <p class="profile_avatar_hint" style="margin-top: 0.6rem;">
-                                適合在公用電腦上使用完畢時按下：會登出目前帳號，並且讓下一個使用這台電腦的人不會看到你的訪客進度。<b>不會刪除你帳號在雲端的任何資料</b>，下次登入還是找得回來。
-                            </p>
-                        </div>
-
-                        <div class="profile_danger_zone">
-                            <button type="button" class="profile_danger_btn" id="profile_delete_btn" onclick="Show_Delete_Confirm()">刪除所有資料</button>
-
-                            <div class="profile_danger_confirm is_hidden" id="profile_delete_confirm">
-                                <p class="profile_danger_confirm_text">
-                                    這會清除你的暱稱、簡介、頭像、主線／挑戰模式的所有排行榜成績、平均WPM／正確率、在線時長、累積積分，
-                                    且無法復原。<b>只有瀏覽次數不會被刪除</b>。確定要繼續嗎？
-                                </p>
-                                <div class="profile_danger_confirm_actions">
-                                    <button type="button" class="profile_danger_btn_cancel" onclick="Hide_Delete_Confirm()">取消</button>
-                                    <button type="button" class="profile_danger_btn_confirm" id="profile_delete_confirm_btn" onclick="Delete_All_Data_Clicked()">確認刪除</button>
+                            <div class="profile_hero_xp_block">
+                                <div class="profile_hero_xp_head">
+                                    <span class="profile_hero_xp_label" id="profile_hero_next_title">再升 1 等解鎖「注音見習生」</span>
+                                    <span class="profile_hero_xp_num" id="profile_hero_xp_text">0 / 120 XP</span>
+                                </div>
+                                <div class="profile_hero_xp_track">
+                                    <div class="profile_hero_xp_fill" id="profile_hero_xp_fill" style="width: 0%;"></div>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div id="profile_history_block" class="profile_card profile_card_stats">
-                        <p class="profile_card_title">個人資訊</p>
-                        <div class="profile_stat_list">
-                            <div class="profile_stat_row">
-                                <span class="profile_stat_label">用戶姓名</span>
-                                <span class="profile_stat_value" id="profile_history_default_name">玩家</span>
+                        <div class="profile_hero_metrics">
+                            <div class="profile_hero_metric">
+                                <span class="profile_hero_metric_label">主線平均</span>
+                                <strong class="profile_hero_metric_value" id="profile_hero_main_wpm">0 WPM</strong>
+                                <span class="profile_hero_metric_sub" id="profile_hero_main_acc">正確率 0%</span>
                             </div>
-                            <div class="profile_stat_row">
-                                <span class="profile_stat_label">最高段位</span>
-                                <span class="profile_stat_value" id="profile_history_highest_rank">初學者</span>
+                            <div class="profile_hero_metric">
+                                <span class="profile_hero_metric_label">挑戰平均</span>
+                                <strong class="profile_hero_metric_value" id="profile_hero_challenge_wpm">0 WPM</strong>
+                                <span class="profile_hero_metric_sub" id="profile_hero_challenge_acc">正確率 0%</span>
                             </div>
-                            <div class="profile_stat_row">
-                                <span class="profile_stat_label">目前段位</span>
-                                <span class="profile_stat_value" id="profile_history_current_rank">初學者</span>
+                            <div class="profile_hero_metric">
+                                <span class="profile_hero_metric_label">連續登入</span>
+                                <strong class="profile_hero_metric_value" id="profile_hero_streak">0 天</strong>
+                                <span class="profile_hero_metric_sub" id="profile_hero_streak_best">最長紀錄 0 天</span>
                             </div>
-
-                            <div class="profile_stat_row">
-                                <span class="profile_stat_label">主線平均WPM</span>
-                                <span class="profile_stat_value" id="profile_history_main_wpm">0 WPM</span>
-                            </div>
-                            <div class="profile_stat_row">
-                                <span class="profile_stat_label">主線平均正確率</span>
-                                <span class="profile_stat_value" id="profile_history_main_acc">0%</span>
-                            </div>
-                            <div class="profile_stat_row">
-                                <span class="profile_stat_label">挑戰平均WPM</span>
-                                <span class="profile_stat_value" id="profile_history_challenge_wpm">0 WPM</span>
-                            </div>
-                            <div class="profile_stat_row">
-                                <span class="profile_stat_label">挑戰平均正確率</span>
-                                <span class="profile_stat_value" id="profile_history_challenge_acc">0%</span>
-                            </div>
-
-                            <div class="profile_stat_row">
-                                <span class="profile_stat_label">在線時長</span>
-                                <span class="profile_stat_value" id="profile_history_online_time">載入中...</span>
-                            </div>
-                            <div class="profile_stat_row">
-                                <span class="profile_stat_label">累積積分</span>
-                                <span class="profile_stat_value" id="profile_history_total_points">載入中...</span>
-                            </div>
-                            <div class="profile_stat_row">
-                                <span class="profile_stat_label">瀏覽次數</span>
-                                <span class="profile_stat_value" id="profile_history_page_views">載入中...</span>
-                            </div>
-                            <div class="profile_stat_row">
-                                <span class="profile_stat_label">獲得讚數</span>
-                                <span class="profile_stat_value" id="profile_history_like_count">載入中...</span>
+                            <div class="profile_hero_metric">
+                                <span class="profile_hero_metric_label">在線時長</span>
+                                <strong class="profile_hero_metric_value" id="profile_hero_online_time">載入中...</strong>
+                                <span class="profile_hero_metric_sub" id="profile_hero_likes">獲得 0 讚</span>
                             </div>
                         </div>
-                    </div>
+                    </section>
 
-                    <div class="profile_card profile_card_sound" id="profile_sound_style_block">
-                        <div class="profile_sound_style_head">
-                            <p class="profile_card_title" style="margin:0;">打字音效</p>
-                            <button type="button" class="profile_sound_preview_btn" id="profile_sound_preview_btn">試聽</button>
+                    <!-- 下方分頁設定區 -->
+                    <div class="profile_settings_shell">
+                        <nav class="profile_tab_nav" role="tablist" aria-label="設定分類">
+                            <button type="button" class="profile_tab_btn is_active" role="tab" aria-selected="true" data-profile-tab="general">基本資料</button>
+                            <button type="button" class="profile_tab_btn" role="tab" aria-selected="false" data-profile-tab="typing">打字與音效</button>
+                            <button type="button" class="profile_tab_btn" role="tab" aria-selected="false" data-profile-tab="stats">等級與數據</button>
+                            <button type="button" class="profile_tab_btn" role="tab" aria-selected="false" data-profile-tab="account">隱私與帳號</button>
+                        </nav>
+
+                        <div class="profile_tab_panels">
+                            <!-- 分頁 1：基本資料 -->
+                            <section class="profile_card profile_tab_panel is_active" id="profile_panel_general" data-profile-panel="general">
+                                <p class="profile_card_title">基本資料</p>
+
+                                <div class="profile_avatar_row">
+                                    <div class="profile_avatar_preview" id="profile_avatar_preview">
+                                        <span id="profile_avatar_placeholder">未設定</span>
+                                        <img id="profile_avatar_img" alt="頭像預覽" style="display:none;">
+                                    </div>
+                                    <div class="profile_avatar_actions">
+                                        <label class="profile_avatar_upload_btn" for="profile_avatar_input">上傳頭像</label>
+                                        <input type="file" id="profile_avatar_input" accept="image/*" style="display:none;">
+                                        <button type="button" class="profile_avatar_remove_btn" id="profile_avatar_remove_btn">移除頭像</button>
+                                        <p class="profile_avatar_hint">頭像僅儲存在這台裝置的瀏覽器中，換裝置或清除瀏覽器資料後需重新上傳。</p>
+                                    </div>
+                                </div>
+
+                                <label class="profile_field_label" for="profile_username_input_block">用戶姓名</label>
+                                <input id="profile_username_input_block" type="text" name="username" class="profile_input" placeholder="輸入您想要更改的姓名" maxlength="13">
+                                <p id="profile_username_warning" class="profile_username_warning"></p>
+
+                                <label class="profile_field_label" for="profile_intro_input_block">個人簡介</label>
+                                <textarea id="profile_intro_input_block" name="intro" class="profile_textarea" placeholder="試著輸入點什麼...（此欄位為公開）"></textarea>
+
+                                <div class="profile_form_actions">
+                                    <button class="profile_update_btn" id="profile_update_btn" onclick="Update_profile()">更新資料</button>
+                                    <button type="button" class="profile_secondary_btn is_hidden" id="profile_copy_public_link_btn">複製公開檔案連結</button>
+                                </div>
+                            </section>
+
+                            <!-- 分頁 2：打字與音效 -->
+                            <section class="profile_card profile_tab_panel" id="profile_panel_typing" data-profile-panel="typing">
+                                <div class="profile_section_block">
+                                    <div class="profile_sound_style_head">
+                                        <p class="profile_card_title" style="margin:0; border:none; padding:0;">打字音效</p>
+                                        <button type="button" class="profile_sound_preview_btn" id="profile_sound_preview_btn">試聽</button>
+                                    </div>
+
+                                    <div class="profile_toggle_row" style="margin-top:16px;">
+                                        <div class="profile_toggle_text">
+                                            <span class="profile_field_label" style="margin-bottom:0.2rem;">開啟按鍵與過關音效</span>
+                                            <p class="profile_toggle_hint">在主線、挑戰、對戰與自訂模式播放鍵盤敲擊聲與過關提示音。</p>
+                                        </div>
+                                        <label class="profile_toggle_switch">
+                                            <input type="checkbox" id="profile_typing_sound_toggle" onchange="Toggle_Typing_Sound(this.checked)">
+                                            <span class="profile_toggle_slider"></span>
+                                        </label>
+                                    </div>
+
+                                    <div class="profile_slider_row">
+                                        <div class="profile_slider_head">
+                                            <span class="profile_field_label" style="margin:0;">音效音量</span>
+                                            <span class="profile_slider_value" id="profile_sound_volume_val">80%</span>
+                                        </div>
+                                        <input type="range" id="profile_sound_volume_slider" class="profile_range_slider" min="0" max="100" step="5" value="80" aria-label="音效音量">
+                                    </div>
+
+                                    <span class="profile_field_label" style="margin-top:14px;">鍵盤軸體風格</span>
+                                    <div class="profile_sound_style_grid" id="profile_sound_style_grid" role="radiogroup" aria-label="鍵盤音效風格">
+                                        <button type="button" class="profile_sound_style_btn" data-sound-style="classic">標準機械鍵</button>
+                                        <button type="button" class="profile_sound_style_btn" data-sound-style="thock">麻將厚實音</button>
+                                        <button type="button" class="profile_sound_style_btn" data-sound-style="clicky">清脆青軸</button>
+                                        <button type="button" class="profile_sound_style_btn" data-sound-style="soft">靜音薄膜</button>
+                                    </div>
+                                </div>
+
+                                <div class="profile_section_divider"></div>
+
+                                <div class="profile_section_block">
+                                    <p class="profile_card_title">打字體驗與閱讀外觀</p>
+
+                                    <div class="profile_pref_row">
+                                        <div class="profile_pref_text">
+                                            <span class="profile_field_label" style="margin-bottom:0.2rem;">打字區字體大小</span>
+                                            <p class="profile_toggle_hint">同步套用到主線、挑戰、多人對戰與自訂練習的題目文字。</p>
+                                        </div>
+                                        <div class="profile_seg_group" id="profile_pref_font_size" role="radiogroup" aria-label="打字區字體大小">
+                                            <button type="button" class="profile_seg_btn" data-pref-value="normal">標準</button>
+                                            <button type="button" class="profile_seg_btn" data-pref-value="large">大</button>
+                                            <button type="button" class="profile_seg_btn" data-pref-value="xlarge">特大</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="profile_pref_row">
+                                        <div class="profile_pref_text">
+                                            <span class="profile_field_label" style="margin-bottom:0.2rem;">閱讀字體風格</span>
+                                            <p class="profile_toggle_hint">選擇題目顯示的字體風格，切換後立即生效。</p>
+                                        </div>
+                                        <div class="profile_seg_group" id="profile_pref_font_family" role="radiogroup" aria-label="閱讀字體風格">
+                                            <button type="button" class="profile_seg_btn" data-pref-value="sans">黑體</button>
+                                            <button type="button" class="profile_seg_btn" data-pref-value="serif">明體</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="profile_font_preview_box" id="profile_font_preview_box">
+                                        正確率與穩定節奏，才是打字變快的關鍵。
+                                    </div>
+
+                                    <div class="profile_pref_row">
+                                        <div class="profile_pref_text">
+                                            <span class="profile_field_label" style="margin-bottom:0.2rem;">中級模式預設輸入方式</span>
+                                            <p class="profile_toggle_hint">電腦版進入中級關卡時預設採用的輸入方式（手機版固定為直接輸入）。</p>
+                                        </div>
+                                        <div class="profile_seg_group" id="profile_pref_medium_input" role="radiogroup" aria-label="中級模式預設輸入方式">
+                                            <button type="button" class="profile_seg_btn" data-pref-value="direct">直接輸入</button>
+                                            <button type="button" class="profile_seg_btn" data-pref-value="box">逐字輸入</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="profile_pref_row">
+                                        <div class="profile_pref_text">
+                                            <span class="profile_field_label" style="margin-bottom:0.2rem;">教學快捷鍵系統</span>
+                                            <p class="profile_toggle_hint">切換教學關卡與符號提示中顯示的作業系統按鍵。</p>
+                                        </div>
+                                        <div class="profile_seg_group" id="profile_pref_tut_os" role="radiogroup" aria-label="教學快捷鍵系統">
+                                            <button type="button" class="profile_seg_btn" data-pref-value="win">Windows</button>
+                                            <button type="button" class="profile_seg_btn" data-pref-value="mac">macOS</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="profile_toggle_row">
+                                        <div class="profile_toggle_text">
+                                            <span class="profile_field_label" style="margin-bottom:0.2rem;">預設顯示模擬鍵盤</span>
+                                            <p class="profile_toggle_hint">關閉後，進入主線關卡時會預設收合底部的虛擬鍵盤。</p>
+                                        </div>
+                                        <label class="profile_toggle_switch">
+                                            <input type="checkbox" id="profile_pref_show_kb">
+                                            <span class="profile_toggle_slider"></span>
+                                        </label>
+                                    </div>
+
+                                    <div class="profile_toggle_row" style="margin-bottom:0;">
+                                        <div class="profile_toggle_text">
+                                            <span class="profile_field_label" style="margin-bottom:0.2rem;">專注模式：練習時隱藏即時 WPM 與計時</span>
+                                            <p class="profile_toggle_hint">打字過程中隱藏即時速度與計時器，避免分心，結算時仍會完整顯示成績。</p>
+                                        </div>
+                                        <label class="profile_toggle_switch">
+                                            <input type="checkbox" id="profile_pref_focus_hide_live">
+                                            <span class="profile_toggle_slider"></span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- 分頁 3：等級與數據 -->
+                            <section class="profile_card profile_tab_panel" id="profile_panel_stats" data-profile-panel="stats">
+                                <div class="profile_section_block">
+                                    <div class="profile_title_ladder_head">
+                                        <p class="profile_card_title" style="margin:0; border:none; padding:0;">等級稱號一覽</p>
+                                        <span class="profile_title_ladder_meta" id="profile_title_ladder_meta">LV.0 · 新手學徒</span>
+                                    </div>
+                                    <p class="profile_toggle_hint" style="margin: 8px 0 16px;">透過主線關卡、挑戰模式、多人對戰、每日登入與成就累積 XP，最高可達 Lv.100。</p>
+                                    <div class="profile_title_ladder_grid" id="profile_title_ladder_grid"></div>
+                                </div>
+
+                                <div class="profile_section_divider"></div>
+
+                                <div id="profile_history_block" class="profile_section_block">
+                                    <p class="profile_card_title">完整統計數據</p>
+                                    <div class="profile_stat_grid">
+                                        <div class="profile_stat_row">
+                                            <span class="profile_stat_label">累積經驗值</span>
+                                            <span class="profile_stat_value" id="profile_history_total_xp">0 XP</span>
+                                        </div>
+                                        <div class="profile_stat_row">
+                                            <span class="profile_stat_label">目前等級稱號</span>
+                                            <span class="profile_stat_value" id="profile_history_current_title">新手學徒</span>
+                                        </div>
+                                        <div class="profile_stat_row">
+                                            <span class="profile_stat_label">主線平均 WPM</span>
+                                            <span class="profile_stat_value" id="profile_history_main_wpm">0 WPM</span>
+                                        </div>
+                                        <div class="profile_stat_row">
+                                            <span class="profile_stat_label">主線平均正確率</span>
+                                            <span class="profile_stat_value" id="profile_history_main_acc">0%</span>
+                                        </div>
+                                        <div class="profile_stat_row">
+                                            <span class="profile_stat_label">挑戰平均 WPM</span>
+                                            <span class="profile_stat_value" id="profile_history_challenge_wpm">0 WPM</span>
+                                        </div>
+                                        <div class="profile_stat_row">
+                                            <span class="profile_stat_label">挑戰平均正確率</span>
+                                            <span class="profile_stat_value" id="profile_history_challenge_acc">0%</span>
+                                        </div>
+                                        <div class="profile_stat_row">
+                                            <span class="profile_stat_label">對戰平均 WPM</span>
+                                            <span class="profile_stat_value" id="profile_history_battle_wpm">0 WPM</span>
+                                        </div>
+                                        <div class="profile_stat_row">
+                                            <span class="profile_stat_label">最長連續登入</span>
+                                            <span class="profile_stat_value" id="profile_history_streak_longest">0 天</span>
+                                        </div>
+                                        <div class="profile_stat_row">
+                                            <span class="profile_stat_label">在線時長</span>
+                                            <span class="profile_stat_value" id="profile_history_online_time">載入中...</span>
+                                        </div>
+                                        <div class="profile_stat_row">
+                                            <span class="profile_stat_label">瀏覽次數</span>
+                                            <span class="profile_stat_value" id="profile_history_page_views">載入中...</span>
+                                        </div>
+                                        <div class="profile_stat_row">
+                                            <span class="profile_stat_label">獲得讚數</span>
+                                            <span class="profile_stat_value" id="profile_history_like_count">載入中...</span>
+                                        </div>
+                                        <div class="profile_stat_row">
+                                            <span class="profile_stat_label">累積打字數</span>
+                                            <span class="profile_stat_value" id="profile_history_total_chars">0 字</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- 分頁 4：隱私與帳號 -->
+                            <section class="profile_card profile_tab_panel" id="profile_panel_account" data-profile-panel="account">
+                                <div class="profile_section_block">
+                                    <p class="profile_card_title">隱私設定</p>
+
+                                    <div class="profile_toggle_row">
+                                        <div class="profile_toggle_text">
+                                            <span class="profile_field_label" style="margin-bottom:0.2rem;">在排行榜上顯示我的成績</span>
+                                            <p class="profile_toggle_hint">
+                                                關閉後，你的成績跟統計數字不會出現在任何排行榜上，但不影響你自己在此頁面看到的統計數字。
+                                            </p>
+                                        </div>
+                                        <label class="profile_toggle_switch">
+                                            <input type="checkbox" id="profile_leaderboard_toggle" checked disabled onchange="Toggle_Leaderboard_Visibility(this.checked)">
+                                            <span class="profile_toggle_slider"></span>
+                                        </label>
+                                    </div>
+
+                                    <div class="profile_toggle_row" style="margin-bottom:0;">
+                                        <div class="profile_toggle_text">
+                                            <span class="profile_field_label" style="margin-bottom:0.2rem;">允許其他玩家查看我的個人資料</span>
+                                            <p class="profile_toggle_hint">
+                                                關閉後，其他玩家在排行榜點你的名字時只會看到「未公開」，不影響排行榜是否顯示你的成績。
+                                            </p>
+                                        </div>
+                                        <label class="profile_toggle_switch">
+                                            <input type="checkbox" id="profile_view_toggle" checked disabled onchange="Toggle_Profile_Visibility(this.checked)">
+                                            <span class="profile_toggle_slider"></span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="profile_section_divider"></div>
+
+                                <div class="profile_section_block">
+                                    <p class="profile_card_title">帳號與資料管理</p>
+
+                                    <div class="profile_danger_zone is_hidden" id="profile_logout_zone" style="margin-top:0; padding-top:0; border-top:none; margin-bottom:18px;">
+                                        <button type="button" class="profile_danger_btn_cancel" id="profile_logout_clear_btn" onclick="Logout_And_Clear_Clicked()" style="width: 100%; box-sizing: border-box;">登出這台裝置上的帳號</button>
+                                        <p class="profile_avatar_hint" style="margin-top: 0.6rem;">
+                                            適合在公用電腦上使用完畢時按下：會登出目前帳號，並且讓下一個使用這台電腦的人不會看到你的訪客進度。<b>不會刪除你帳號在雲端的任何資料</b>，下次登入還是找得回來。
+                                        </p>
+                                    </div>
+
+                                    <div class="profile_danger_box">
+                                        <div class="profile_danger_box_head">
+                                            <div>
+                                                <span class="profile_field_label" style="margin-bottom:0.2rem; color: var(--semantic-danger, #c0392b);">危險區域：刪除所有資料</span>
+                                                <p class="profile_toggle_hint" style="margin:0;">永久清除本帳號在本機與雲端的練習紀錄、等級經驗與排行榜成績。</p>
+                                            </div>
+                                            <button type="button" class="profile_danger_btn" id="profile_delete_btn" onclick="Show_Delete_Confirm()">刪除所有資料</button>
+                                        </div>
+
+                                        <div class="profile_danger_confirm is_hidden" id="profile_delete_confirm">
+                                            <p class="profile_danger_confirm_text">
+                                                這會清除你的暱稱、簡介、頭像、主線／挑戰模式的所有排行榜成績、平均 WPM／正確率、在線時長、等級與經驗值，
+                                                且無法復原。<b>只有瀏覽次數不會被刪除</b>。確定要繼續嗎？
+                                            </p>
+                                            <div class="profile_danger_confirm_actions">
+                                                <button type="button" class="profile_danger_btn_cancel" onclick="Hide_Delete_Confirm()">取消</button>
+                                                <button type="button" class="profile_danger_btn_confirm" id="profile_delete_confirm_btn" onclick="Delete_All_Data_Clicked()">確認刪除</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
                         </div>
-
-                        <div class="profile_toggle_row" style="margin-top:14px;">
-                            <div class="profile_toggle_text">
-                                <span class="profile_field_label" style="margin-bottom:0.2rem;">開啟按鍵與過關音效</span>
-                            </div>
-                            <label class="profile_toggle_switch">
-                                <input type="checkbox" id="profile_typing_sound_toggle" onchange="Toggle_Typing_Sound(this.checked)">
-                                <span class="profile_toggle_slider"></span>
-                            </label>
-                        </div>
-
-                        <div class="profile_sound_style_grid" id="profile_sound_style_grid" role="radiogroup" aria-label="鍵盤音效風格">
-                            <button type="button" class="profile_sound_style_btn" data-sound-style="classic">標準機械鍵</button>
-                            <button type="button" class="profile_sound_style_btn" data-sound-style="thock">麻將厚實音</button>
-                            <button type="button" class="profile_sound_style_btn" data-sound-style="clicky">清脆青軸</button>
-                            <button type="button" class="profile_sound_style_btn" data-sound-style="soft">靜音薄膜</button>
-                        </div>
-                    </div>
-
-                    <div class="profile_card profile_card_theme">
-                        <p class="profile_card_title">外觀主題（測試版</p>
-                        <div class="profile_theme_grid" id="profile_theme_grid"></div>
                     </div>
                 </div>
             </section>

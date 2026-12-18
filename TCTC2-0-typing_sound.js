@@ -37,6 +37,7 @@
 
 const TYPING_SOUND_ENABLED_KEY = "tctc2.0-typing_sound_enabled"
 const TYPING_SOUND_STYLE_KEY = "tctc2.0-typing_sound_style"
+const TYPING_SOUND_VOLUME_KEY = "tctc2.0-typing_sound_volume"
 
 // 音效檔清單：key 是內部代號，value 是檔案路徑（相對於 HTML 所在資料夾）
 const SOUND_FILES = {
@@ -49,9 +50,38 @@ const SOUND_FILES = {
 }
 
 let typing_sound_ctx = null          // AudioContext 只需要建立一次，整頁共用
+let typing_sound_master_gain = null  // 主音量控制節點（0.0 ~ 1.0）
 let typing_sound_buffers = {}        // 解碼完成的 AudioBuffer，key 對應 SOUND_FILES 的 key
 let typing_sound_enabled = true      // 是否播放音效（從 localStorage 讀回上次設定）
 let typing_sound_init_started = false // 避免同一頁不小心呼叫兩次 Init_Typing_Sound() 重複載入
+
+function Get_Typing_Sound_Volume(){
+    const raw = localStorage.getItem(TYPING_SOUND_VOLUME_KEY)
+    if(raw === null) return 80
+    const parsed = Number(raw)
+    if(Number.isNaN(parsed)) return 80
+    return Math.max(0, Math.min(100, Math.round(parsed)))
+}
+
+function Set_Typing_Sound_Volume(vol){
+    const safe = Math.max(0, Math.min(100, Math.round(Number(vol))))
+    const finalVol = Number.isNaN(safe) ? 80 : safe
+    localStorage.setItem(TYPING_SOUND_VOLUME_KEY, String(finalVol))
+    if(typing_sound_master_gain && typing_sound_ctx){
+        typing_sound_master_gain.gain.setValueAtTime(finalVol / 100, typing_sound_ctx.currentTime)
+    }
+    return finalVol
+}
+
+function _Get_Sound_Output_Node(){
+    if(!typing_sound_ctx) return null
+    if(!typing_sound_master_gain){
+        typing_sound_master_gain = typing_sound_ctx.createGain()
+        typing_sound_master_gain.gain.value = Get_Typing_Sound_Volume() / 100
+        typing_sound_master_gain.connect(typing_sound_ctx.destination)
+    }
+    return typing_sound_master_gain
+}
 
 // ===== 初始化：建立 AudioContext + 讀取上次的開關設定 + 非同步載入所有音效檔 =====
 // 【重要】瀏覽器的自動播放政策：AudioContext 建立時常常是「suspended」狀態，
@@ -128,6 +158,7 @@ function Init_Typing_Sound(){
         return
     }
     typing_sound_ctx = new AudioContextClass()
+    _Get_Sound_Output_Node()
 
     const trimLimits = { click1: 0.24, click2: 0.24, space: 0.34, enter: 0.36 }
     Object.keys(SOUND_FILES).forEach(function(key){
@@ -252,7 +283,7 @@ function _Play_Style_Accent(accentType, keyKind){
         gain.gain.exponentialRampToValueAtTime(0.22, now + 0.004)
         gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.048)
         osc.connect(gain)
-        gain.connect(typing_sound_ctx.destination)
+        gain.connect(_Get_Sound_Output_Node())
         osc.start(now)
         osc.stop(now + 0.052)
     } else if(accentType === "clicky"){
@@ -264,7 +295,7 @@ function _Play_Style_Accent(accentType, keyKind){
         gain.gain.exponentialRampToValueAtTime(0.11, now + 0.002)
         gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.014)
         osc.connect(gain)
-        gain.connect(typing_sound_ctx.destination)
+        gain.connect(_Get_Sound_Output_Node())
         osc.start(now)
         osc.stop(now + 0.016)
     }
@@ -341,7 +372,7 @@ function _Play_Synth_Click(key, profile){
         gain.gain.exponentialRampToValueAtTime(0.15, now + 0.008)
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09)
         osc.connect(gain)
-        gain.connect(typing_sound_ctx.destination)
+        gain.connect(_Get_Sound_Output_Node())
         osc.start(now)
         osc.stop(now + 0.095)
         return
@@ -361,7 +392,7 @@ function _Play_Synth_Click(key, profile){
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028)
 
     osc.connect(gain)
-    gain.connect(typing_sound_ctx.destination)
+    gain.connect(_Get_Sound_Output_Node())
     osc.start(now)
     osc.stop(now + 0.032)
 }
@@ -423,7 +454,7 @@ function _Play_Buffer(key, opts){
             gainNode.gain.value = baseGain
 
             tailNode.connect(gainNode)
-            gainNode.connect(typing_sound_ctx.destination)
+            gainNode.connect(_Get_Sound_Output_Node())
             source.start(now)
             if(opts && opts.accent) _Play_Style_Accent(opts.accent, opts.keyKind || "normal")
         } else if(key !== "complete"){
@@ -561,7 +592,7 @@ function Play_Tick_Sound(){
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12)
 
     osc.connect(gain)
-    gain.connect(typing_sound_ctx.destination)
+    gain.connect(_Get_Sound_Output_Node())
 
     osc.start(now)
     osc.stop(now + 0.13)
