@@ -526,34 +526,28 @@
             const metaEl = document.getElementById("main_streak_panel_meta")
             const gridEl = document.getElementById("main_streak_week_grid")
 
-            if(pillText) pillText.textContent = cur > 0 ? `連續 ${cur} 天` : "今日簽到"
+            if(pillText) pillText.textContent = cur > 0 ? `連續 ${cur} 天` : "連續 0 天"
             if(metaEl) metaEl.textContent = `累計登入 ${total} 天 · 最高連續 ${longest} 天`
 
-            const cycleRewards = (typeof XP_CONFIG !== "undefined" && Array.isArray(XP_CONFIG.actions.daily_login_cycle))
-                ? XP_CONFIG.actions.daily_login_cycle
-                : [20, 25, 30, 35, 40, 45, 80]
-
             const progressInWeek = cur === 0 ? 0 : (((cur - 1) % 7) + 1)
-            const daysToWeekReward = progressInWeek === 7 ? 7 : (7 - progressInWeek)
-            const next30 = (Math.floor(cur / 30) + 1) * 30
             if(titleEl){
-                titleEl.textContent = progressInWeek === 7
-                    ? `已完成本週 7 天打卡！距離 ${next30} 天大獎還差 ${next30 - cur} 天`
-                    : `再連續 ${daysToWeekReward} 天可領第 7 天 +${cycleRewards[6]} XP`
+                titleEl.textContent = cur > 0
+                    ? `已連續登入 ${cur} 天`
+                    : "尚未開始連續登入紀錄"
             }
 
             if(gridEl){
-                gridEl.innerHTML = cycleRewards.map(function(xpVal, idx){
-                    const dayNum = idx + 1
+                let cellsHtml = ""
+                for(let dayNum = 1; dayNum <= 7; dayNum++){
                     const isDone = dayNum <= progressInWeek
-                    const isMilestone = dayNum === 7
-                    return `
-                        <div class="streak_day_cell ${isDone ? "is_done" : ""} ${isMilestone ? "is_milestone" : ""}">
-                            <span class="streak_day_label">Day ${dayNum}</span>
-                            <span class="streak_day_xp">${isDone ? "✓" : `+${xpVal}`}</span>
+                    cellsHtml += `
+                        <div class="streak_day_cell ${isDone ? "is_done" : ""}">
+                            <span class="streak_day_label">第 ${dayNum} 天</span>
+                            <span class="streak_day_xp">${isDone ? "✓" : "—"}</span>
                         </div>
                     `
-                }).join("")
+                }
+                gridEl.innerHTML = cellsHtml
             }
         }
 
