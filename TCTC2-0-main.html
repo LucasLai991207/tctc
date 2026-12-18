@@ -101,6 +101,10 @@
                             <p class="main_lobby_main_frame_player_profile_left_div_name">
                                 <span class="main_lobby_main_frame_player_profile_left_div_username">玩家</span>
                                 <span class="main_lobby_main_frame_player_profile_left_div_LV">LV 0</span>
+                                <button type="button" class="streak_pill_btn" id="main_streak_pill_btn" aria-expanded="false" title="查看連續登入獎勵進度">
+                                    <svg class="streak_pill_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c2 3 5 6 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1.4 0 2-1.1 1-2.4C11 7 10 5 12 2Z"/></svg>
+                                    <span id="main_streak_pill_text">連續 0 天</span>
+                                </button>
                             </p>
                             <p class="main_lobby_main_frame_player_profile_left_div_rank">初學者</p>
                         </div>
@@ -113,6 +117,14 @@
                             <div>正確率</div>
                         </div>
                     </div>
+                </div>
+
+                <div class="streak_panel is_hidden" id="main_streak_panel" aria-label="每日連續登入進度">
+                    <div class="streak_panel_head">
+                        <span class="streak_panel_title" id="main_streak_panel_title">本週打卡獎勵</span>
+                        <span class="streak_panel_meta" id="main_streak_panel_meta">累計登入 0 天 · 最高連續 0 天</span>
+                    </div>
+                    <div class="streak_week_grid" id="main_streak_week_grid"></div>
                 </div>
 
                 <div class="main_lobby_main_frame_mode_selector">
@@ -504,9 +516,77 @@
             }
         }
 
+        function TCTC_Render_Lobby_Streak(data){
+            const cur = Math.max(0, Number(data && data.current_streak) || 0)
+            const longest = Math.max(cur, Number(data && data.longest_streak) || 0)
+            const total = Math.max(cur, Number(data && data.total_login_days) || 0)
+
+            const pillText = document.getElementById("main_streak_pill_text")
+            const titleEl = document.getElementById("main_streak_panel_title")
+            const metaEl = document.getElementById("main_streak_panel_meta")
+            const gridEl = document.getElementById("main_streak_week_grid")
+
+            if(pillText) pillText.textContent = cur > 0 ? `連續 ${cur} 天` : "今日簽到"
+            if(metaEl) metaEl.textContent = `累計登入 ${total} 天 · 最高連續 ${longest} 天`
+
+            const cycleRewards = (typeof XP_CONFIG !== "undefined" && Array.isArray(XP_CONFIG.actions.daily_login_cycle))
+                ? XP_CONFIG.actions.daily_login_cycle
+                : [20, 25, 30, 35, 40, 45, 80]
+
+            const progressInWeek = cur === 0 ? 0 : (((cur - 1) % 7) + 1)
+            const daysToWeekReward = progressInWeek === 7 ? 7 : (7 - progressInWeek)
+            const next30 = (Math.floor(cur / 30) + 1) * 30
+            if(titleEl){
+                titleEl.textContent = progressInWeek === 7
+                    ? `已完成本週 7 天打卡！距離 ${next30} 天大獎還差 ${next30 - cur} 天`
+                    : `再連續 ${daysToWeekReward} 天可領第 7 天 +${cycleRewards[6]} XP`
+            }
+
+            if(gridEl){
+                gridEl.innerHTML = cycleRewards.map(function(xpVal, idx){
+                    const dayNum = idx + 1
+                    const isDone = dayNum <= progressInWeek
+                    const isMilestone = dayNum === 7
+                    return `
+                        <div class="streak_day_cell ${isDone ? "is_done" : ""} ${isMilestone ? "is_milestone" : ""}">
+                            <span class="streak_day_label">Day ${dayNum}</span>
+                            <span class="streak_day_xp">${isDone ? "✓" : `+${xpVal}`}</span>
+                        </div>
+                    `
+                }).join("")
+            }
+        }
+
+        function TCTC_Init_Lobby_Streak(){
+            const pillBtn = document.getElementById("main_streak_pill_btn")
+            const panel = document.getElementById("main_streak_panel")
+            if(pillBtn && panel){
+                pillBtn.addEventListener("click", function(){
+                    const open = panel.classList.toggle("is_hidden") === false
+                    pillBtn.setAttribute("aria-expanded", open ? "true" : "false")
+                })
+            }
+
+            try {
+                const cached = JSON.parse(localStorage.getItem("tctc_cached_streak"))
+                if(cached) TCTC_Render_Lobby_Streak(cached)
+            } catch(e){}
+
+            if(typeof TCTC_Get_Streak_Data === "function"){
+                TCTC_Get_Streak_Data().then(function(info){
+                    if(info) TCTC_Render_Lobby_Streak(info)
+                })
+            }
+        }
+
+        window.addEventListener("tctc:streak-updated", function(e){
+            if(e && e.detail) TCTC_Render_Lobby_Streak(e.detail)
+        })
+
         document.addEventListener("DOMContentLoaded", function () {
             update_mode_completion_progress()
             TCTC_Decorate_Stage_Grades()
+            TCTC_Init_Lobby_Streak()
             const lastStage = localStorage.getItem("tctc_last_stage")
             if (!lastStage) return
             const difficulty = get_difficulty_by_stageid(lastStage)
