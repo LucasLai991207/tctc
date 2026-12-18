@@ -6,7 +6,30 @@ const XP_CONFIG = {
         stage_clear: 8,
         stage_first_clear: 35,
         chars_per_xp: 20,
-        challenge_points_multiplier: 3,
+        challenge_base_by_seconds: {
+            30: 6,
+            60: 12,
+            180: 32,
+            300: 50,
+            600: 95
+        },
+        challenge_difficulty_multiplier: {
+            easy: 1.0,
+            medium: 1.25,
+            hard: 1.5,
+            extreme: 1.8
+        },
+        challenge_min_acc: 75,
+        challenge_min_wpm: 5,
+        challenge_min_chars_per_minute: 8,
+        challenge_acc_bonus_threshold: 95,
+        challenge_acc_bonus: 0.2,
+        challenge_wpm_bonus_threshold: 60,
+        challenge_wpm_bonus: 0.15,
+        battle_min_chars: 10,
+        battle_complete: 12,
+        battle_win_human_bonus: 12,
+        battle_win_bot_bonus: 6,
         achievement_tier: {
             bronze: 20,
             silver: 50,
@@ -79,4 +102,42 @@ function XP_Get_Level_Progress(xp){
     const current = value - _XP_CUMULATIVE_TABLE[level]
     const percent = needed > 0 ? Math.round((current / needed) * 100) : 0
     return { level: level, current: current, needed: needed, percent: percent }
+}
+
+// 計算挑戰模式單場基礎 XP（供挑戰大廳預覽使用，品質係數以 1.0 計）
+function XP_Get_Challenge_Base_XP(seconds, difficulty){
+    const a = XP_CONFIG.actions
+    const base = (a.challenge_base_by_seconds && a.challenge_base_by_seconds[seconds]) || 0
+    const mult = (a.challenge_difficulty_multiplier && a.challenge_difficulty_multiplier[difficulty]) || 1
+    return Math.round(base * mult)
+}
+
+// 計算挑戰模式實際結算 XP（含防掛機門檻與正確率／速度品質加成）
+function XP_Calculate_Challenge_XP(seconds, difficulty, wpm, acc, correctChars){
+    const a = XP_CONFIG.actions
+    const minChars = Math.max(4, Math.round((seconds / 60) * a.challenge_min_chars_per_minute))
+    if(acc < a.challenge_min_acc || wpm < a.challenge_min_wpm || correctChars < minChars){
+        return { xp: 0, qualified: false, minChars: minChars }
+    }
+    const base = (a.challenge_base_by_seconds && a.challenge_base_by_seconds[seconds]) || 0
+    const mult = (a.challenge_difficulty_multiplier && a.challenge_difficulty_multiplier[difficulty]) || 1
+    let quality = 1.0
+    if(acc >= a.challenge_acc_bonus_threshold) quality += a.challenge_acc_bonus
+    if(wpm >= a.challenge_wpm_bonus_threshold) quality += a.challenge_wpm_bonus
+    return {
+        xp: Math.round(base * mult * quality),
+        qualified: true,
+        minChars: minChars
+    }
+}
+
+// 計算多人對戰結算 XP（完賽基礎 + 勝場加成，區分真人與 Bot）
+function XP_Calculate_Battle_XP(correctChars, didWin, isBotMatch){
+    const a = XP_CONFIG.actions
+    if((Number(correctChars) || 0) < a.battle_min_chars) return 0
+    let xp = a.battle_complete
+    if(didWin){
+        xp += isBotMatch ? a.battle_win_bot_bonus : a.battle_win_human_bonus
+    }
+    return xp
 }

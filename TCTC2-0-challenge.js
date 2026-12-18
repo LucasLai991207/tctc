@@ -785,11 +785,11 @@ function cg_finish_challenge(){
         details: cg_share_details
     }
 
-    const cg_meets_points_threshold = finalAcc >= 75 && finalWpm >= 3
-    const pointsEarned = cg_meets_points_threshold
-        ? Math.round((CG_POINTS_BASE[cg_duration_seconds] || 0) * (CG_POINTS_MULTIPLIER[cg_difficulty] || 1))
-        : 0
-    const prevTotalPoints = Number(localStorage.getItem("tctc2.0-challenge_total_points")) || 0
+    const cg_xp_result = (typeof XP_Calculate_Challenge_XP === "function")
+        ? XP_Calculate_Challenge_XP(cg_duration_seconds, cg_difficulty, finalWpm, finalAcc, correct)
+        : { xp: 0, qualified: finalAcc >= 75 && finalWpm >= 5, minChars: 4 }
+    const cg_meets_threshold = cg_xp_result.qualified
+    const xpEarned = cg_xp_result.xp
 
     let cg_wpm_sum = Number(localStorage.getItem("cg_wpm_sum")) || 0
     let cg_wpm_times = Number(localStorage.getItem("cg_wpm_times")) || 0
@@ -807,8 +807,6 @@ function cg_finish_challenge(){
     localStorage.setItem("cg_acc_times", cg_acc_times)
     localStorage.setItem("average_challenge_acc", Math.round(cg_acc_sum / cg_acc_times))
 
-    localStorage.setItem("tctc2.0-challenge_total_points", prevTotalPoints + pointsEarned)
-
     const cg_sync_promises = []
 
     const raw_stats = {
@@ -823,29 +821,25 @@ function cg_finish_challenge(){
         Object.assign(raw_stats, TCTC_Integrity.getAttemptSnapshot())
     }
 
-    if(cg_meets_points_threshold && typeof Submit_Challenge_Score_To_Leaderboard === "function"){
+    if(cg_meets_threshold && typeof Submit_Challenge_Score_To_Leaderboard === "function"){
         const comboId = `${cg_difficulty}-${cg_stage}-${cg_duration_seconds}`
         cg_sync_promises.push(Submit_Challenge_Score_To_Leaderboard(comboId, finalWpm, finalAcc, raw_stats))
     }
 
-    if(cg_meets_points_threshold && typeof Sync_Player_Stats === "function"){
+    if(cg_meets_threshold && typeof Sync_Player_Stats === "function"){
         cg_sync_promises.push(Sync_Player_Stats(finalWpm, finalAcc))
     }
 
-    if(cg_meets_points_threshold && typeof Sync_Challenge_Player_Stats === "function"){
+    if(cg_meets_threshold && typeof Sync_Challenge_Player_Stats === "function"){
         cg_sync_promises.push(Sync_Challenge_Player_Stats(finalWpm, finalAcc))
     }
 
-    if(cg_meets_points_threshold && typeof Sync_Chars_Typed === "function"){
+    if(cg_meets_threshold && typeof Sync_Chars_Typed === "function"){
         cg_sync_promises.push(Sync_Chars_Typed(correct))
     }
 
-    if(pointsEarned > 0 && typeof Sync_Player_Points === "function"){
-        cg_sync_promises.push(Sync_Player_Points(pointsEarned))
-    }
-
-    if(pointsEarned > 0 && typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
-        cg_sync_promises.push(Sync_XP(pointsEarned * XP_CONFIG.actions.challenge_points_multiplier))
+    if(xpEarned > 0 && typeof Sync_XP === "function"){
+        cg_sync_promises.push(Sync_XP(xpEarned))
     }
 
     cg_pending_sync_promise = Promise.all(cg_sync_promises)
@@ -1014,8 +1008,7 @@ document.addEventListener("DOMContentLoaded", function(){
 
 function Init_Sound_Toggle_Btn(){
     const btn = document.getElementById("cg_sound_toggle_btn")
-    const icon = document.getElementById("cg_sound_toggle_icon")
-    if(!btn || !icon) return
+    if(!btn) return
 
     if(typeof Get_Typing_Sound_Enabled !== "function"){
         console.log("[typing_sound] 打字音效模組尚未載入，音效開關維持預設圖示")
@@ -1023,7 +1016,9 @@ function Init_Sound_Toggle_Btn(){
     }
 
     function Update_Sound_Icon(){
-        icon.src = Get_Typing_Sound_Enabled() ? "medium-volume.png" : "mute.png"
+        const enabled = Get_Typing_Sound_Enabled()
+        btn.classList.toggle("is_muted", !enabled)
+        btn.setAttribute("aria-pressed", String(enabled))
     }
 
     Update_Sound_Icon()

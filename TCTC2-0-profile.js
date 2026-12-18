@@ -403,6 +403,46 @@ function Init_Typing_Sound_Toggle(){
         return
     }
     toggleEl.checked = Get_Typing_Sound_Enabled()
+    Init_Typing_Sound_Style_Selector()
+}
+
+function Init_Typing_Sound_Style_Selector(){
+    if(typeof Init_Typing_Sound === "function") Init_Typing_Sound()
+
+    const grid = document.getElementById("profile_sound_style_grid")
+    if(!grid || typeof Get_Typing_Sound_Style !== "function") return
+
+    function renderActive(){
+        const cur = Get_Typing_Sound_Style()
+        grid.querySelectorAll(".profile_sound_style_btn").forEach(function(btn){
+            btn.classList.toggle("is_active", btn.dataset.soundStyle === cur)
+        })
+    }
+
+    grid.querySelectorAll(".profile_sound_style_btn").forEach(function(btn){
+        btn.addEventListener("click", function(){
+            const next = btn.dataset.soundStyle
+            if(!next) return
+            if(typeof Preview_Typing_Sound_Style === "function"){
+                Preview_Typing_Sound_Style(next)
+            } else if(typeof Set_Typing_Sound_Style === "function"){
+                Set_Typing_Sound_Style(next)
+            }
+            renderActive()
+            Show_Profile_Toast("已切換鍵盤音效：" + btn.textContent.trim(), false)
+        })
+    })
+
+    const previewBtn = document.getElementById("profile_sound_preview_btn")
+    if(previewBtn){
+        previewBtn.addEventListener("click", function(){
+            if(typeof Preview_Typing_Sound_Style === "function"){
+                Preview_Typing_Sound_Style(Get_Typing_Sound_Style())
+            }
+        })
+    }
+
+    renderActive()
 }
 
 function Toggle_Typing_Sound(is_enabled){

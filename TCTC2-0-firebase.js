@@ -423,14 +423,46 @@ function _Get_Leaderboard(node_path, id, callback, limit) {
         })
 }
 
-function Submit_Score_To_Leaderboard(stageId, wpm, acc, raw_stats) {
-    return _Submit_Best_Score("leaderboard", stageId, wpm, acc, raw_stats)
+const MOBILE_LEADERBOARD_PREFIX = "mobile__"
+const MOBILE_LEADERBOARD_MAX_WPM = 150
+
+function Is_Mobile_Leaderboard_Device() {
+    try {
+        if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches && window.innerWidth <= 1024) return true
+        return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || window.innerWidth <= 768
+    } catch (e) {
+        return false
+    }
 }
-function Get_Stage_Leaderboard(stageId, callback, limit) {
-    _Get_Leaderboard("leaderboard", stageId, callback, limit)
+
+function Resolve_Leaderboard_Bucket_Id(raw_id, device_mode) {
+    if (!raw_id) return raw_id
+    const mode = (device_mode === "mobile" || device_mode === "desktop")
+        ? device_mode
+        : (Is_Mobile_Leaderboard_Device() ? "mobile" : "desktop")
+    return mode === "mobile" ? `${MOBILE_LEADERBOARD_PREFIX}${raw_id}` : raw_id
+}
+
+function Submit_Score_To_Leaderboard(stageId, wpm, acc, raw_stats) {
+    const is_mobile = Is_Mobile_Leaderboard_Device()
+    if (is_mobile && typeof wpm === "number" && wpm > MOBILE_LEADERBOARD_MAX_WPM) {
+        console.log(`[leaderboard] 手機版 WPM (${wpm}) 超過上限 ${MOBILE_LEADERBOARD_MAX_WPM}，不計入排行榜`)
+        return Promise.resolve()
+    }
+    const bucket_id = Resolve_Leaderboard_Bucket_Id(stageId, is_mobile ? "mobile" : "desktop")
+    return _Submit_Best_Score("leaderboard", bucket_id, wpm, acc, raw_stats)
+}
+function Get_Stage_Leaderboard(stageId, callback, limit, deviceMode) {
+    const bucket_id = Resolve_Leaderboard_Bucket_Id(stageId, deviceMode || "desktop")
+    _Get_Leaderboard("leaderboard", bucket_id, callback, limit)
 }
 
 function Submit_Challenge_Score_To_Leaderboard(comboId, wpm, acc, raw_stats) {
+    const is_mobile = Is_Mobile_Leaderboard_Device()
+    if (is_mobile && typeof wpm === "number" && wpm > MOBILE_LEADERBOARD_MAX_WPM) {
+        console.log(`[challenge_leaderboard] 手機版 WPM (${wpm}) 超過上限 ${MOBILE_LEADERBOARD_MAX_WPM}，不計入排行榜`)
+        return Promise.resolve()
+    }
 
     const anon_id = Get_Anon_Id()
     if (anon_id && typeof wpm === "number" && !isNaN(wpm)) {
@@ -496,14 +528,17 @@ function Submit_Challenge_Score_To_Leaderboard(comboId, wpm, acc, raw_stats) {
         ACHV_Schedule_Notify_Check()
     }
 
-    return _Submit_Best_Score("challenge_leaderboard", comboId, wpm, acc, raw_stats)
+    const bucket_id = Resolve_Leaderboard_Bucket_Id(comboId, is_mobile ? "mobile" : "desktop")
+    return _Submit_Best_Score("challenge_leaderboard", bucket_id, wpm, acc, raw_stats)
 }
-function Get_Challenge_Leaderboard(comboId, callback, limit) {
-    _Get_Leaderboard("challenge_leaderboard", comboId, callback, limit)
+function Get_Challenge_Leaderboard(comboId, callback, limit, deviceMode) {
+    const bucket_id = Resolve_Leaderboard_Bucket_Id(comboId, deviceMode || "desktop")
+    _Get_Leaderboard("challenge_leaderboard", bucket_id, callback, limit)
 }
 
 function Sync_Player_Stats(wpm, acc) {
     if (typeof wpm !== "number" || isNaN(wpm)) return Promise.resolve()
+    if (Is_Mobile_Leaderboard_Device() && wpm > MOBILE_LEADERBOARD_MAX_WPM) return Promise.resolve()
 
     const anon_id = Get_Anon_Id()
     const base_ref = tctc_db.ref(`player_stats/${anon_id}`)
@@ -777,9 +812,15 @@ function Sync_XP(amount){
         xp_before = current || 0
         return xp_before + Math.round(amount)
     }).then(function(result){
-        if(result && result.committed && typeof XP_Notify_Show === "function"){
+        if(result && result.committed){
             const xp_after = (result.snapshot ? result.snapshot.val() : null) || 0
-            XP_Notify_Show(xp_after - xp_before, xp_before, xp_after)
+            try { localStorage.setItem("tctc_cached_xp", String(xp_after)) } catch(e){}
+            window.dispatchEvent(new CustomEvent("tctc:xp-updated", {
+                detail: { xp: xp_after, gained: xp_after - xp_before }
+            }))
+            if(typeof XP_Notify_Show === "function"){
+                XP_Notify_Show(xp_after - xp_before, xp_before, xp_after)
+            }
         }
         return result
     }).catch(function(error){
@@ -1046,11 +1087,13 @@ function _Get_Own_Rank_In_Node(node_path, id, callback) {
         })
 }
 
-function Get_Own_Stage_Rank(stageId, callback) {
-    _Get_Own_Rank_In_Node("leaderboard", stageId, callback)
+function Get_Own_Stage_Rank(stageId, callback, deviceMode) {
+    const bucket_id = Resolve_Leaderboard_Bucket_Id(stageId, deviceMode || "desktop")
+    _Get_Own_Rank_In_Node("leaderboard", bucket_id, callback)
 }
-function Get_Own_Challenge_Rank(comboId, callback) {
-    _Get_Own_Rank_In_Node("challenge_leaderboard", comboId, callback)
+function Get_Own_Challenge_Rank(comboId, callback, deviceMode) {
+    const bucket_id = Resolve_Leaderboard_Bucket_Id(comboId, deviceMode || "desktop")
+    _Get_Own_Rank_In_Node("challenge_leaderboard", bucket_id, callback)
 }
 
 function _Wait_For_Metric_Sync(order_by_field, callback) {
@@ -1528,6 +1571,7 @@ function Delete_All_Player_Data(callback) {
         CHALLENGE_STAGES.forEach(function (stage) {
             CHALLENGE_SECONDS.forEach(function (seconds) {
                 updates[`challenge_leaderboard/${diff}-${stage}-${seconds}/${public_id}`] = null
+                updates[`challenge_leaderboard/${MOBILE_LEADERBOARD_PREFIX}${diff}-${stage}-${seconds}/${public_id}`] = null
             })
         })
     })
@@ -1540,6 +1584,7 @@ function Delete_All_Player_Data(callback) {
                 stages.forEach(function (stage) {
                     if (stage && stage.id) {
                         updates[`leaderboard/${stage.id}/${public_id}`] = null
+                        updates[`leaderboard/${MOBILE_LEADERBOARD_PREFIX}${stage.id}/${public_id}`] = null
                     }
                 })
             })

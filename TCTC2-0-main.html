@@ -447,8 +447,54 @@
             })
         }
 
+        function TCTC_Decorate_Stage_Grades(){
+            const container = document.getElementById("main_lobby_level_container")
+            if(!container) return
+
+            let grades = {}
+            try {
+                grades = JSON.parse(localStorage.getItem("tctc2.0-stage_grades")) || {}
+            } catch(e){}
+
+            container.querySelectorAll(".main_lobby_map_stage").forEach(function(card){
+                const idMatch = (card.id || "").replace(/^stage-/, "")
+                if(!idMatch) return
+                const record = grades[idMatch]
+                if(!record || !record.stars) return
+
+                const existing = card.querySelector(".stage_card_grade_stars")
+                if(existing) existing.remove()
+
+                const starWrap = document.createElement("div")
+                starWrap.className = "stage_card_grade_stars"
+                starWrap.title = `最高評價：${record.stars} 星（正確率 ${record.bestAcc || 0}%）`
+                let starsHtml = ""
+                for(let s = 1; s <= 3; s++){
+                    starsHtml += `<svg class="stage_card_star ${s <= record.stars ? "is_filled" : ""}" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2.6 15.09 8.86 22 9.87 17 14.74 18.18 21.62 12 18.37 5.82 21.62 7 14.74 2 9.87 8.91 8.86 12 2.6"/></svg>`
+                }
+                starWrap.innerHTML = starsHtml
+
+                const doneTag = card.querySelector(".main_lobby_stage_completed_tag")
+                if(doneTag){
+                    doneTag.replaceWith(starWrap)
+                } else {
+                    card.appendChild(starWrap)
+                }
+            })
+        }
+
+        if(typeof window.render_stage === "function"){
+            const _orig_render_stage = window.render_stage
+            window.render_stage = function(){
+                const res = _orig_render_stage.apply(this, arguments)
+                TCTC_Decorate_Stage_Grades()
+                return res
+            }
+        }
+
         document.addEventListener("DOMContentLoaded", function () {
             update_mode_completion_progress()
+            TCTC_Decorate_Stage_Grades()
             const lastStage = localStorage.getItem("tctc_last_stage")
             if (!lastStage) return
             const difficulty = get_difficulty_by_stageid(lastStage)

@@ -276,7 +276,8 @@
                     </div>
                     <div class="arena_topbar_actions">
                         <button class="battle_icon_btn battle_icon_sm" id="arena_sound_btn" title="切換打字音效">
-                            <img id="arena_sound_icon" src="medium-volume.png" alt="音效">
+                            <svg class="tctc_ui_icon icon_sound_on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                            <svg class="tctc_ui_icon icon_sound_off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
                         </button>
                         <button class="battle_mini_btn battle_danger_mini" id="btn_quit_arena">退出</button>
                     </div>
@@ -292,7 +293,7 @@
                     <textarea
                         id="arena_input"
                         rows="2"
-                        placeholder="倒數結束後，請直接在此輸入繁體中文..."
+                        placeholder="輸入上方的目標文字..."
                         autocomplete="off"
                         autocorrect="off"
                         autocapitalize="off"
@@ -316,7 +317,7 @@
             <!-- ========================================== -->
             <section class="battle_screen is_hidden" id="screen_result">
                 <div class="result_banner">
-                    <img src="trophy_gold.png" alt="" class="result_trophy_icon is_hidden" id="result_trophy_icon">
+                    <svg class="tctc_ui_icon result_trophy_icon is_hidden" id="result_trophy_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
                     <p class="result_sub_label" id="result_sub_label">對戰結算</p>
                     <h2 class="result_headline" id="result_headline">對戰結束</h2>
                     <p class="result_subtext" id="result_subtext">精彩對決！</p>
@@ -329,6 +330,7 @@
                     <button class="battle_primary_btn" id="btn_rematch">再來一局</button>
                     <button class="battle_secondary_btn is_hidden" id="btn_back_to_waiting">回到準備階段</button>
                     <button class="battle_secondary_btn" id="btn_share_result">分享成績卡</button>
+                    <button class="battle_secondary_btn" id="btn_copy_challenge_link">分享給朋友挑戰</button>
                     <button class="battle_ghost_btn" id="btn_back_to_lobby">離開房間</button>
                 </div>
                 <p class="waiting_hint" id="rematch_hint_text"></p>
@@ -415,7 +417,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+    <script src="TCTC2-0-xp_data.js"></script>
     <script src="TCTC2-0-firebase.js?v=4"></script>
+    <script src="TCTC2-0-xp_display.js"></script>
     <script src="TCTC2-0-auth_ui.js"></script>
     <script src="TCTC2-0-achv_data.js"></script>
     <script src="TCTC2-0-achv_notify.js"></script>

@@ -11,35 +11,23 @@ let TUT_screens = []              // 目前這一關的畫面陣列
 let TUT_idx = 0                   // 目前畫面索引
 let TUT_completed = []            // 每個畫面的互動練習是否已完成（沒有互動練習的畫面一律視為 true）
 let TUT_container = null          // 畫面要畫在哪個容器（game_char_container）
-const TUT_LOBBY_URL = "TCTC2-0-main.html"   // 【新增】回大廳連結，跟 .game_back_btn 用的是同一個網址
+let TUT_current_stage = null
+let TUT_current_stageId = null
+let TUT_count_completion = false
+const TUT_LOBBY_URL = "TCTC2-0-main.html"
 
-// 進入一個教學關卡：判斷「第一次完成」要不要記分、清空狀態、畫出第一個畫面
+// 進入一個教學關卡：清空狀態、強制展開鍵盤、畫出第一個畫面
 function Render_Tutorial_Stage(stage, stageId, container){
     const data = TUTORIAL_DATA[stageId]
     if(!data || !data.screens || data.screens.length === 0){
-        // 理論上不會發生（表示這關被歸類成教學關，但資料檔忘了補），保底顯示錯誤訊息，不要讓畫面整個空白
         container.innerHTML = '<p style="color:var(--ink-secondary, #57534E);text-align:center;padding:2rem 0;">這一關的教學內容還沒有設定，請回報這個問題。</p>'
         return
     }
 
-    // ===== 關卡完成度記錄：跟過去每個 stage.id 各自寫的邏輯完全一致，只是抽成共用流程 =====
-    // 只在「這次是第一次看到這一關」才記一次，避免玩家用上一頁/下一頁來回切換，
-    // 或重新整理頁面時被重複採計。
-    let progress = JSON.parse(localStorage.getItem("stage_progress")) || {}
-    const is_first_time_clear = progress[stageId] !== true
-    if(is_first_time_clear){
-        if(data.count_stage_completion && typeof increase_stage_count === "function" && typeof get_difficulty_by_stageid === "function"){
-            increase_stage_count(get_difficulty_by_stageid(stage.id))
-        }
-        if(typeof Sync_Stage_Completion === "function"){
-            Sync_Stage_Completion(stageId)
-        }
-        progress[stageId] = true
-        localStorage.setItem("stage_progress", JSON.stringify(progress))
-    }
+    TUT_current_stage = stage
+    TUT_current_stageId = stageId
+    TUT_count_completion = !!data.count_stage_completion
 
-    // 教學關的畫面裡常常會有「示範」按鈕或互動練習需要對照即時鍵盤，
-    // 這裡統一強制打開（跟過去每個 stage.id 各自寫一次「強制打開鍵盤」的效果一樣，只是不用每一關分開寫）
     const kb_wrap_el = document.getElementById("live_keyboard")
     if(kb_wrap_el){
         kb_wrap_el.style.display = ""
@@ -61,6 +49,7 @@ function Stop_Any_Tutorial_Interactive(){
     if(typeof key_intro_active !== "undefined") key_intro_active = false
     if(typeof ime_sim_active !== "undefined") ime_sim_active = false
     if(typeof finger_quiz_active !== "undefined") finger_quiz_active = false
+    if(typeof Clear_Temporary_Highlights === "function") Clear_Temporary_Highlights()
 
     if(typeof kb_current_el !== "undefined" && kb_current_el){
         kb_current_el.classList.remove("kb_current")
@@ -72,7 +61,7 @@ function Stop_Any_Tutorial_Interactive(){
     }
 }
 
-// 畫出目前索引指到的那個畫面：內容 + 上一頁/下一頁按鈕 + （如果有）互動練習
+// 畫出目前索引指到的那個畫面：內容 + 上一頁/下一頁（或完成教學）按鈕 + 互動練習
 function Render_Tutorial_Screen(){
     Stop_Any_Tutorial_Interactive()
 
@@ -81,30 +70,20 @@ function Render_Tutorial_Screen(){
     const can_prev = TUT_idx > 0
     const unlocked = TUT_completed[TUT_idx]
 
-    // 【修改】教學關結束時（最後一頁）不再直接接到下一關的教學內容，
-    // 底下的按鈕只留「返回大廳」，讓玩家自己回大廳選下一關——
-    // 不是每頁都能翻到下一頁的「上一頁/下一頁」，到了最後一頁就只剩這一個選項。
-    const nav_buttons_html = is_last
-        ? `<button onclick="window.location.href='${TUT_LOBBY_URL}'" style="width:10rem; height:3rem; background-color:var(--btn-primary-bg, var(--ink-primary)); display:flex; justify-content:center; align-items:center; color:var(--btn-primary-ink, var(--bg-canvas)); font-family:'Noto Sans TC',sans-serif; font-weight:500; font-size:0.95rem; letter-spacing:2px; border:none; border-radius:999px; cursor:pointer; transition:all 200ms ease;">返回大廳</button>`
-        : `
-            <button onclick="window.location.href='${TUT_LOBBY_URL}'" style="width:8rem; height:3rem; background-color:transparent; display:flex; justify-content:center; align-items:center; color:var(--ink-secondary, #57534E); font-family:'Noto Sans TC',sans-serif; font-size:0.95rem; letter-spacing:2px; border:1px solid var(--border-hairline, rgba(20,20,20,0.18)); border-radius:999px; cursor:pointer; transition:all 200ms ease;">返回大廳</button>
-            ${can_prev ? `<button onclick="Tutorial_Prev_Screen()" style="width:8rem; height:3rem; background-color:transparent; display:flex; justify-content:center; align-items:center; color:var(--accent-gold, var(--champagne-gold)); font-family:'Noto Sans TC',sans-serif; font-size:0.95rem; letter-spacing:2px; border:1px solid var(--accent-gold, var(--champagne-gold)); border-radius:999px; cursor:pointer; transition:all 200ms ease;">← 上一頁</button>` : ``}
-            <button id="tut_next_btn" onclick="Tutorial_Next_Screen()" style="${unlocked ? '' : 'display:none;'} width:10rem; height:3rem; background-color:var(--btn-primary-bg, var(--ink-primary)); justify-content:center; align-items:center; color:var(--btn-primary-ink, var(--bg-canvas)); font-family:'Noto Sans TC',sans-serif; font-weight:500; font-size:0.95rem; letter-spacing:2px; border:none; border-radius:999px; cursor:pointer; transition:all 200ms ease;">
-                下一頁 →
-            </button>
-        `
+    const nav_buttons_html = `
+        ${can_prev ? `<button type="button" class="tut_nav_btn tut_nav_secondary" onclick="Tutorial_Prev_Screen()">← 上一頁</button>` : ``}
+        ${is_last
+            ? `<button type="button" id="tut_next_btn" class="tut_nav_btn tut_nav_primary" onclick="Tutorial_Finish_Stage()" style="${unlocked ? '' : 'display:none;'}">完成教學 ✓</button>`
+            : `<button type="button" id="tut_next_btn" class="tut_nav_btn tut_nav_primary" onclick="Tutorial_Next_Screen()" style="${unlocked ? '' : 'display:none;'}">下一頁 →</button>`
+        }
+    `
 
     TUT_container.innerHTML = `
-        <div style="text-align: left; max-width: 900px; margin: 0 auto; font-family: 'Noto Sans TC', sans-serif; color: var(--ink-primary, #141414); font-weight: 400; position: relative; font-size: 0.96rem; line-height: 1.75;">
-            <p style="text-align:center; color:var(--ink-muted, #858078); font-size:0.78rem; letter-spacing:2px; margin-bottom:1rem;">
-                ${TUT_idx + 1} / ${TUT_screens.length}
-            </p>
-
+        <div class="tut_shell">
+            <div class="tut_page_indicator">${TUT_idx + 1} / ${TUT_screens.length}</div>
             ${screen.html}
-
-            ${(screen.interactive && !unlocked) ? `<p id="tut_gate_hint" style="color: var(--ink-secondary, #57534E); font-size: 0.9rem; text-align: center; margin-top: 1.5rem;">完成上面的練習後，就可以繼續囉！</p>` : ``}
-
-            <div style="display:flex; justify-content:center; align-items:center; gap:0.8rem; margin-top: 1.5rem; flex-wrap: wrap;">
+            ${(screen.interactive && !unlocked) ? `<p id="tut_gate_hint" class="tut_gate_hint">完成練習即可繼續</p>` : ``}
+            <div class="tut_nav_row">
                 ${nav_buttons_html}
             </div>
         </div>
@@ -114,7 +93,89 @@ function Render_Tutorial_Screen(){
         Mount_Tutorial_Interactive(screen)
     }
 
+    if(screen.auto_highlight && Array.isArray(screen.auto_highlight.keys) && typeof Highlight_Keys_Temporarily === "function"){
+        Highlight_Keys_Temporarily(screen.auto_highlight.keys, !!screen.auto_highlight.sequential)
+    }
+
+    TUT_Init_OS_Tabs(TUT_container)
+    TUT_Init_Finger_Explorer(TUT_container)
+
     window.scrollTo(0, 0)   // 每次切畫面都捲回頂端，避免停在上一個畫面捲動的位置，看起來像沒換頁
+}
+
+function TUT_Detect_Default_OS(){
+    const ua = (navigator.platform || "") + " " + (navigator.userAgent || "")
+    return /Mac|iPhone|iPad/i.test(ua) ? "mac" : "win"
+}
+
+function TUT_Init_OS_Tabs(root){
+    if(!root) return
+    const tabWrap = root.querySelector(".tut_os_tabs")
+    if(!tabWrap) return
+
+    const savedOs = localStorage.getItem("tctc_tut_os")
+    let currentOs = (savedOs === "mac" || savedOs === "win") ? savedOs : TUT_Detect_Default_OS()
+
+    function applyOs(os){
+        currentOs = os
+        try { localStorage.setItem("tctc_tut_os", os) } catch(e){}
+        tabWrap.querySelectorAll(".tut_os_tab_btn").forEach(function(btn){
+            btn.classList.toggle("is_active", btn.dataset.os === os)
+        })
+        root.querySelectorAll(".tut_os_pane").forEach(function(pane){
+            pane.classList.toggle("is_hidden", pane.dataset.os !== os)
+        })
+    }
+
+    tabWrap.querySelectorAll(".tut_os_tab_btn").forEach(function(btn){
+        btn.addEventListener("click", function(){
+            applyOs(btn.dataset.os)
+        })
+    })
+
+    applyOs(currentOs)
+}
+
+function TUT_Init_Finger_Explorer(root){
+    if(!root) return
+    const explorer = root.querySelector(".tut_finger_explorer")
+    if(!explorer) return
+
+    const detailEl = explorer.querySelector(".tut_finger_detail")
+    const btns = explorer.querySelectorAll(".tut_finger_btn")
+
+    function selectFinger(btn){
+        const alreadyActive = btn.classList.contains("is_active")
+        btns.forEach(function(b){ b.classList.remove("is_active") })
+        if(alreadyActive){
+            if(typeof Clear_Temporary_Highlights === "function") Clear_Temporary_Highlights()
+            if(detailEl) detailEl.textContent = "點擊上方任一手指查看對應鍵位"
+            return
+        }
+        btn.classList.add("is_active")
+        const keys = (btn.dataset.keys || "").split(",").filter(Boolean)
+        const label = btn.dataset.label || ""
+        const desc = btn.dataset.desc || ""
+        if(detailEl){
+            detailEl.innerHTML = `<strong>${label}</strong>：${desc}`
+        }
+        if(keys.length > 0 && typeof Highlight_Keys_Temporarily === "function"){
+            Highlight_Keys_Temporarily(keys, false, true)
+        }
+    }
+
+    btns.forEach(function(btn){
+        btn.addEventListener("click", function(){ selectFinger(btn) })
+    })
+}
+
+function Tutorial_Finish_Stage(){
+    Stop_Any_Tutorial_Interactive()
+    if(typeof ShowTutorialResult === "function"){
+        ShowTutorialResult(TUT_current_stage, TUT_current_stageId, TUT_count_completion)
+    } else {
+        window.location.href = TUT_LOBBY_URL
+    }
 }
 
 // 依 screen.interactive.type 分派到對應的既有互動練習函式，完成後解鎖「下一頁」按鈕
@@ -138,9 +199,7 @@ function Mount_Tutorial_Interactive(screen){
         Start_IME_Selection_Sim(mount_el, On_Interactive_Done)
     }
     else if(config.type === "finger_quiz" && typeof Start_Finger_Quiz === "function"){
-        // 【沿用舊行為】Start_Finger_Quiz 本來就沒有完成回呼，這裡不呼叫 On_Interactive_Done，
-        // 因為這一頁本來就不卡關（見 tutorial_data.js 裡 1-0-3 最後一頁的註解）
-        Start_Finger_Quiz(mount_el, config.num_rounds || 5)
+        Start_Finger_Quiz(mount_el, config.num_rounds || 5, On_Interactive_Done)
     }
 }
 

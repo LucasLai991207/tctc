@@ -149,19 +149,6 @@
                             </label>
                         </div>
 
-                        <div class="profile_toggle_row">
-                            <div class="profile_toggle_text">
-                                <span class="profile_field_label" style="margin-bottom:0.2rem;">打字音效</span>
-                                <p class="profile_toggle_hint">
-                                    主線模式跟挑戰模式打字時的按鍵音效與過關音效。
-                                </p>
-                            </div>
-                            <label class="profile_toggle_switch">
-                                <input type="checkbox" id="profile_typing_sound_toggle" onchange="Toggle_Typing_Sound(this.checked)">
-                                <span class="profile_toggle_slider"></span>
-                            </label>
-                        </div>
-
                         <button class="profile_update_btn" id="profile_update_btn" onclick="Update_profile()">更新資料</button>
 
                         <div class="profile_danger_zone is_hidden" id="profile_logout_zone">
@@ -236,6 +223,30 @@
                                 <span class="profile_stat_label">獲得讚數</span>
                                 <span class="profile_stat_value" id="profile_history_like_count">載入中...</span>
                             </div>
+                        </div>
+                    </div>
+
+                    <div class="profile_card profile_card_sound" id="profile_sound_style_block">
+                        <div class="profile_sound_style_head">
+                            <p class="profile_card_title" style="margin:0;">打字音效</p>
+                            <button type="button" class="profile_sound_preview_btn" id="profile_sound_preview_btn">試聽</button>
+                        </div>
+
+                        <div class="profile_toggle_row" style="margin-top:14px;">
+                            <div class="profile_toggle_text">
+                                <span class="profile_field_label" style="margin-bottom:0.2rem;">開啟按鍵與過關音效</span>
+                            </div>
+                            <label class="profile_toggle_switch">
+                                <input type="checkbox" id="profile_typing_sound_toggle" onchange="Toggle_Typing_Sound(this.checked)">
+                                <span class="profile_toggle_slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="profile_sound_style_grid" id="profile_sound_style_grid" role="radiogroup" aria-label="鍵盤音效風格">
+                            <button type="button" class="profile_sound_style_btn" data-sound-style="classic">標準機械鍵</button>
+                            <button type="button" class="profile_sound_style_btn" data-sound-style="thock">麻將厚實音</button>
+                            <button type="button" class="profile_sound_style_btn" data-sound-style="clicky">清脆青軸</button>
+                            <button type="button" class="profile_sound_style_btn" data-sound-style="soft">靜音薄膜</button>
                         </div>
                     </div>
 
@@ -327,7 +338,9 @@
         <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
         <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+        <script src="TCTC2-0-xp_data.js"></script>
         <script src="TCTC2-0-firebase.js?v=3"></script>
+        <script src="TCTC2-0-xp_display.js"></script>
 
         <script src="TCTC2-0-auth_ui.js"></script>
 

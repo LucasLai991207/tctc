@@ -3,6 +3,9 @@ const ranking_return_to = new URLSearchParams(window.location.search).get("retur
 const mode_tab_stage = document.getElementById("ranking_mode_tab_stage")
 const mode_tab_challenge = document.getElementById("ranking_mode_tab_challenge")
 const mode_tab_player = document.getElementById("ranking_mode_tab_player")
+const device_tabs_el = document.getElementById("ranking_device_tabs")
+const device_tab_desktop = document.getElementById("ranking_device_desktop")
+const device_tab_mobile = document.getElementById("ranking_device_mobile")
 const stage_selector_row = document.getElementById("ranking_stage_selector_row")
 const challenge_selector_row = document.getElementById("ranking_challenge_selector_row")
 const player_selector_row = document.getElementById("ranking_player_selector_row")
@@ -37,6 +40,53 @@ const col_header_metric1_el = document.getElementById("ranking_col_header_metric
 const col_header_metric2_el = document.getElementById("ranking_col_header_metric2")
 
 let ranking_mode = "stage"
+let ranking_device = "desktop"
+
+function Get_Device_Label(device) {
+    return device === "mobile" ? "手機版" : "電腦版"
+}
+
+function Update_Device_Tab_UI() {
+    if (device_tab_desktop) {
+        device_tab_desktop.classList.toggle("ranking_device_tab_active", ranking_device === "desktop")
+    }
+    if (device_tab_mobile) {
+        device_tab_mobile.classList.toggle("ranking_device_tab_active", ranking_device === "mobile")
+    }
+}
+
+function Find_First_Ranked_Stage_In_Difficulty(target_diff) {
+    const chapters = (Level_Data[target_diff] && Level_Data[target_diff].chapter) || []
+    for (const chapter of chapters) {
+        const stages = chapter.stage || []
+        const first_ranked_stage = stages.find(Counts_For_Leaderboard)
+        if (first_ranked_stage) return first_ranked_stage.id
+    }
+    return null
+}
+
+function Switch_Ranking_Device(device) {
+    if (device !== "desktop" && device !== "mobile") return
+    ranking_device = device
+    Update_Device_Tab_UI()
+
+    const url = new URL(window.location.href)
+    url.searchParams.set("device", ranking_device)
+    history.replaceState(null, "", url)
+
+    if (ranking_mode === "stage") {
+        // 手機版不開放初級模式，切換到手機榜時自動跳至中級第一關
+        if (ranking_device === "mobile" && difficulty_select.value === "easy") {
+            const med_stage = Find_First_Ranked_Stage_In_Difficulty("medium")
+            if (med_stage) {
+                Set_Selectors_To_Stage(med_stage)
+            }
+        }
+        On_Stage_Select_Changed()
+    } else if (ranking_mode === "challenge") {
+        On_Cg_Select_Changed()
+    }
+}
 
 const difficulty_select = document.getElementById("ranking_difficulty_select")
 const chapter_select = document.getElementById("ranking_chapter_select")
@@ -255,6 +305,7 @@ function On_Stage_Select_Changed() {
     const url = new URL(window.location.href)
     url.searchParams.set("mode", "stage")
     url.searchParams.set("stage", stage_id)
+    url.searchParams.set("device", ranking_device)
     url.searchParams.delete("combo")
     history.replaceState(null, "", url)
 
@@ -263,9 +314,19 @@ function On_Stage_Select_Changed() {
 
 function Load_Stage_Leaderboard(stage_id) {
     const location = Find_Stage_Location(stage_id)
+    const device_label = Get_Device_Label(ranking_device)
     stage_label_el.textContent = location
-        ? `${stage_id}　${location.stage.name}${location.stage.name2 || ""}`
-        : stage_id
+        ? `${stage_id}　${location.stage.name}${location.stage.name2 || ""}（${device_label}）`
+        : `${stage_id}（${device_label}）`
+
+    if (ranking_device === "mobile") {
+        stage_label_el2.style.display = "block"
+        stage_label_el2.textContent = (location && location.difficulty === "easy")
+            ? "初級模式僅限電腦版使用；手機版請切換至中級或高級關卡查看。"
+            : "手機版專屬榜單（與電腦版分開計算，單場速度上限 150 WPM）"
+    } else {
+        stage_label_el2.style.display = "none"
+    }
 
     Set_Loading_State()
     const req_seq = _ranking_load_seq
@@ -281,7 +342,7 @@ function Load_Stage_Leaderboard(stage_id) {
         Render_Leaderboard(list)
 
         Load_Own_Stage_Rank(stage_id, req_seq)
-    })
+    }, 50, ranking_device)
 }
 
 function Load_Own_Stage_Rank(stage_id, req_seq) {
@@ -290,7 +351,7 @@ function Load_Own_Stage_Rank(stage_id, req_seq) {
         if (req_seq !== undefined && req_seq !== _ranking_load_seq) return
         if (!result) return
         Show_Self_Rank_Bar(result.rank, result.name, `${result.wpm} WPM`)
-    })
+    }, ranking_device)
 }
 
 function Find_First_Ranked_Stage_Id() {
@@ -374,6 +435,7 @@ function On_Cg_Select_Changed() {
     const url = new URL(window.location.href)
     url.searchParams.set("mode", "challenge")
     url.searchParams.set("combo", combo_id)
+    url.searchParams.set("device", ranking_device)
     url.searchParams.delete("stage")
     history.replaceState(null, "", url)
 
@@ -382,9 +444,17 @@ function On_Cg_Select_Changed() {
 
 function Load_Challenge_Leaderboard(combo_id) {
     const combo = Parse_Combo_Id(combo_id)
+    const device_label = Get_Device_Label(ranking_device)
     stage_label_el.textContent = combo
-        ? `挑戰模式｜${CG_DIFFICULTY_LABEL[combo.difficulty]}｜${CG_STAGE_LABEL[combo.stage]}｜${CG_DURATION_LABEL[combo.seconds]}`
-        : combo_id
+        ? `挑戰模式｜${CG_DIFFICULTY_LABEL[combo.difficulty]}｜${CG_STAGE_LABEL[combo.stage]}｜${CG_DURATION_LABEL[combo.seconds]}（${device_label}）`
+        : `${combo_id}（${device_label}）`
+
+    if (ranking_device === "mobile") {
+        stage_label_el2.style.display = "block"
+        stage_label_el2.textContent = "手機版專屬榜單（與電腦版分開計算，單場速度上限 150 WPM）"
+    } else {
+        stage_label_el2.style.display = "none"
+    }
 
     Set_Loading_State()
     const req_seq = _ranking_load_seq
@@ -400,7 +470,7 @@ function Load_Challenge_Leaderboard(combo_id) {
         Render_Leaderboard(list)
 
         Load_Own_Challenge_Rank(combo_id, req_seq)
-    })
+    }, 50, ranking_device)
 }
 
 function Load_Own_Challenge_Rank(combo_id, req_seq) {
@@ -409,7 +479,7 @@ function Load_Own_Challenge_Rank(combo_id, req_seq) {
         if (req_seq !== undefined && req_seq !== _ranking_load_seq) return
         if (!result) return
         Show_Self_Rank_Bar(result.rank, result.name, `${result.wpm} WPM`)
-    })
+    }, ranking_device)
 }
 
 let player_metric = "avg_wpm"
@@ -800,6 +870,9 @@ function Switch_Ranking_Mode(mode) {
     stage_selector_row.classList.toggle("is_hidden", mode !== "stage")
     challenge_selector_row.classList.toggle("is_hidden", mode !== "challenge")
     player_selector_row.classList.toggle("is_hidden", mode !== "player")
+    if (device_tabs_el) {
+        device_tabs_el.classList.toggle("is_hidden", mode === "player")
+    }
 
     if (mode === "stage") {
 
@@ -861,6 +934,16 @@ document.addEventListener("DOMContentLoaded", function () {
     const url_stage_id = search_params.get("stage")
     const url_combo_id = search_params.get("combo")
     const url_metric = search_params.get("metric")
+    const url_device = search_params.get("device")
+
+    if (url_device === "mobile" || url_device === "desktop") {
+        ranking_device = url_device
+    } else if (typeof Is_Mobile_Leaderboard_Device === "function" && Is_Mobile_Leaderboard_Device()) {
+        ranking_device = "mobile"
+    } else {
+        ranking_device = "desktop"
+    }
+    Update_Device_Tab_UI()
 
     if (url_mode === "player") {
         const valid_metrics = ["avg_wpm", "online_seconds", "total_points", "page_views", "streak_longest", "streak_total_days", "achievements_unlocked", "xp"]
@@ -878,7 +961,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let initial_stage_id = (url_stage_id && Find_Stage_Location(url_stage_id) && Counts_For_Leaderboard(Find_Stage_Location(url_stage_id).stage))
         ? url_stage_id
-        : Find_First_Ranked_Stage_Id()
+        : (ranking_device === "mobile"
+            ? (Find_First_Ranked_Stage_In_Difficulty("medium") || Find_First_Ranked_Stage_Id())
+            : Find_First_Ranked_Stage_Id())
 
     if (!initial_stage_id) {
         stage_label_el.textContent = "找不到任何關卡資料"

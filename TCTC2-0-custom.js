@@ -525,13 +525,14 @@ if(cus_punct_modal_overlay){
 
 function CUS_Init_Sound_Toggle_Btn(){
     const btn = document.getElementById("cus_sound_toggle_btn")
-    const icon = document.getElementById("cus_sound_toggle_icon")
-    if(!btn || !icon) return
+    if(!btn) return
 
     if(typeof Get_Typing_Sound_Enabled !== "function") return
 
     function Update_Icon(){
-        icon.src = Get_Typing_Sound_Enabled() ? "medium-volume.png" : "mute.png"
+        const enabled = Get_Typing_Sound_Enabled()
+        btn.classList.toggle("is_muted", !enabled)
+        btn.setAttribute("aria-pressed", String(enabled))
     }
     Update_Icon()
 

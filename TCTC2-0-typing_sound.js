@@ -36,6 +36,7 @@
 */
 
 const TYPING_SOUND_ENABLED_KEY = "tctc2.0-typing_sound_enabled"
+const TYPING_SOUND_STYLE_KEY = "tctc2.0-typing_sound_style"
 
 // 音效檔清單：key 是內部代號，value 是檔案路徑（相對於 HTML 所在資料夾）
 const SOUND_FILES = {
@@ -57,11 +58,67 @@ let typing_sound_init_started = false // 避免同一頁不小心呼叫兩次 In
 // 一定要等到玩家真的有一次操作（例如打字的第一個 keydown）之後才能真正發出聲音，
 // 所以 Play_*_Sound() 裡面都會順手呼叫 typing_sound_ctx.resume()，
 // 不需要另外在頁面上放一個「請按任意鍵開啟音效」的提示。
+// 動態掃描解碼後的 PCM 波形，自動裁掉開頭空白與尾端環境風聲／底噪，並加上 20ms 平滑淡出，
+// 確保絕不會把真正的敲擊聲裁掉，同時消除延遲與尾端雜音。
+function _Trim_Key_Buffer(audioBuffer, maxTailSec){
+    if(!typing_sound_ctx || !audioBuffer) return audioBuffer
+    const sr = audioBuffer.sampleRate
+    const numCh = audioBuffer.numberOfChannels
+    const ch0 = audioBuffer.getChannelData(0)
+    const len = ch0.length
+
+    let peak = 0
+    for(let i = 0; i < len; i++){
+        const v = Math.abs(ch0[i])
+        if(v > peak) peak = v
+    }
+    if(peak < 0.005) return audioBuffer
+
+    const startThresh = peak * 0.06
+    const endThresh = peak * 0.04
+    let startIdx = 0
+    for(let i = 0; i < len; i++){
+        if(Math.abs(ch0[i]) >= startThresh){
+            startIdx = Math.max(0, i - Math.floor(sr * 0.003))
+            break
+        }
+    }
+
+    let lastActive = len - 1
+    for(let i = len - 1; i >= startIdx; i--){
+        if(Math.abs(ch0[i]) >= endThresh){
+            lastActive = i
+            break
+        }
+    }
+
+    const padTail = Math.floor(sr * 0.035)
+    const maxLen = Math.floor(sr * (maxTailSec || 0.30))
+    const endIdx = Math.min(len, Math.min(startIdx + maxLen, lastActive + padTail))
+    const outLen = Math.max(Math.floor(sr * 0.04), endIdx - startIdx)
+    if(outLen >= len) return audioBuffer
+
+    const trimmed = typing_sound_ctx.createBuffer(numCh, outLen, sr)
+    const fadeSamples = Math.min(Math.floor(sr * 0.022), Math.floor(outLen * 0.3))
+    for(let c = 0; c < numCh; c++){
+        const src = audioBuffer.getChannelData(c)
+        const dst = trimmed.getChannelData(c)
+        for(let i = 0; i < outLen; i++){
+            let sample = src[startIdx + i] || 0
+            if(i >= outLen - fadeSamples){
+                const t = (outLen - i) / fadeSamples
+                sample *= t * t
+            }
+            dst[i] = sample
+        }
+    }
+    return trimmed
+}
+
 function Init_Typing_Sound(){
-    if(typing_sound_init_started) return   // 防止重複初始化，重複 fetch 同一批檔案
+    if(typing_sound_init_started) return
     typing_sound_init_started = true
 
-    // 讀取上次的開關設定；預設是開（localStorage 完全沒存過的情況）
     const saved = localStorage.getItem(TYPING_SOUND_ENABLED_KEY)
     typing_sound_enabled = (saved === null) ? true : (saved === "true")
 
@@ -72,14 +129,15 @@ function Init_Typing_Sound(){
     }
     typing_sound_ctx = new AudioContextClass()
 
-    // 逐一 fetch + decodeAudioData，全部用 Promise 處理，載入失敗（例如檔案還沒放上去）
-    // 就只是那個音效播不出來，不影響其他音效跟遊戲本身的功能
+    const trimLimits = { click1: 0.24, click2: 0.24, space: 0.34, enter: 0.36 }
     Object.keys(SOUND_FILES).forEach(function(key){
         fetch(SOUND_FILES[key])
             .then(function(res){ return res.arrayBuffer() })
             .then(function(arrayBuffer){ return typing_sound_ctx.decodeAudioData(arrayBuffer) })
             .then(function(audioBuffer){
-                typing_sound_buffers[key] = audioBuffer
+                typing_sound_buffers[key] = trimLimits[key]
+                    ? _Trim_Key_Buffer(audioBuffer, trimLimits[key])
+                    : audioBuffer
             })
             .catch(function(error){
                 console.log(`[typing_sound] 音效載入失敗：${SOUND_FILES[key]}`, error)
@@ -103,8 +161,173 @@ function Get_Typing_Sound_Enabled(){
 // 每次都用 createBufferSource() 建立一個新的播放節點——AudioBufferSourceNode
 // 是「用過即丟」的一次性節點，沒辦法重複播放，玩家連續打字（同一個音效很短時間內被
 // 呼叫很多次）才能疊在一起播放，不會互相打斷、也不會有「上一個還沒播完就被切掉」的問題。
-// ===== 內建合成鍵軸點擊備援：當音檔尚在載入或瀏覽器攔截本機 fetch 時，確保每個按鍵仍有清脆聲音 =====
-function _Play_Synth_Click(key){
+// 4 款差異鮮明的鍵盤音效風格：各自搭配專屬頻段濾波與物理共鳴層，一聽就能分辨
+const TYPING_SOUND_STYLE_PROFILES = {
+    classic: {
+        label: "標準機械鍵",
+        spaceRate: 1.00,
+        enterRate: 1.00,
+        backspaceRate: 1.18,
+        gainScale: 1.0,
+        accent: null,
+        clicks: [
+            { bufferKey: "click1", rate: 0.94, shelfDb: -1.5, gain: 0.82, synthFreq: 390 },
+            { bufferKey: "click1", rate: 1.00, shelfDb:  0.0, gain: 0.80, synthFreq: 450 },
+            { bufferKey: "click1", rate: 1.08, shelfDb:  1.8, gain: 0.76, synthFreq: 515 },
+            { bufferKey: "click2", rate: 0.95, shelfDb: -1.2, gain: 0.82, synthFreq: 410 },
+            { bufferKey: "click2", rate: 1.03, shelfDb:  0.5, gain: 0.78, synthFreq: 480 },
+            { bufferKey: "click2", rate: 1.12, shelfDb:  2.0, gain: 0.74, synthFreq: 550 }
+        ]
+    },
+    thock: {
+        label: "麻將厚實音",
+        spaceRate: 0.74,
+        enterRate: 0.78,
+        backspaceRate: 0.86,
+        lowpassFreq: 1650,
+        peakFreq: 210,
+        peakDb: 5.5,
+        gainScale: 1.05,
+        accent: "thock",
+        clicks: [
+            { bufferKey: "click2", rate: 0.74, shelfDb: -4.0, gain: 0.84, synthFreq: 210 },
+            { bufferKey: "click2", rate: 0.77, shelfDb: -3.5, gain: 0.82, synthFreq: 230 },
+            { bufferKey: "click2", rate: 0.81, shelfDb: -3.0, gain: 0.80, synthFreq: 250 },
+            { bufferKey: "click1", rate: 0.75, shelfDb: -4.0, gain: 0.84, synthFreq: 220 },
+            { bufferKey: "click1", rate: 0.79, shelfDb: -3.2, gain: 0.82, synthFreq: 240 },
+            { bufferKey: "click1", rate: 0.83, shelfDb: -2.8, gain: 0.80, synthFreq: 260 }
+        ]
+    },
+    clicky: {
+        label: "清脆青軸",
+        spaceRate: 1.16,
+        enterRate: 1.20,
+        backspaceRate: 1.32,
+        peakFreq: 4600,
+        peakDb: 5.0,
+        gainScale: 0.92,
+        accent: "clicky",
+        clicks: [
+            { bufferKey: "click1", rate: 1.16, shelfDb: 3.5, gain: 0.76, synthFreq: 620 },
+            { bufferKey: "click1", rate: 1.22, shelfDb: 4.0, gain: 0.74, synthFreq: 680 },
+            { bufferKey: "click1", rate: 1.28, shelfDb: 4.5, gain: 0.72, synthFreq: 740 },
+            { bufferKey: "click2", rate: 1.18, shelfDb: 3.5, gain: 0.76, synthFreq: 650 },
+            { bufferKey: "click2", rate: 1.24, shelfDb: 4.0, gain: 0.74, synthFreq: 710 },
+            { bufferKey: "click2", rate: 1.30, shelfDb: 4.5, gain: 0.72, synthFreq: 770 }
+        ]
+    },
+    soft: {
+        label: "靜音薄膜",
+        spaceRate: 0.88,
+        enterRate: 0.90,
+        backspaceRate: 1.02,
+        lowpassFreq: 1150,
+        gainScale: 0.42,
+        accent: null,
+        clicks: [
+            { bufferKey: "click2", rate: 0.88, shelfDb: -6.0, gain: 0.74, synthFreq: 280 },
+            { bufferKey: "click2", rate: 0.93, shelfDb: -6.0, gain: 0.72, synthFreq: 310 },
+            { bufferKey: "click2", rate: 0.98, shelfDb: -5.5, gain: 0.70, synthFreq: 340 },
+            { bufferKey: "click1", rate: 0.89, shelfDb: -6.0, gain: 0.74, synthFreq: 295 },
+            { bufferKey: "click1", rate: 0.94, shelfDb: -5.5, gain: 0.72, synthFreq: 325 },
+            { bufferKey: "click1", rate: 1.00, shelfDb: -5.5, gain: 0.70, synthFreq: 355 }
+        ]
+    }
+}
+
+// 疊加極短促乾淨的軸體共鳴層（麻將木質低頻咚聲 / 青軸金屬彈片清脆咔噠聲）
+function _Play_Style_Accent(accentType, keyKind){
+    if(!typing_sound_ctx || !typing_sound_enabled || !accentType) return
+    const now = typing_sound_ctx.currentTime
+    const osc = typing_sound_ctx.createOscillator()
+    const gain = typing_sound_ctx.createGain()
+    const jitter = 0.95 + Math.random() * 0.1
+
+    if(accentType === "thock"){
+        const base = keyKind === "space" ? 130 : (keyKind === "enter" ? 150 : 180)
+        osc.type = "sine"
+        osc.frequency.setValueAtTime(base * jitter, now)
+        osc.frequency.exponentialRampToValueAtTime(Math.max(65, base * 0.48), now + 0.042)
+        gain.gain.setValueAtTime(0.001, now)
+        gain.gain.exponentialRampToValueAtTime(0.22, now + 0.004)
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.048)
+        osc.connect(gain)
+        gain.connect(typing_sound_ctx.destination)
+        osc.start(now)
+        osc.stop(now + 0.052)
+    } else if(accentType === "clicky"){
+        const base = keyKind === "space" ? 2900 : (keyKind === "enter" ? 3300 : 4100)
+        osc.type = "triangle"
+        osc.frequency.setValueAtTime(base * jitter, now)
+        osc.frequency.exponentialRampToValueAtTime(base * 0.55, now + 0.011)
+        gain.gain.setValueAtTime(0.001, now)
+        gain.gain.exponentialRampToValueAtTime(0.11, now + 0.002)
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.014)
+        osc.connect(gain)
+        gain.connect(typing_sound_ctx.destination)
+        osc.start(now)
+        osc.stop(now + 0.016)
+    }
+}
+
+let _last_click_profile_idx = -1
+let _preview_timers = []
+
+function Get_Typing_Sound_Style(){
+    const saved = localStorage.getItem(TYPING_SOUND_STYLE_KEY)
+    return (saved && TYPING_SOUND_STYLE_PROFILES[saved]) ? saved : "classic"
+}
+
+function Set_Typing_Sound_Style(style){
+    const safe = TYPING_SOUND_STYLE_PROFILES[style] ? style : "classic"
+    localStorage.setItem(TYPING_SOUND_STYLE_KEY, safe)
+    _last_click_profile_idx = -1
+    return safe
+}
+
+// 試聽完整四種按鍵（一般鍵 × 3 → 空白鍵 → Backspace → Enter）
+function Preview_Typing_Sound_Style(style){
+    if(style) Set_Typing_Sound_Style(style)
+    if(!typing_sound_init_started) Init_Typing_Sound()
+
+    _preview_timers.forEach(function(t){ clearTimeout(t) })
+    _preview_timers = []
+
+    const prevEnabled = typing_sound_enabled
+    typing_sound_enabled = true
+
+    const seq = [
+        { delay: 0,   fn: Play_Correct_Sound },
+        { delay: 110, fn: Play_Correct_Sound },
+        { delay: 220, fn: Play_Correct_Sound },
+        { delay: 360, fn: Play_Space_Sound },
+        { delay: 520, fn: Play_Backspace_Sound },
+        { delay: 680, fn: Play_Enter_Sound }
+    ]
+    seq.forEach(function(step, idx){
+        _preview_timers.push(setTimeout(function(){
+            step.fn()
+            if(idx === seq.length - 1){
+                typing_sound_enabled = prevEnabled
+            }
+        }, step.delay))
+    })
+}
+
+function _Pick_Click_Profile(){
+    const styleKey = Get_Typing_Sound_Style()
+    const styleCfg = TYPING_SOUND_STYLE_PROFILES[styleKey] || TYPING_SOUND_STYLE_PROFILES.classic
+    const list = styleCfg.clicks
+    let idx = Math.floor(Math.random() * list.length)
+    if(idx === _last_click_profile_idx){
+        idx = (idx + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length
+    }
+    _last_click_profile_idx = idx
+    return { item: list[idx], styleCfg: styleCfg }
+}
+
+// ===== 內建合成鍵軸點擊備援 =====
+function _Play_Synth_Click(key, profile){
     if(!typing_sound_ctx || !typing_sound_enabled) return
     const now = typing_sound_ctx.currentTime
     const osc = typing_sound_ctx.createOscillator()
@@ -115,7 +338,7 @@ function _Play_Synth_Click(key){
         osc.frequency.setValueAtTime(190, now)
         osc.frequency.exponentialRampToValueAtTime(110, now + 0.08)
         gain.gain.setValueAtTime(0.001, now)
-        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.008)
+        gain.gain.exponentialRampToValueAtTime(0.15, now + 0.008)
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09)
         osc.connect(gain)
         gain.connect(typing_sound_ctx.destination)
@@ -124,38 +347,91 @@ function _Play_Synth_Click(key){
         return
     }
 
-    const freq = (key === "space") ? 185 : (key === "enter") ? 240 : (key === "click2" ? 420 : 480)
-    osc.type = "sine"
+    const baseFreq = profile
+        ? profile.synthFreq
+        : ((key === "space") ? 185 : (key === "enter") ? 240 : (key === "backspace" ? 290 : (key === "click2" ? 420 : 480)))
+    const freq = baseFreq * (0.97 + Math.random() * 0.06)
+
+    osc.type = "triangle"
     osc.frequency.setValueAtTime(freq, now)
-    osc.frequency.exponentialRampToValueAtTime(Math.max(80, freq * 0.45), now + 0.028)
+    osc.frequency.exponentialRampToValueAtTime(Math.max(95, freq * 0.42), now + 0.024)
 
     gain.gain.setValueAtTime(0.001, now)
-    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.004)
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032)
+    gain.gain.exponentialRampToValueAtTime(0.13, now + 0.003)
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028)
 
     osc.connect(gain)
     gain.connect(typing_sound_ctx.destination)
     osc.start(now)
-    osc.stop(now + 0.036)
+    osc.stop(now + 0.032)
 }
 
-function _Play_Buffer(key){
+function _Play_Buffer(key, opts){
     if(!typing_sound_enabled) return
-    if(!typing_sound_ctx) return   // 還沒 Init_Typing_Sound()，或瀏覽器不支援
+    if(!typing_sound_ctx) return
 
     const buffer = typing_sound_buffers[key]
     const playNow = function(){
         if(buffer){
+            const now = typing_sound_ctx.currentTime
             const source = typing_sound_ctx.createBufferSource()
             source.buffer = buffer
-            source.connect(typing_sound_ctx.destination)
-            source.start(0)
+
+            const rate = opts && typeof opts.rate === "number" ? opts.rate : 1.0
+            const jitter = opts && opts.jitter ? (1 + (Math.random() - 0.5) * opts.jitter) : 1.0
+            source.playbackRate.value = Math.max(0.75, Math.min(1.4, rate * jitter))
+
+            let tailNode = source
+
+            if(opts && opts.highpass){
+                const hp = typing_sound_ctx.createBiquadFilter()
+                hp.type = "highpass"
+                hp.frequency.value = 110
+                tailNode.connect(hp)
+                tailNode = hp
+            }
+
+            if(opts && typeof opts.lowpassFreq === "number"){
+                const lp = typing_sound_ctx.createBiquadFilter()
+                lp.type = "lowpass"
+                lp.frequency.value = opts.lowpassFreq
+                tailNode.connect(lp)
+                tailNode = lp
+            }
+
+            if(opts && typeof opts.peakFreq === "number" && typeof opts.peakDb === "number"){
+                const peak = typing_sound_ctx.createBiquadFilter()
+                peak.type = "peaking"
+                peak.frequency.value = opts.peakFreq
+                peak.Q.value = 1.2
+                peak.gain.value = opts.peakDb
+                tailNode.connect(peak)
+                tailNode = peak
+            }
+
+            if(opts && typeof opts.shelfDb === "number" && opts.shelfDb !== 0){
+                const shelf = typing_sound_ctx.createBiquadFilter()
+                shelf.type = "highshelf"
+                shelf.frequency.value = 3400
+                shelf.gain.value = opts.shelfDb
+                tailNode.connect(shelf)
+                tailNode = shelf
+            }
+
+            const gainNode = typing_sound_ctx.createGain()
+            const baseGain = Math.min(0.86, opts && typeof opts.gain === "number" ? opts.gain : 0.80)
+            gainNode.gain.value = baseGain
+
+            tailNode.connect(gainNode)
+            gainNode.connect(typing_sound_ctx.destination)
+            source.start(now)
+            if(opts && opts.accent) _Play_Style_Accent(opts.accent, opts.keyKind || "normal")
         } else if(key !== "complete"){
-            _Play_Synth_Click(key)
+            _Play_Synth_Click(opts && opts.synthKey ? opts.synthKey : key, opts && opts.profile ? opts.profile : null)
+            if(opts && opts.accent) _Play_Style_Accent(opts.accent, opts.keyKind || "normal")
         }
     }
 
-    // 若 AudioContext 尚在 suspended，必須先等 resume() 解析再播，否則前幾下會靜音
     if(typing_sound_ctx.state === "suspended"){
         typing_sound_ctx.resume().then(playNow).catch(function(){})
         return
@@ -164,20 +440,74 @@ function _Play_Buffer(key){
     playNow()
 }
 
-// ===== 打對一般字：兩種音效隨機混音，避免一直重複同一個聲音聽起來很單調 =====
+// ===== 1. 一般按鍵（6 組隨機變體） =====
 function Play_Correct_Sound(){
-    const key = Math.random() < 0.5 ? "click1" : "click2"
-    _Play_Buffer(key)
+    const picked = _Pick_Click_Profile()
+    const p = picked.item
+    const cfg = picked.styleCfg
+    _Play_Buffer(p.bufferKey, {
+        rate: p.rate,
+        jitter: 0.03,
+        shelfDb: p.shelfDb,
+        lowpassFreq: cfg.lowpassFreq,
+        peakFreq: cfg.peakFreq,
+        peakDb: cfg.peakDb,
+        gain: p.gain * (cfg.gainScale || 1),
+        highpass: true,
+        accent: cfg.accent,
+        keyKind: "normal",
+        profile: p
+    })
 }
 
-// 打對「空白鍵」那一下
+// ===== 2. 空白鍵（寬厚低沉） =====
 function Play_Space_Sound(){
-    _Play_Buffer("space")
+    const cfg = TYPING_SOUND_STYLE_PROFILES[Get_Typing_Sound_Style()] || TYPING_SOUND_STYLE_PROFILES.classic
+    _Play_Buffer("space", {
+        rate: cfg.spaceRate || 1.0,
+        jitter: 0.03,
+        lowpassFreq: cfg.lowpassFreq,
+        peakFreq: cfg.peakFreq,
+        peakDb: cfg.peakDb,
+        gain: 0.82 * (cfg.gainScale || 1),
+        highpass: true,
+        accent: cfg.accent,
+        keyKind: "space",
+        synthKey: "space"
+    })
 }
 
-// 打對「Enter」那一下
+// ===== 3. Enter 鍵（清脆回車） =====
 function Play_Enter_Sound(){
-    _Play_Buffer("enter")
+    const cfg = TYPING_SOUND_STYLE_PROFILES[Get_Typing_Sound_Style()] || TYPING_SOUND_STYLE_PROFILES.classic
+    _Play_Buffer("enter", {
+        rate: cfg.enterRate || 1.0,
+        jitter: 0.03,
+        lowpassFreq: cfg.lowpassFreq,
+        peakFreq: cfg.peakFreq,
+        peakDb: cfg.peakDb,
+        gain: 0.82 * (cfg.gainScale || 1),
+        highpass: true,
+        accent: cfg.accent,
+        keyKind: "enter",
+        synthKey: "enter"
+    })
+}
+
+// ===== 4. Backspace 鍵（獨立俐落退格聲，與 Enter / 空白鍵區分） =====
+function Play_Backspace_Sound(){
+    const cfg = TYPING_SOUND_STYLE_PROFILES[Get_Typing_Sound_Style()] || TYPING_SOUND_STYLE_PROFILES.classic
+    _Play_Buffer("space", {
+        rate: cfg.backspaceRate || 1.18,
+        jitter: 0.03,
+        lowpassFreq: cfg.lowpassFreq,
+        shelfDb: 1.5,
+        gain: 0.74 * (cfg.gainScale || 1),
+        highpass: true,
+        accent: cfg.accent,
+        keyKind: "backspace",
+        synthKey: "backspace"
+    })
 }
 
 // 過關時播放（acc >= 90 才呼叫，門檻判斷交給呼叫端）
