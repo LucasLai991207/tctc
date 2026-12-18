@@ -147,14 +147,10 @@ function TCTC_Record_Daily_Login(){
             window.dispatchEvent(new CustomEvent("tctc:streak-updated", { detail: latest_streak_summary }))
         }
         if(did_write_streak){
-            const reward = (typeof XP_Get_Daily_Login_Reward === "function")
-                ? XP_Get_Daily_Login_Reward(written_streak_days)
-                : { xp: (typeof XP_CONFIG !== "undefined" ? XP_CONFIG.actions.daily_login : 20), isMilestone: false, label: `連續第 ${written_streak_days} 天` }
-
-            if(typeof Sync_XP === "function" && reward.xp > 0){
-                Sync_XP(reward.xp)
+            if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined" && XP_CONFIG.actions.daily_login > 0){
+                Sync_XP(XP_CONFIG.actions.daily_login)
             }
-            TCTC_Show_Streak_Toast(written_streak_days, reward)
+            TCTC_Show_Streak_Toast(written_streak_days)
             if(typeof ACHV_Schedule_Notify_Check === "function"){
                 ACHV_Schedule_Notify_Check()
             }
@@ -198,18 +194,17 @@ function TCTC_Get_Streak_Data(){
     })
 }
 
-function TCTC_Show_Streak_Toast(streakDays, reward){
+function TCTC_Show_Streak_Toast(streakDays){
     if(!document.body) return
     const existing = document.getElementById("tctc_streak_toast")
     if(existing) existing.remove()
 
     const toast = document.createElement("div")
     toast.id = "tctc_streak_toast"
-    toast.className = "tctc_streak_toast" + (reward && reward.isMilestone ? " is_milestone" : "")
+    toast.className = "tctc_streak_toast"
     toast.innerHTML = `
         <div class="tctc_streak_toast_body">
-            <span class="tctc_streak_toast_title">今日打卡成功 · ${(reward && reward.label) || `連續第 ${streakDays} 天`}</span>
-            <span class="tctc_streak_toast_xp">+${reward ? reward.xp : 20} XP</span>
+            <span class="tctc_streak_toast_title">今日已打卡 · 連續登入第 ${streakDays} 天</span>
         </div>
         <button type="button" class="tctc_streak_toast_close" aria-label="關閉通知">&times;</button>
     `
