@@ -1102,6 +1102,45 @@ function Get_Top_Players_By_XP(callback, limit) {
     })
 }
 
+function _Compute_Combined_Keystrokes(entry) {
+    if (!entry) return 0
+    const chars = Math.max(0, Math.floor(Number(entry.total_chars_typed) || 0))
+    const zhuyin = Math.max(0, Math.floor(Number(entry.total_zhuyin_keys_typed) || 0))
+    return (chars * 3) + zhuyin
+}
+
+function Get_Top_Players_By_Total_Chars(callback, limit) {
+    Get_All_Player_Stats_For_Achievement_Level(function (list) {
+        const mapped = list.map(function (entry) {
+            entry._combined_keys = _Compute_Combined_Keystrokes(entry)
+            return entry
+        }).filter(function (entry) {
+            return entry._combined_keys > 0
+        })
+        mapped.sort(function (a, b) { return b._combined_keys - a._combined_keys })
+        callback(mapped.slice(0, limit || 50))
+    })
+}
+
+function Get_Site_Total_Typing_Stats(callback) {
+    if (typeof tctc_db === "undefined") {
+        callback(null)
+        return
+    }
+    tctc_db.ref("player_stats").once("value")
+        .then(function (snapshot) {
+            let totalKeys = 0
+            snapshot.forEach(function (child) {
+                totalKeys += _Compute_Combined_Keystrokes(child.val())
+            })
+            callback({ total_keys: totalKeys })
+        })
+        .catch(function (error) {
+            console.log("[ranking] 讀取全站累積打字失敗：", error)
+            callback(null)
+        })
+}
+
 function _Get_Own_Rank_In_Node(node_path, id, callback) {
     tctc_db.ref(`${node_path}/${id}`)
         .orderByChild("wpm")

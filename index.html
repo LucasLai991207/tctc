@@ -672,6 +672,25 @@
             </div>
         </section>
 
+        <section class="home_metrics_band" aria-label="全站即時統計">
+            <div class="home_metrics_inner">
+                <div class="home_metric_item">
+                    <div class="home_metric_num"><span id="home_stat_keys">—</span><small>鍵</small></div>
+                    <div class="home_metric_label">全站累積最低敲擊數</div>
+                </div>
+                <div class="home_metric_divider" aria-hidden="true"></div>
+                <div class="home_metric_item">
+                    <div class="home_metric_num"><span id="home_stat_views">—</span><small>次</small></div>
+                    <div class="home_metric_label">網站累積瀏覽</div>
+                </div>
+                <div class="home_metric_divider" aria-hidden="true"></div>
+                <div class="home_metric_item">
+                    <div class="home_metric_num"><span id="home_stat_minutes">—</span><small>分鐘</small></div>
+                    <div class="home_metric_label">全站累積練習時長</div>
+                </div>
+            </div>
+        </section>
+
         <section class="showcase_band">
             <div class="showcase_stack">
                 <div class="split_row">
@@ -879,6 +898,75 @@
                     }
                 });
             }
+        })();
+    </script>
+    <script>
+        (function () {
+            const DB_BASE = "https://tctc-official-default-rtdb.asia-southeast1.firebasedatabase.app";
+            const CACHE_KEY = "tctc_home_metrics_v2";
+            const keysEl = document.getElementById("home_stat_keys");
+            const viewsEl = document.getElementById("home_stat_views");
+            const minutesEl = document.getElementById("home_stat_minutes");
+            if (!keysEl || !viewsEl || !minutesEl) return;
+
+            function animateValue(el, target) {
+                const safeTarget = Math.max(0, Math.floor(Number(target) || 0));
+                const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                if (reduced || safeTarget === 0) {
+                    el.textContent = safeTarget.toLocaleString("zh-TW");
+                    return;
+                }
+                const start = performance.now();
+                const duration = 900;
+                function step(now) {
+                    const p = Math.min(1, (now - start) / duration);
+                    const eased = 1 - Math.pow(1 - p, 3);
+                    el.textContent = Math.floor(safeTarget * eased).toLocaleString("zh-TW");
+                    if (p < 1) requestAnimationFrame(step);
+                    else el.textContent = safeTarget.toLocaleString("zh-TW");
+                }
+                requestAnimationFrame(step);
+            }
+
+            function renderStats(stats, animate) {
+                if (animate) {
+                    animateValue(keysEl, stats.keys);
+                    animateValue(viewsEl, stats.views);
+                    animateValue(minutesEl, stats.minutes);
+                } else {
+                    keysEl.textContent = Math.floor(stats.keys || 0).toLocaleString("zh-TW");
+                    viewsEl.textContent = Math.floor(stats.views || 0).toLocaleString("zh-TW");
+                    minutesEl.textContent = Math.floor(stats.minutes || 0).toLocaleString("zh-TW");
+                }
+            }
+
+            try {
+                const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY));
+                if (cached && typeof cached.keys === "number") {
+                    renderStats(cached, false);
+                }
+            } catch (e) {}
+
+            Promise.all([
+                fetch(DB_BASE + "/site_meta/total_page_views.json").then(function (r) { return r.ok ? r.json() : 0; }),
+                fetch(DB_BASE + "/player_stats.json").then(function (r) { return r.ok ? r.json() : {}; })
+            ]).then(function (results) {
+                const views = Math.max(0, Math.floor(Number(results[0]) || 0));
+                const map = results[1] || {};
+                let keys = 0;
+                let totalSeconds = 0;
+                Object.keys(map).forEach(function (id) {
+                    const rec = map[id];
+                    if (!rec || typeof rec !== "object") return;
+                    const chars = Math.max(0, Math.floor(Number(rec.total_chars_typed) || 0));
+                    const zhuyin = Math.max(0, Math.floor(Number(rec.total_zhuyin_keys_typed) || 0));
+                    keys += (chars * 3) + zhuyin;
+                    totalSeconds += Math.max(0, Math.floor(Number(rec.online_seconds) || 0));
+                });
+                const fresh = { keys: keys, views: views, minutes: Math.floor(totalSeconds / 60) };
+                try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(fresh)); } catch (e) {}
+                renderStats(fresh, true);
+            }).catch(function () {});
         })();
     </script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>

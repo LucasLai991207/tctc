@@ -496,7 +496,8 @@ const player_metric_buttons = {
 
     achievements_unlocked: document.getElementById("ranking_player_metric_achv"),
 
-    xp: document.getElementById("ranking_player_metric_level")
+    xp: document.getElementById("ranking_player_metric_level"),
+    total_chars_typed: document.getElementById("ranking_player_metric_chars")
 }
 
 function Format_Online_Seconds(total_seconds) {
@@ -538,6 +539,11 @@ function Get_Player_Metric_Value(entry) {
     }
 
     if (player_metric === "xp") return entry.xp ?? 0
+    if (player_metric === "total_chars_typed") {
+        if (typeof entry._combined_keys === "number") return entry._combined_keys
+        return (Math.max(0, Math.floor(Number(entry.total_chars_typed) || 0)) * 3)
+            + Math.max(0, Math.floor(Number(entry.total_zhuyin_keys_typed) || 0))
+    }
     return entry.online_seconds ?? 0
 }
 
@@ -602,6 +608,10 @@ function Render_Player_Leaderboard(list) {
             const level_val = (typeof XP_Get_Level === "function") ? XP_Get_Level(entry.xp ?? 0) : "-"
             metric1_text = `LV ${level_val}`
             metric2_text = `${entry.xp ?? 0} XP`
+        } else if (player_metric === "total_chars_typed") {
+            const keysVal = Get_Player_Metric_Value(entry)
+            metric1_text = `${keysVal.toLocaleString("zh-TW")} 鍵`
+            metric2_text = "—"
         }
 
         const name_html = Get_Player_Name_Link_HTML(entry, Escape_Html(entry.name || "訪客"))
@@ -631,6 +641,7 @@ function Load_Player_Leaderboard() {
         && typeof Get_Top_Players_By_Total_Login_Days === "function"
         && typeof Get_All_Player_Stats_For_Achievement_Level === "function"
         && typeof Get_Top_Players_By_XP === "function"
+        && typeof Get_Top_Players_By_Total_Chars === "function"
 
     if (!has_firebase_functions) {
         loading_msg_el.textContent = "排行榜載入失敗，請確認 Firebase 設定是否正確。"
@@ -682,6 +693,8 @@ function Load_Player_Leaderboard() {
         })
     } else if (player_metric === "xp") {
         Get_Top_Players_By_XP(on_result)
+    } else if (player_metric === "total_chars_typed") {
+        Get_Top_Players_By_Total_Chars(on_result)
     } else {
         Get_Top_Players_By_Online_Time(on_result)
     }
@@ -722,6 +735,29 @@ function Load_Own_Player_Rank(req_seq) {
         return
     }
 
+    if (player_metric === "total_chars_typed") {
+        if (typeof Get_All_Player_Stats_For_Achievement_Level !== "function" || typeof Get_Public_Id !== "function") return
+        const public_id = Get_Public_Id()
+        Get_All_Player_Stats_For_Achievement_Level(function (list) {
+            if (req_seq !== undefined && req_seq !== _ranking_load_seq) return
+            const mapped = list.map(function (entry) {
+                entry._combined_keys = (Math.max(0, Math.floor(Number(entry.total_chars_typed) || 0)) * 3)
+                    + Math.max(0, Math.floor(Number(entry.total_zhuyin_keys_typed) || 0))
+                return entry
+            }).filter(function (entry) { return entry._combined_keys > 0 })
+            mapped.sort(function (a, b) { return b._combined_keys - a._combined_keys })
+            const own_index = mapped.findIndex(function (e) { return e._public_id === public_id })
+            if (own_index === -1) return
+            let rank = own_index + 1
+            while (rank > 1 && mapped[rank - 1]._combined_keys === mapped[rank - 2]._combined_keys) {
+                rank--
+            }
+            const own_entry = mapped[own_index]
+            Show_Self_Rank_Bar(rank, own_entry.name || "訪客", `${own_entry._combined_keys.toLocaleString("zh-TW")} 鍵`)
+        })
+        return
+    }
+
     if (typeof Get_Own_Player_Rank !== "function") return
 
     let order_by_field, min_count_field, min_count
@@ -743,6 +779,8 @@ function Load_Own_Player_Rank(req_seq) {
     } else if (player_metric === "xp") {
 
         order_by_field = "xp"; min_count_field = "xp"; min_count = 1
+    } else if (player_metric === "total_chars_typed") {
+        order_by_field = "total_chars_typed"; min_count_field = "total_chars_typed"; min_count = 1
     } else {
         order_by_field = "online_seconds"; min_count_field = null; min_count = 0
     }
@@ -761,6 +799,9 @@ function Load_Own_Player_Rank(req_seq) {
         else if (player_metric === "xp") {
             const own_level = (typeof XP_Get_Level === "function") ? XP_Get_Level(result.value ?? 0) : "-"
             value_text = `LV ${own_level}（${result.value ?? 0} XP）`
+        }
+        else if (player_metric === "total_chars_typed") {
+            value_text = `${Math.floor(Number(result.value) || 0).toLocaleString("zh-TW")} 字`
         }
         else value_text = Format_Online_Seconds(result.value)
 
@@ -806,6 +847,13 @@ function Switch_Player_Metric(metric) {
         stage_label_el.textContent = "玩家總榜｜瀏覽次數最多"
         stage_label_el2.textContent = "採計標準：不限測驗次數，累積這個玩家造成的所有頁面載入次數（含重新整理與換頁）"
         col_header_metric1_el.textContent = "瀏覽次數"
+        col_header_metric2_el.textContent = ""
+    } else if (metric === "total_chars_typed") {
+        stage_label_el2.style.display = "block"
+
+        stage_label_el.textContent = "玩家總榜｜累積鍵數最多"
+        stage_label_el2.textContent = "採計標準：統計玩家在全站各模式累積輸入的總鍵數（每個中文字以 3 鍵計算，並合併注音按鍵數）"
+        col_header_metric1_el.textContent = "累積鍵數"
         col_header_metric2_el.textContent = ""
     } else if (metric === "streak_longest") {
 
@@ -911,6 +959,22 @@ function Load_Total_Page_Views() {
     })
 }
 
+function Load_Site_Total_Typing_Stats() {
+    const el = document.getElementById("ranking_total_chars")
+    if (!el) return
+    if (typeof Get_Site_Total_Typing_Stats !== "function") {
+        el.textContent = ""
+        return
+    }
+    Get_Site_Total_Typing_Stats(function (res) {
+        if (!res) {
+            el.textContent = "全站累積打字：讀取失敗"
+            return
+        }
+        el.textContent = `全站累積打字：${res.total_keys.toLocaleString("zh-TW")} 鍵`
+    })
+}
+
 function Go_Back_From_Ranking() {
     if (ranking_return_to) {
         window.location.href = ranking_return_to
@@ -923,6 +987,7 @@ function Go_Back_From_Ranking() {
 document.addEventListener("DOMContentLoaded", function () {
 
     Load_Total_Page_Views()
+    Load_Site_Total_Typing_Stats()
 
     Populate_Difficulty_Select()
     Populate_Cg_Difficulty_Select()
@@ -946,7 +1011,7 @@ document.addEventListener("DOMContentLoaded", function () {
     Update_Device_Tab_UI()
 
     if (url_mode === "player") {
-        const valid_metrics = ["avg_wpm", "online_seconds", "total_points", "page_views", "streak_longest", "streak_total_days", "achievements_unlocked", "xp"]
+        const valid_metrics = ["avg_wpm", "online_seconds", "total_points", "page_views", "streak_longest", "streak_total_days", "achievements_unlocked", "xp", "total_chars_typed"]
         player_metric = valid_metrics.includes(url_metric) ? url_metric : "avg_wpm"
         Switch_Ranking_Mode("player")
         return
