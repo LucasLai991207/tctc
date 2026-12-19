@@ -1,13 +1,85 @@
 (function () {
-    var OLD_HOST = "lucaslai991207.github.io"
-    var NEW_ORIGIN = "https://tctc-typing.pages.dev"
+    var NEW_HOST = "tctc-typing.com"
+    var NEW_ORIGIN = "https://tctc-typing.com"
+    var OLD_HOSTS = ["lucaslai991207.github.io", "tctc-typing.pages.dev", "www.tctc-typing.com"]
+    var MIGRATE_PREFIX = "#tctc_migrate="
 
-    if (location.hostname !== OLD_HOST) return
+    function encodeBase64Url(str) {
+        var bytes
+        if (typeof TextEncoder !== "undefined") {
+            bytes = new TextEncoder().encode(str)
+            var bin = ""
+            for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
+            return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+        }
+        return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+    }
 
-    var new_path = location.pathname.replace(/^\/tctc(\/|$)/, "/")
+    function decodeBase64Url(b64url) {
+        var pad = (4 - (b64url.length % 4)) % 4
+        var b64 = b64url.replace(/-/g, "+").replace(/_/g, "/") + new Array(pad + 1).join("=")
+        var bin = atob(b64)
+        if (typeof TextDecoder !== "undefined") {
+            var bytes = new Uint8Array(bin.length)
+            for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+            return new TextDecoder().decode(bytes)
+        }
+        return decodeURIComponent(escape(bin))
+    }
 
-    var target = NEW_ORIGIN + new_path + location.search + location.hash
+    // 接收端：在新網域還原舊網域帶過來的 localStorage（不覆蓋已存在的 key）
+    if (location.hostname === NEW_HOST && location.hash && location.hash.indexOf(MIGRATE_PREFIX) === 0) {
+        try {
+            var rawPayload = location.hash.slice(MIGRATE_PREFIX.length)
+            var decoded = decodeBase64Url(rawPayload)
+            var data = JSON.parse(decoded)
+            if (data && typeof data === "object") {
+                var keys = Object.keys(data)
+                for (var k = 0; k < keys.length; k++) {
+                    var key = keys[k]
+                    if (localStorage.getItem(key) === null && typeof data[key] === "string") {
+                        localStorage.setItem(key, data[key])
+                    }
+                }
+            }
+        } catch (e) {}
+        try {
+            history.replaceState(null, "", location.pathname + location.search)
+        } catch (e) {}
+        return
+    }
 
+    // 發送端：舊網域自動轉址到正式網域
+    if (OLD_HOSTS.indexOf(location.hostname) === -1) return
+
+    var new_path = location.pathname
+    if (location.hostname === "lucaslai991207.github.io") {
+        new_path = new_path.replace(/^\/tctc(\/|$)/, "/")
+    }
+
+    var targetHash = location.hash || ""
+    if (location.hostname === "tctc-typing.pages.dev" || location.hostname === "lucaslai991207.github.io") {
+        try {
+            var snapshot = {}
+            var count = 0
+            for (var idx = 0; idx < localStorage.length; idx++) {
+                var lsKey = localStorage.key(idx)
+                if (!lsKey) continue
+                var lsVal = localStorage.getItem(lsKey)
+                if (typeof lsVal !== "string" || lsVal.length > 2000) continue
+                snapshot[lsKey] = lsVal
+                count++
+            }
+            if (count > 0) {
+                var json = JSON.stringify(snapshot)
+                if (json.length <= 16000) {
+                    targetHash = MIGRATE_PREFIX + encodeBase64Url(json)
+                }
+            }
+        } catch (e) {}
+    }
+
+    var target = NEW_ORIGIN + new_path + location.search + targetHash
     location.replace(target)
 })()
 
