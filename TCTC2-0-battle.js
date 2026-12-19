@@ -2235,7 +2235,15 @@
         localStorage.setItem(avgKey, String(nextAvg));
         cachedPlayerBattleAvgWpm = nextAvg;
 
-        // 2. 同步到後台 Firebase player_stats/{anon_id}
+        // 2. 同步到後端 Cloudflare Pages Function（無法連線時自動降級）
+        if (typeof Sync_Battle_Avg_Wpm_Server === "function") {
+            Sync_Battle_Avg_Wpm_Server(cleanWpm).then((res) => {
+                if (res && typeof res.avg_battle_wpm === "number" && !IS_MOBILE_DEVICE) {
+                    cachedPlayerBattleAvgWpm = Math.round(res.avg_battle_wpm);
+                }
+            }).catch(() => {});
+            return;
+        }
         if (typeof tctc_db === "undefined" || typeof Get_Anon_Id !== "function") return;
         const anonId = Get_Anon_Id();
         if (!anonId) return;
@@ -2258,9 +2266,7 @@
                 }
                 return baseRef.child("avg_battle_wpm").set(cloudAvg);
             }
-        }).catch(() => {
-            // 若 Firebase Rules 尚未加入 battle_wpm_* 欄位，本機紀錄仍正常運作
-        });
+        }).catch(() => {});
     }
 
     function scheduleBotPostMatchBehavior() {

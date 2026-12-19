@@ -79,33 +79,53 @@ function TCTC_Record_Daily_Login(){
     let written_streak_days = 1
     let latest_streak_summary = null
 
-    _streak_sync_in_flight = Promise.all([
-        statsRef.once("value"),
-        _Get_Server_Now_Estimate()
-    ]).then(function(results){
-        const snapshot = results[0]
-        const server_now = results[1]
-        const current = snapshot.val() || {}
+    const serverFirstPromise = (typeof _Call_TCTC_Server_Api === "function")
+        ? _Call_TCTC_Server_Api("/api/sync-activity", { action: "login_streak" })
+        : Promise.resolve({ fallback: true })
 
-        return _Resolve_Default_Player_Fields(current).then(function(base_fields){
+    _streak_sync_in_flight = serverFirstPromise.then(function(apiRes){
+        if(apiRes && apiRes.ok && apiRes.data){
+            const d = apiRes.data
+            const nowMs = Date.now()
+            did_write_streak = !!d.wrote
+            used_freeze_this_login = !!d.used_freeze
+            written_streak_days = Number(d.streak_current) || 1
+            latest_streak_summary = Object.assign({
+                current_streak: Number(d.streak_current) || 0,
+                longest_streak: Number(d.streak_longest) || 0,
+                total_login_days: Number(d.streak_total_days) || 0
+            }, _Compute_Freeze_Status(Number(d.streak_current) || 0, d.streak_freeze_last_ts, nowMs))
+            return
+        }
+        if(apiRes && !apiRes.fallback) return
 
-            if(!current.streak_last_ts){
-                did_write_streak = true
-                written_streak_days = 1
-                latest_streak_summary = Object.assign({
-                    current_streak: 1,
-                    longest_streak: Math.max(1, current.streak_longest || 0),
-                    total_login_days: (current.streak_total_days || 0) + 1
-                }, _Compute_Freeze_Status(1, current.streak_freeze_last_ts, server_now))
-                return statsRef.update(Object.assign({}, base_fields, {
-                    streak_current: 1,
-                    streak_longest: latest_streak_summary.longest_streak,
-                    streak_last_ts: firebase.database.ServerValue.TIMESTAMP,
-                    streak_total_days: latest_streak_summary.total_login_days
-                }))
-            }
+        return Promise.all([
+            statsRef.once("value"),
+            _Get_Server_Now_Estimate()
+        ]).then(function(results){
+            const snapshot = results[0]
+            const server_now = results[1]
+            const current = snapshot.val() || {}
 
-            const elapsed = server_now - current.streak_last_ts
+            return _Resolve_Default_Player_Fields(current).then(function(base_fields){
+
+                if(!current.streak_last_ts){
+                    did_write_streak = true
+                    written_streak_days = 1
+                    latest_streak_summary = Object.assign({
+                        current_streak: 1,
+                        longest_streak: Math.max(1, current.streak_longest || 0),
+                        total_login_days: (current.streak_total_days || 0) + 1
+                    }, _Compute_Freeze_Status(1, current.streak_freeze_last_ts, server_now))
+                    return statsRef.update(Object.assign({}, base_fields, {
+                        streak_current: 1,
+                        streak_longest: latest_streak_summary.longest_streak,
+                        streak_last_ts: firebase.database.ServerValue.TIMESTAMP,
+                        streak_total_days: latest_streak_summary.total_login_days
+                    }))
+                }
+
+                const elapsed = server_now - current.streak_last_ts
 
             if(elapsed < TCTC_STREAK_HOURS_MIN + TCTC_STREAK_BOUNDARY_BUFFER_MS){
                 const curDays = current.streak_current || 1
@@ -182,6 +202,7 @@ function TCTC_Record_Daily_Login(){
 
             did_write_streak = true
             return statsRef.update(update)
+        })
         })
     }).then(function(){
         if(latest_streak_summary){
