@@ -96,42 +96,74 @@
                 </div>
 
                 <div class="achv_content" id="achv_content">
+                    <!-- 精簡單列頂部總覽 -->
+                    <section class="achv_v2_summary" aria-label="成就總覽">
+                        <div class="achv_v2_sum_progress">
+                            <div class="achv_v2_sum_head">
+                                <span class="achv_v2_sum_label">成就進度</span>
+                                <span class="achv_v2_sum_pct" id="achv_overview_percent">0%</span>
+                            </div>
+                            <div class="achv_v2_sum_count" id="achv_overview_count">— <span>/ —</span></div>
+                            <div class="achv_progress_track">
+                                <div class="achv_progress_fill" id="achv_overview_fill" style="width:0%;"></div>
+                            </div>
+                        </div>
 
-                    <div class="achv_overview_card">
-                        <p class="achv_overview_label">已解鎖成就</p>
-                        <p class="achv_overview_count" id="achv_overview_count">— <span>/ —</span></p>
-                        <div class="achv_progress_track">
-                            <div class="achv_progress_fill" id="achv_overview_fill" style="width:0%;"></div>
+                        <div class="achv_v2_sum_divider" aria-hidden="true"></div>
+
+                        <div class="achv_v2_sum_medals" aria-label="各階獎牌統計">
+                            <div class="achv_v2_medal_item pach_tier_bronze">
+                                <span class="achv_v2_medal_dot"></span>
+                                <span class="achv_v2_medal_name">銅</span>
+                                <strong id="achv_count_bronze">0</strong>
+                            </div>
+                            <div class="achv_v2_medal_item pach_tier_silver">
+                                <span class="achv_v2_medal_dot"></span>
+                                <span class="achv_v2_medal_name">銀</span>
+                                <strong id="achv_count_silver">0</strong>
+                            </div>
+                            <div class="achv_v2_medal_item pach_tier_gold">
+                                <span class="achv_v2_medal_dot"></span>
+                                <span class="achv_v2_medal_name">金</span>
+                                <strong id="achv_count_gold">0</strong>
+                            </div>
+                            <div class="achv_v2_medal_item pach_tier_platinum">
+                                <span class="achv_v2_medal_dot"></span>
+                                <span class="achv_v2_medal_name">白金</span>
+                                <strong id="achv_count_platinum">0</strong>
+                            </div>
+                        </div>
+
+                        <div class="achv_v2_sum_divider" aria-hidden="true"></div>
+
+                        <div class="achv_v2_sum_streak">
+                            <span class="achv_v2_sum_label">連續登入</span>
+                            <div class="achv_v2_streak_main"><strong id="achv_current_streak">0</strong> 天</div>
+                            <div class="achv_v2_streak_sub">
+                                最長 <span id="achv_longest_streak">0</span> 天 · 累積 <span id="achv_total_days">0</span> 天
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 即將達成（精簡 3 格） -->
+                    <section class="achv_near_section is_hidden" id="achv_near_section" aria-label="即將達成">
+                        <div class="achv_near_head">
+                            <h2 class="achv_near_title">差一點就解鎖</h2>
+                        </div>
+                        <div class="achv_near_grid" id="achv_near_grid"></div>
+                    </section>
+
+                    <!-- 分類與狀態篩選列 -->
+                    <div class="achv_filter_bar" id="achv_filter_bar">
+                        <div class="achv_cat_tabs" id="achv_cat_tabs" role="tablist" aria-label="成就分類"></div>
+                        <div class="achv_status_tabs" id="achv_status_tabs" role="tablist" aria-label="狀態篩選">
+                            <button type="button" class="achv_status_btn is_active" data-achv-status="all">全部</button>
+                            <button type="button" class="achv_status_btn" data-achv-status="in_progress">進行中</button>
+                            <button type="button" class="achv_status_btn" data-achv-status="maxed">已完成</button>
                         </div>
                     </div>
-
-                    <div class="achv_streak_strip">
-                        <div class="achv_streak_side">
-                            <div class="achv_streak_value_sm" id="achv_longest_streak">—</div>
-                            <div class="achv_streak_label">歷史最長連續</div>
-                        </div>
-                        <div class="achv_streak_center">
-                            <div class="achv_streak_value_lg" id="achv_current_streak">—</div>
-                            <div class="achv_streak_label">目前連續登入</div>
-                        </div>
-                        <div class="achv_streak_side">
-                            <div class="achv_streak_value_sm" id="achv_total_days">—</div>
-                            <div class="achv_streak_label">累積登入天數</div>
-                        </div>
-                    </div>
-
-                    <p class="achv_streak_hint" id="achv_streak_hint"></p>
 
                     <div id="achv_categories"></div>
-
-                    <div class="achv_category_block">
-                        <div class="achv_category_head">
-                            <h2 class="achv_category_title">🗿😩 特殊</h2>
-                        </div>
-                        <div class="achv_placeholder_panel">
-                            <p class="achv_achievement_empty">還沒做</p>
-                        </div>
-                    </div>
                 </div>
             </div>
         </section>

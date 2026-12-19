@@ -839,7 +839,19 @@ function cg_finish_challenge(){
     }
 
     if(xpEarned > 0 && typeof Sync_XP === "function"){
-        cg_sync_promises.push(Sync_XP(xpEarned))
+        cg_sync_promises.push(Sync_XP(xpEarned, {
+            action: "challenge_complete",
+            seconds: cg_duration_seconds,
+            difficulty: cg_difficulty,
+            wpm: finalWpm,
+            acc: finalAcc,
+            correctChars: correct
+        }))
+    }
+
+    if(cg_meets_threshold && typeof ACHV_Record_Secret_Unlock === "function"){
+        const curHour = new Date().getHours()
+        if(curHour >= 0 && curHour < 5) ACHV_Record_Secret_Unlock("secret_night_owl")
     }
 
     cg_pending_sync_promise = Promise.all(cg_sync_promises)

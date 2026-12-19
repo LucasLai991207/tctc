@@ -74,9 +74,8 @@ function VP_Render_Achievements(streakData, statsData){
 
     ACHV_CATEGORIES.forEach(function(category){
         category.achievements.forEach(function(achv){
-            overallTotal += 4
-
-            if(achv.pending) return
+            if(achv.pending || achv.localOnly) return
+            overallTotal += achv.thresholds.length
 
             const data = achv.dataSource === "streak" ? streakData : statsData
             const value = achv.getValue ? achv.getValue(data) : (data ? (data[achv.metric] || 0) : 0)
@@ -85,7 +84,10 @@ function VP_Render_Achievements(streakData, statsData){
             overallUnlocked += tierIndex
 
             if(tierIndex > 0){
-                unlockedItems.push({ tierIndex: tierIndex, html: VP_Build_Unlocked_List_Item(achv, tierIndex) })
+                const displayTier = (typeof ACHV_Get_Display_Tier_Index === "function")
+                    ? ACHV_Get_Display_Tier_Index(achv, tierIndex)
+                    : tierIndex
+                unlockedItems.push({ tierIndex: displayTier, html: VP_Build_Unlocked_List_Item(achv, displayTier) })
             }
         })
     })
@@ -330,7 +332,10 @@ function VP_Render_Profile(raw, is_self){
     if(levelSlotEl){
         if(typeof XP_Get_Level === "function"){
             const xp = typeof raw.xp === "number" ? raw.xp : 0
-            levelSlotEl.innerHTML = `<span class="rank_level_badge">LV ${XP_Get_Level(xp)}</span>`
+            const lv = XP_Get_Level(xp)
+            const title = (typeof XP_Get_Level_Title === "function") ? XP_Get_Level_Title(lv) : ""
+            levelSlotEl.innerHTML = `<span class="rank_level_badge">LV ${lv}</span>`
+                + (title ? `<span class="vp_title_badge">${title}</span>` : "")
         } else {
             levelSlotEl.innerHTML = ""
         }
@@ -368,7 +373,7 @@ function VP_Render_Profile(raw, is_self){
     set_text("vp_stat_avg_wpm", `${raw.avg_wpm ?? 0} WPM`)
     set_text("vp_stat_avg_acc", `${raw.avg_acc ?? 0}%`)
     set_text("vp_stat_online_time", VP_Format_Online_Seconds(raw.online_seconds ?? 0))
-    set_text("vp_stat_points", `${raw.total_points ?? 0} 積分`)
+    set_text("vp_stat_total_chars", `${(Number(raw.total_chars_typed) || 0).toLocaleString()} 字`)
     set_text("vp_stat_streak", `${raw.streak_current ?? 0} 天`)
 
     set_text("vp_stat_views", `${raw.page_views ?? 0} 次`)

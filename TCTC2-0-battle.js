@@ -1633,7 +1633,14 @@
             if (battleXp > 0) {
                 hasAwardedBattleXpThisMatch = true;
                 if (typeof Sync_Chars_Typed === "function") Sync_Chars_Typed(myCorrect);
-                if (typeof Sync_XP === "function") Sync_XP(battleXp);
+                if (typeof Sync_XP === "function") {
+                    Sync_XP(battleXp, {
+                        action: "battle_complete",
+                        correctChars: myCorrect,
+                        didWin: Boolean(iWon),
+                        isBotMatch: Boolean(localBotId)
+                    });
+                }
             }
         }
 

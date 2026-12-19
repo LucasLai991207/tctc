@@ -3842,7 +3842,7 @@
                 }
 
                 if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
-                    Sync_XP(XP_CONFIG.actions.stage_clear)
+                    Sync_XP(XP_CONFIG.actions.stage_clear, { action: "stage_clear", stageId: stage.id })
                 }
             }
 
@@ -3893,6 +3893,12 @@
             const resultGradeTitle = !stage_is_passed
                 ? "未過關"
                 : (resultStars === 3 ? "完美通關" : (resultStars === 2 ? "表現優秀" : "關卡通過"))
+
+            if(stage_is_passed && typeof ACHV_Record_Secret_Unlock === "function"){
+                const curHour = new Date().getHours()
+                if(curHour >= 0 && curHour < 5) ACHV_Record_Secret_Unlock("secret_night_owl")
+                if(acc >= 100 && !is_pure_tutorial_stage) ACHV_Record_Secret_Unlock("secret_perfect_main")
+            }
 
             const resultMetaEl = document.getElementById("game_result_stage_meta")
             if(resultMetaEl){
@@ -4109,7 +4115,7 @@
             }
 
             if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
-                Sync_XP(XP_CONFIG.actions.stage_clear)
+                Sync_XP(XP_CONFIG.actions.stage_clear, { action: "stage_clear", stageId: tutStageId })
             }
 
             try {
