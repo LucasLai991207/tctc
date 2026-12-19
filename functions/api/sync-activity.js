@@ -9,7 +9,7 @@ import {
     rtdbGet,
     rtdbPatch,
     rtdbPut
-} from "./_firebase_admin.js";
+} from "../../server_lib/firebase_admin.js";
 
 const STREAK_MIN_GAP_MS = 20 * 60 * 60 * 1000;        // 20 小時
 const STREAK_MAX_GAP_MS = 48 * 60 * 60 * 1000;        // 48 小時

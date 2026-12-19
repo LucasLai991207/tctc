@@ -9,7 +9,7 @@ import {
     rtdbPatch,
     rtdbPut,
     sanitizeKey
-} from "./_firebase_admin.js";
+} from "../../server_lib/firebase_admin.js";
 
 function sanitizeName(name) {
     const s = typeof name === "string" ? name.trim() : "";
