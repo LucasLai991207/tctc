@@ -1111,7 +1111,7 @@
                         <a href="TCTC2-0-custom.html">自訂模式</a>
                         <a href="TCTC2-0-classroom.html">我的教室</a>
                         <a href="TCTC2-0-ranking.html">排行榜</a>
-                        <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+                        <a href="TCTC2-0-achievements.html">我的成就</a>
                         <a href="TCTC2-0-profile.html">外觀與設定</a>
                         <a href="TCTC2-0-feedback.html">回報問題</a>
                     </div>
@@ -1136,7 +1136,7 @@
             <a href="TCTC2-0-custom.html">自訂模式</a>
             <a href="TCTC2-0-classroom.html">我的教室</a>
             <a href="TCTC2-0-ranking.html">排行榜</a>
-            <a href="TCTC2-0-achievements.html">個人榮譽牆</a>
+            <a href="TCTC2-0-achievements.html">我的成就</a>
             <a href="TCTC2-0-profile.html">外觀與設定</a>
             <a href="TCTC2-0-feedback.html">回報問題</a>
             <a href="TCTC2-0-details.html">常見問題</a>
@@ -3894,8 +3894,10 @@
 
             if(stage_is_passed && typeof ACHV_Record_Secret_Unlock === "function"){
                 const curHour = new Date().getHours()
-                if(curHour >= 0 && curHour < 5) ACHV_Record_Secret_Unlock("secret_night_owl")
-                if(acc >= 100 && !is_pure_tutorial_stage) ACHV_Record_Secret_Unlock("secret_perfect_main")
+                if(curHour >= 2 && curHour < 5) ACHV_Record_Secret_Unlock("secret_night_owl")
+                if(get_difficulty_by_stageid(stage.id) === "hard" && acc >= 100 && wpm >= 60 && !is_pure_tutorial_stage){
+                    ACHV_Record_Secret_Unlock("secret_hard_perfect")
+                }
             }
 
             const resultMetaEl = document.getElementById("game_result_stage_meta")

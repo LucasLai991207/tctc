@@ -17,6 +17,7 @@ const ACHV_ICON_HEART = `<svg viewBox="0 0 24 24" stroke-width="1.8" stroke-line
 const ACHV_ICON_CROWN = `<svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 18h18l-2-11-4.5 4L12 5l-2.5 6L5 7l-2 11Z"/></svg>`
 const ACHV_ICON_MOON = `<svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>`
 const ACHV_ICON_SPARKLE = `<svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></svg>`
+const ACHV_ICON_ALERT = `<svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2L20 5.5V11c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5.5L12 2Z"/><line x1="12" y1="8" x2="12" y2="13"/><circle cx="12" cy="16.5" r="0.8" fill="currentColor"/></svg>`
 
 const ACHV_TIER_CLASSES = ["pach_tier_locked", "pach_tier_bronze", "pach_tier_silver", "pach_tier_gold", "pach_tier_platinum"]
 const ACHV_TIER_TITLES_DEFAULT = ["未解鎖", "銅牌", "銀牌", "金牌", "白金"]
@@ -317,10 +318,51 @@ const ACHV_CATEGORIES = [
         isSecretCategory: true,
         achievements: [
             {
+                key: "secret_flawless_marathon",
+                name: "無瑕長征",
+                desc: "挑戰模式 5 分鐘以上以 100% 正確率完賽",
+                icon: ACHV_ICON_TARGET,
+                dataSource: "stats",
+                isSecret: true,
+                localOnly: true,
+                rewardTier: 4,
+                getValue: () => ACHV_Get_Secret_Map().secret_flawless_marathon ? 1 : 0,
+                thresholds: [1],
+                condition: () => "挑戰模式 5 分鐘以上 100% 完賽",
+                format: (v) => v >= 1 ? "已解鎖" : "未解鎖"
+            },
+            {
+                key: "secret_hard_perfect",
+                name: "高級零失誤",
+                desc: "主線高級模式以 100% 正確率且 60 WPM 以上通關",
+                icon: ACHV_ICON_SPARKLE,
+                dataSource: "stats",
+                isSecret: true,
+                localOnly: true,
+                rewardTier: 4,
+                getValue: () => ACHV_Get_Secret_Map().secret_hard_perfect ? 1 : 0,
+                thresholds: [1],
+                condition: () => "主線高級 100% 且 60 WPM 以上通關",
+                format: (v) => v >= 1 ? "已解鎖" : "未解鎖"
+            },
+            {
+                key: "secret_battle_flawless",
+                name: "完美勝局",
+                desc: "在多人對戰中以 100% 正確率擊敗對手獲勝",
+                icon: ACHV_ICON_CROWN,
+                dataSource: "stats",
+                isSecret: true,
+                localOnly: true,
+                rewardTier: 4,
+                getValue: () => ACHV_Get_Secret_Map().secret_battle_flawless ? 1 : 0,
+                thresholds: [1],
+                condition: () => "多人對戰 100% 正確率獲勝",
+                format: (v) => v >= 1 ? "已解鎖" : "未解鎖"
+            },
+            {
                 key: "secret_night_owl",
-                name: "深夜打字魂",
-                desc: "在凌晨 00:00～05:00 完成任意練習或挑戰",
-                secretHint: "在萬籟俱寂的深夜完成一場練習...",
+                name: "深夜鍵盤聲",
+                desc: "在凌晨 02:00～04:59 完成一場練習或挑戰",
                 icon: ACHV_ICON_MOON,
                 dataSource: "stats",
                 isSecret: true,
@@ -328,36 +370,35 @@ const ACHV_CATEGORIES = [
                 rewardTier: 3,
                 getValue: () => ACHV_Get_Secret_Map().secret_night_owl ? 1 : 0,
                 thresholds: [1],
-                condition: () => "於凌晨時段完成任意練習",
-                format: (v) => v >= 1 ? "已解鎖" : "未解鎖"
-            },
-            {
-                key: "secret_perfect_main",
-                name: "零失誤通關",
-                desc: "以 100% 正確率拿下主線關卡三星",
-                secretHint: "在主線關卡達成完美無瑕的通關...",
-                icon: ACHV_ICON_SPARKLE,
-                dataSource: "stats",
-                isSecret: true,
-                localOnly: true,
-                rewardTier: 3,
-                getValue: () => ACHV_Get_Secret_Map().secret_perfect_main ? 1 : 0,
-                thresholds: [1],
-                condition: () => "主線關卡 100% 正確率通關",
+                condition: () => "於凌晨 2–5 點完成練習或挑戰",
                 format: (v) => v >= 1 ? "已解鎖" : "未解鎖"
             },
             {
                 key: "secret_streak_freeze",
-                name: "死裡逃生",
-                desc: "成功觸發每週自動保簽守住連續登入紀錄",
-                secretHint: "在差點斷簽的邊緣保住連續紀錄...",
+                name: "絕處逢生",
+                desc: "連續登入達 7 天以上時觸發每週自動保簽救回紀錄",
                 icon: ACHV_ICON_SHIELD,
                 dataSource: "stats",
                 isSecret: true,
                 rewardTier: 3,
-                getValue: (data) => (data && Number(data.streak_freeze_last_ts) > 0) ? 1 : 0,
+                getValue: (data) => (data && Number(data.streak_freeze_last_ts) > 0 && Number(data.streak_longest || 0) >= 7) ? 1 : 0,
                 thresholds: [1],
-                condition: () => "觸發一次每週自動保簽",
+                condition: () => "連續 7 天以上觸發每週保簽",
+                format: (v) => v >= 1 ? "已解鎖" : "未解鎖"
+            },
+            {
+                key: "secret_caught_cheating",
+                name: "別想作弊喔",
+                desc: "試圖從前端篡改數據被防作弊系統當場攔截",
+                icon: ACHV_ICON_ALERT,
+                dataSource: "stats",
+                isSecret: true,
+                localOnly: true,
+                rewardTier: 1,
+                xpReward: 0,
+                getValue: () => ACHV_Get_Secret_Map().secret_caught_cheating ? 1 : 0,
+                thresholds: [1],
+                condition: () => "觸發防作弊攔截",
                 format: (v) => v >= 1 ? "已解鎖" : "未解鎖"
             }
         ]

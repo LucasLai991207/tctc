@@ -55,7 +55,9 @@ function ACHV_Notify_Diff(streakData, statsData){
             if(newTier > storedTier){
                 const xpEntries = []
                 if(achv.isSecret){
-                    const secretXp = (typeof ACHV_Get_Tier_XP === "function") ? ACHV_Get_Tier_XP(3, true) : 350
+                    const secretXp = (typeof achv.xpReward === "number")
+                        ? achv.xpReward
+                        : ((typeof ACHV_Get_Tier_XP === "function") ? ACHV_Get_Tier_XP(3, true) : 350)
                     if(secretXp > 0) xpEntries.push({ xp: secretXp, tier: "secret" })
                 } else {
                     for(let t = storedTier + 1; t <= newTier; t++){

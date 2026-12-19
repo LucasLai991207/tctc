@@ -47,7 +47,7 @@ document.addEventListener("DOMContentLoaded", function(){
     const level = CERT_Get_Level_Param()
 
     if(level !== "easy" && level !== "medium"){
-        CERT_Show_Gate("找不到這張證書", "目前只有初級跟中級難度全部完成時能領取證書，請從個人榮譽牆的連結進來。")
+        CERT_Show_Gate("找不到這張證書", "目前只有初級跟中級難度全部完成時能領取證書，請從我的成就的連結進來。")
         return
     }
 
