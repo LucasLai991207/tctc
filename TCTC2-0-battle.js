@@ -1641,6 +1641,9 @@
                         isBotMatch: Boolean(localBotId)
                     });
                 }
+                if (iWon && (Number(me.acc) || 0) >= 100 && myCorrect >= 10 && typeof ACHV_Record_Secret_Unlock === "function") {
+                    ACHV_Record_Secret_Unlock("secret_battle_flawless");
+                }
             }
         }
 

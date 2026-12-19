@@ -828,7 +828,7 @@ function Switch_Player_Metric(metric) {
         stage_label_el2.style.display = "block"
 
         stage_label_el.textContent = "玩家總榜｜解鎖成就數量最多"
-        stage_label_el2.textContent = "採計標準：統計個人榮譽牆目前累積解鎖的成就等級（銅/銀/金/白金各算一等）"
+        stage_label_el2.textContent = "採計標準：統計我的成就目前累積解鎖的成就等級（銅/銀/金/白金各算一等）"
         col_header_metric1_el.textContent = "解鎖成就"
         col_header_metric2_el.textContent = ""
     } else if (metric === "xp") {

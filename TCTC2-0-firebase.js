@@ -336,6 +336,9 @@ function _Call_TCTC_Server_Api(endpoint, payload) {
                 if (!res.ok) {
                     res.text().then(function (txt) {
                         console.warn(`[api] ${endpoint} 拒絕請求 (HTTP ${res.status}):`, txt)
+                        if (typeof ACHV_Record_Secret_Unlock === "function" && /UNTRUSTED_EVENTS|IMPLAUSIBLE_SPEED|INVALID_WPM|ANON_ID_MISMATCH|INVALID_CHALLENGE_PAYLOAD/.test(txt || "")) {
+                            ACHV_Record_Secret_Unlock("secret_caught_cheating")
+                        }
                         resolve({ ok: false, status: res.status })
                     }).catch(function () { resolve({ ok: false, status: res.status }) })
                     return
@@ -791,6 +794,9 @@ function _Sync_XP_Direct_Fallback(anon_id, amount){
         }
         return result
     }).catch(function(error){
+        if(typeof ACHV_Record_Secret_Unlock === "function" && error && /PERMISSION_DENIED|permission_denied/i.test(String(error.message || error.code || ""))){
+            ACHV_Record_Secret_Unlock("secret_caught_cheating")
+        }
         console.warn("[ WARNING ] 請勿嘗試篡改成績，後端系統已標記此帳號，如再次出現此情形將處以封號，並下架排行榜成績。", error.message)
     })
 }

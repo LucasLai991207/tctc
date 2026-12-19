@@ -15,9 +15,13 @@ function ACHV_Evaluate_Item(achv, streakData, statsData){
         : unlockedCount
     const fillPercent = ACHV_Get_Tier_Progress_Percent(value, achv.thresholds, unlockedCount)
     const nextTierForXp = isMaxed ? 0 : (achv.isSecret ? (achv.rewardTier || 3) : (unlockedCount + 1))
-    const nextXp = (typeof ACHV_Get_Tier_XP === "function" && nextTierForXp > 0)
-        ? ACHV_Get_Tier_XP(nextTierForXp, !!achv.isSecret)
-        : 0
+    const nextXp = isMaxed
+        ? 0
+        : (typeof achv.xpReward === "number"
+            ? achv.xpReward
+            : ((typeof ACHV_Get_Tier_XP === "function" && nextTierForXp > 0)
+                ? ACHV_Get_Tier_XP(nextTierForXp, !!achv.isSecret)
+                : 0))
 
     return {
         achv: achv,
@@ -40,11 +44,9 @@ function ACHV_Build_Badge_HTML(evalItem){
         : ACHV_TIER_TITLES_DEFAULT[evalItem.displayTier]
 
     const displayName = (achv.isSecret && evalItem.isLocked) ? "？？？" : achv.name
-    const displayDesc = (achv.isSecret && evalItem.isLocked)
-        ? (achv.secretHint || "隱藏條件")
-        : (achv.desc || "")
+    const displayDesc = (achv.isSecret && evalItem.isLocked) ? "" : (achv.desc || "")
 
-    const xpTextHTML = (!evalItem.isMaxed && evalItem.nextXp > 0)
+    const xpTextHTML = (!evalItem.isMaxed && !achv.isSecret && evalItem.nextXp > 0)
         ? `<span class="achv_xp_text">+${evalItem.nextXp} XP</span>`
         : ""
 

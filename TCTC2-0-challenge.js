@@ -851,7 +851,10 @@ function cg_finish_challenge(){
 
     if(cg_meets_threshold && typeof ACHV_Record_Secret_Unlock === "function"){
         const curHour = new Date().getHours()
-        if(curHour >= 0 && curHour < 5) ACHV_Record_Secret_Unlock("secret_night_owl")
+        if(curHour >= 2 && curHour < 5) ACHV_Record_Secret_Unlock("secret_night_owl")
+        if(cg_duration_seconds >= 300 && finalAcc >= 100){
+            ACHV_Record_Secret_Unlock("secret_flawless_marathon")
+        }
     }
 
     cg_pending_sync_promise = Promise.all(cg_sync_promises)
