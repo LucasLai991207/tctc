@@ -362,6 +362,7 @@
 
         renderBattleProgressChart();
         maybeRenderFriendChallengeBanner();
+        maybeLoadGhostChallengeBanner();
 
         if (typeof tctc_db !== "undefined") {
             tctc_db.ref(".info/serverTimeOffset").on("value", (snap) => {
@@ -786,9 +787,9 @@
             }
             renderCompactRaceBoard(allPlayers);
 
-            // 若其他所有對手皆已離線，只剩自己 1 位在線，直接判勝！
+            // 若其他所有對手皆已離線，只剩自己 1 位在線，直接判勝（建立幽靈紀錄為單人模式，不觸發斷線判勝）
             const iAmOnline = !!(me && me.isOnline);
-            if (iAmOnline && onlinePlayers.length <= 1 && !room.winnerId && !matchFinished) {
+            if (ghostMode !== "create" && iAmOnline && onlinePlayers.length <= 1 && !room.winnerId && !matchFinished) {
                 claimVictoryByDisconnect();
                 return;
             }
@@ -818,7 +819,7 @@
             showScreen(screenResult);
             renderResultScreen(room, allPlayers, onlinePlayers, me);
 
-            if (isLocalBotMatch && !botPostMatchScheduled) {
+            if (isLocalBotMatch && !ghostMode && !botPostMatchScheduled) {
                 scheduleBotPostMatchBehavior();
             }
 
@@ -1104,7 +1105,16 @@
         arenaInput.disabled = false;
         arenaInput.focus();
 
-        if (isLocalBotMatch) {
+        if (ghostMode === "create") {
+            ghostRecordedSamples = [];
+            clearInterval(ghostSampleTimerId);
+            ghostSampleTimerId = setInterval(() => {
+                if (matchFinished) return;
+                ghostRecordedSamples.push(Number(latestStatsPayload.correctChars) || 0);
+            }, 500);
+        } else if (ghostMode === "race" && activeGhostRecord) {
+            startGhostReplayLoop();
+        } else if (isLocalBotMatch) {
             startBotTypingSimulation();
         }
 
@@ -1363,6 +1373,10 @@
             if (meta) meta.textContent = `${progress}% · ${wpm}字/分`;
         }
 
+        if (ghostMode === "race" && activeGhostRecord) {
+            updateGhostRaceVisuals(correctCount, ghostCurrentChars);
+        }
+
         if (shouldPlaySoundAndCheckFinish && (alignment.targetPointer >= targetLen || typed.length >= targetLen)) {
             if (correctCount === targetLen) {
                 completeMatchAsFinisher(elapsedMs);
@@ -1498,6 +1512,12 @@
 
         if (isLocalBotMatch && currentRoomData) {
             Object.assign(currentRoomData.players[myPlayerId], finalStats);
+            if (ghostMode === "create") {
+                currentRoomData.winnerId = myPlayerId;
+                currentRoomData.status = "finished";
+                handleRoomSnapshot(currentRoomData);
+                return;
+            }
             const bot = currentRoomData.players[localBotId];
             const myC = finalStats.correctChars || 0;
             const botC = (bot && bot.correctChars) || 0;
@@ -1580,6 +1600,10 @@
     }
 
     btnQuitArena.addEventListener("click", () => {
+        stopGhostTimers();
+        if (ghostRaceBanner) ghostRaceBanner.classList.add("is_hidden");
+        ghostMode = null;
+        activeGhostRecord = null;
         if (!isLocalBotMatch && currentRoomRef && currentRoomData && myRole === "host") {
             if (confirm("要結束本局並讓房間回到準備階段嗎？（不會解散房間）")) {
                 resetRoomForRematch(currentRoomData);
@@ -1651,7 +1675,11 @@
             resultTrophyIcon.classList.toggle("is_hidden", !iWon);
         }
 
-        if (iWon && otherOnlineCount === 0 && !anyoneFinished) {
+        if (ghostMode === "create") {
+            resultSubLabel.textContent = "幽靈挑戰";
+            resultHeadline.textContent = "幽靈紀錄完成！";
+            resultSubtext.textContent = "在下方留一句嗆聲，產生專屬連結傳給朋友挑戰吧！";
+        } else if (iWon && otherOnlineCount === 0 && !anyoneFinished) {
             resultSubLabel.textContent = "對戰勝利";
             resultHeadline.textContent = "對手離線，你直接獲勝";
             resultSubtext.textContent = "對手已中斷連線或中途退出，系統判定你取得本局勝利。";
@@ -1780,6 +1808,29 @@
             share_text: shareText
         };
 
+        if (ghostMode === "create" || ghostMode === "race") {
+            stopGhostTimers();
+            if (ghostRaceBanner) ghostRaceBanner.classList.add("is_hidden");
+            renderGhostResultPanel(room, me, iWon);
+
+            // 幽靈模式結算：只保留「再來一次」，隱藏與多人房間衝突或重複的按鈕
+            if (btnBackToWaiting) btnBackToWaiting.classList.add("is_hidden");
+            if (btnShareResult) btnShareResult.classList.add("is_hidden");
+            if (btnCopyChallengeLink) btnCopyChallengeLink.classList.add("is_hidden");
+            if (btnBackToLobby) btnBackToLobby.classList.add("is_hidden");
+
+            btnRematch.classList.remove("is_hidden");
+            btnRematch.textContent = "再來一次";
+            btnRematch.disabled = false;
+            rematchHintText.textContent = "";
+            return;
+        }
+
+        if (ghostResultPanel) ghostResultPanel.classList.add("is_hidden");
+        if (btnShareResult) btnShareResult.classList.remove("is_hidden");
+        if (btnCopyChallengeLink) btnCopyChallengeLink.classList.remove("is_hidden");
+        if (btnBackToLobby) btnBackToLobby.classList.remove("is_hidden");
+
         if (otherOnlineCount === 0) {
             btnRematch.textContent = "對方已離開";
             btnRematch.disabled = true;
@@ -1845,6 +1896,14 @@
     }
 
     btnRematch.addEventListener("click", () => {
+        if (ghostMode === "create") {
+            startGhostCreateMatch((currentRoomData && currentRoomData.difficulty) || selectedGhostDiff || "easy");
+            return;
+        }
+        if (ghostMode === "race" && activeGhostRecord) {
+            startGhostRaceMatch(activeGhostRecord);
+            return;
+        }
         if (isLocalBotMatch && currentRoomData) {
             const bot = currentRoomData.players && currentRoomData.players[localBotId];
             if (!bot || bot.online === false) return;
@@ -1928,6 +1987,11 @@
     }
 
     btnBackToLobby.addEventListener("click", () => {
+        stopGhostTimers();
+        if (ghostRaceBanner) ghostRaceBanner.classList.add("is_hidden");
+        if (ghostResultPanel) ghostResultPanel.classList.add("is_hidden");
+        ghostMode = null;
+        activeGhostRecord = null;
         leaveRoom(true);
     });
 
@@ -2878,6 +2942,486 @@
         } catch (e) {
             console.warn("[battle] 無法解析好友挑戰連結：", e);
         }
+    }
+
+    // =========================================================================
+    // 幽靈挑戰（免同時在線 · 1v1 非同步競速 + 移動幽靈游標 + 互相嗆聲）
+    // =========================================================================
+    const GHOST_TAUNT_LINES = [
+        "這手速你追得上嗎？",
+        "我只用了三成力你不會輸吧？",
+        "這成績我閉著眼隨便按的，你行嗎？",
+        "就這？我還以為多強",
+        "打贏我再來說話！",
+        "沒繃住，這都打不贏",
+        "雜魚。",
+        "這篇我閉著眼睛打的。"
+    ];
+    const GHOST_REPLY_LINES = [
+        "就這？我還以為多強！",
+        "成功超車，謝謝惠顧！",
+        "手速不錯，但還差我一點。",
+        "險勝！下次你再來！",
+        "可惡差一點點，再來一局！"
+    ];
+
+    const btnStartGhostCreate = $("btn_start_ghost_create");
+    const ghostRaceBanner = $("ghost_race_banner");
+    const ghostLaneMeFill = $("ghost_lane_me_fill");
+    const ghostLaneMePct = $("ghost_lane_me_pct");
+    const ghostLaneOppName = $("ghost_lane_opp_name");
+    const ghostLaneOppFill = $("ghost_lane_opp_fill");
+    const ghostLaneOppPct = $("ghost_lane_opp_pct");
+    const ghostDiffBadge = $("ghost_diff_badge");
+
+    const ghostResultPanel = $("ghost_result_panel");
+    const ghostResultPanelTitle = $("ghost_result_panel_title");
+    const ghostTauntInput = $("ghost_taunt_input");
+    const btnGhostRandomTaunt = $("btn_ghost_random_taunt");
+    const btnGhostSubmitTaunt = $("btn_ghost_submit_taunt");
+    const ghostShareBox = $("ghost_share_box");
+    const ghostShareUrlInput = $("ghost_share_url_input");
+    const btnGhostCopyUrl = $("btn_ghost_copy_url");
+    const ghostRepliesBox = $("ghost_replies_box");
+    const ghostRepliesList = $("ghost_replies_list");
+
+    let selectedGhostDiff = "easy";
+    let ghostMode = null; // null | "create" | "race"
+    let activeGhostRecord = null;
+    let ghostRecordedSamples = [];
+    let ghostSampleTimerId = null;
+    let ghostReplayTimerId = null;
+    let ghostCurrentChars = 0;
+    let lastGhostCursorIdx = -1;
+
+    document.querySelectorAll("#ghost_diff_pills .battle_pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#ghost_diff_pills .battle_pill").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            selectedGhostDiff = btn.dataset.diff || "easy";
+        });
+    });
+
+    if (btnStartGhostCreate) {
+        btnStartGhostCreate.addEventListener("click", () => {
+            startGhostCreateMatch(selectedGhostDiff);
+        });
+    }
+
+    if (btnGhostRandomTaunt && ghostTauntInput) {
+        btnGhostRandomTaunt.addEventListener("click", () => {
+            const pool = ghostMode === "race" ? GHOST_REPLY_LINES : GHOST_TAUNT_LINES;
+            ghostTauntInput.value = pool[Math.floor(Math.random() * pool.length)];
+            ghostTauntInput.focus();
+        });
+    }
+
+    if (btnGhostCopyUrl && ghostShareUrlInput) {
+        btnGhostCopyUrl.addEventListener("click", () => {
+            const url = ghostShareUrlInput.value;
+            if (!url) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => showToast("已複製幽靈挑戰連結！"));
+            } else {
+                ghostShareUrlInput.select();
+                document.execCommand("copy");
+                showToast("已複製幽靈挑戰連結！");
+            }
+        });
+    }
+
+    function stopGhostTimers() {
+        clearInterval(ghostSampleTimerId);
+        clearInterval(ghostReplayTimerId);
+        ghostSampleTimerId = null;
+        ghostReplayTimerId = null;
+        if (lastGhostCursorIdx >= 0 && charSpans[lastGhostCursorIdx]) {
+            charSpans[lastGhostCursorIdx].classList.remove("is_ghost_cursor");
+        }
+        lastGhostCursorIdx = -1;
+    }
+
+    function updateGhostRaceVisuals(myChars, ghostChars) {
+        const total = Math.max(1, targetText.length);
+        const myPct = Math.min(100, Math.round((myChars / total) * 100));
+        const gCharsClamped = Math.max(0, Math.min(total, Math.round(ghostChars)));
+        const gPct = Math.min(100, Math.round((gCharsClamped / total) * 100));
+
+        if (ghostLaneMeFill) ghostLaneMeFill.style.width = `${myPct}%`;
+        if (ghostLaneMePct) ghostLaneMePct.textContent = `${myPct}%`;
+        if (ghostLaneOppFill) ghostLaneOppFill.style.width = `${gPct}%`;
+        if (ghostLaneOppPct) ghostLaneOppPct.textContent = `${gPct}%`;
+
+        if (ghostDiffBadge) {
+            const diff = myChars - gCharsClamped;
+            ghostDiffBadge.classList.remove("is_lead", "is_behind", "is_even");
+            if (diff > 0) {
+                ghostDiffBadge.classList.add("is_lead");
+                ghostDiffBadge.textContent = `領先 +${diff} 字`;
+            } else if (diff < 0) {
+                ghostDiffBadge.classList.add("is_behind");
+                ghostDiffBadge.textContent = `落後 ${diff} 字`;
+            } else {
+                ghostDiffBadge.classList.add("is_even");
+                ghostDiffBadge.textContent = "並駕齊驅";
+            }
+        }
+
+        // 在文章文字中直接移動發光紫色幽靈游標（超明顯！）
+        const cursorIdx = Math.min(total - 1, gCharsClamped);
+        if (cursorIdx !== lastGhostCursorIdx) {
+            if (lastGhostCursorIdx >= 0 && charSpans[lastGhostCursorIdx]) {
+                charSpans[lastGhostCursorIdx].classList.remove("is_ghost_cursor");
+            }
+            if (charSpans[cursorIdx]) {
+                charSpans[cursorIdx].classList.add("is_ghost_cursor");
+            }
+            lastGhostCursorIdx = cursorIdx;
+        }
+    }
+
+    function startGhostReplayLoop() {
+        stopGhostTimers();
+        if (!activeGhostRecord || !currentRoomData) return;
+
+        const bot = currentRoomData.players && currentRoomData.players[localBotId];
+        const total = Math.max(1, targetText.length);
+        const samples = Array.isArray(activeGhostRecord.samples) ? activeGhostRecord.samples : [];
+        const fallbackWpm = Math.max(15, Number(activeGhostRecord.wpm) || 45);
+        const startMs = Date.now();
+        ghostCurrentChars = 0;
+
+        if (ghostRaceBanner) ghostRaceBanner.classList.remove("is_hidden");
+        if (ghostLaneOppName) {
+            ghostLaneOppName.textContent = `👻 ${String(activeGhostRecord.name || "好友").slice(0, 8)}`;
+        }
+        updateGhostRaceVisuals(0, 0);
+
+        ghostReplayTimerId = setInterval(() => {
+            if (matchFinished || !bot) {
+                clearInterval(ghostReplayTimerId);
+                return;
+            }
+            const elapsedMs = Date.now() - startMs;
+            let gChars = 0;
+            if (samples.length >= 2) {
+                const pos = elapsedMs / 500;
+                const lo = Math.floor(pos);
+                const hi = Math.min(samples.length - 1, lo + 1);
+                const frac = pos - lo;
+                if (lo >= samples.length - 1) {
+                    gChars = samples[samples.length - 1];
+                } else {
+                    gChars = samples[lo] + (samples[hi] - samples[lo]) * frac;
+                }
+            } else {
+                gChars = (fallbackWpm / 60000) * elapsedMs;
+            }
+
+            gChars = Math.min(total, Math.round(gChars));
+            ghostCurrentChars = gChars;
+
+            const pct = Math.min(100, Math.round((gChars / total) * 100));
+            const gWpm = Math.min(299, Math.round((gChars / Math.max(1000, elapsedMs)) * 60000));
+            bot.correctChars = gChars;
+            bot.typedChars = gChars;
+            bot.progress = pct;
+            bot.wpm = gWpm;
+            bot.acc = Number(activeGhostRecord.acc) || 96;
+
+            updateGhostRaceVisuals(Number(latestStatsPayload.correctChars) || 0, gChars);
+            renderCompactRaceBoard(Object.values(currentRoomData.players));
+
+            if (activeGhostRecord.finished && gChars >= total && !bot.finished) {
+                bot.finished = true;
+                bot.finishTimeMs = elapsedMs;
+                currentRoomData.winnerId = localBotId;
+                currentRoomData.status = "finished";
+                finishLocalMatch(currentRoomData);
+            }
+        }, 120);
+    }
+
+    function startGhostCreateMatch(diff) {
+        stopGhostTimers();
+        clearInterval(countdownTimerId);
+        clearInterval(elapsedTimerId);
+        countdownTimerId = null;
+        currentRoomRef = null;
+        matchStarted = false;
+        matchFinished = false;
+        targetText = "";
+        charSpans = [];
+        ghostMode = "create";
+        activeGhostRecord = null;
+        ghostRecordedSamples = [];
+        isLocalBotMatch = true;
+        localBotId = null;
+        myRole = "host";
+
+        if (ghostRaceBanner) ghostRaceBanner.classList.add("is_hidden");
+        const text = pickPassage(diff, "article");
+        currentRoomData = {
+            code: generateRoomCode(),
+            hostId: myPlayerId,
+            guestId: "MAX_2",
+            difficulty: diff,
+            type: "article",
+            text: text,
+            status: "countdown",
+            startAt: getServerNow() + 3000,
+            winnerId: null,
+            players: {
+                [myPlayerId]: Object.assign(createPlayerPayload("host"), { ready: true })
+            }
+        };
+        handleRoomSnapshot(currentRoomData);
+    }
+
+    function startGhostRaceMatch(record) {
+        stopGhostTimers();
+        clearInterval(countdownTimerId);
+        clearInterval(elapsedTimerId);
+        countdownTimerId = null;
+        currentRoomRef = null;
+        matchStarted = false;
+        matchFinished = false;
+        targetText = "";
+        charSpans = [];
+        ghostMode = "race";
+        activeGhostRecord = record;
+        const diff = (record.difficulty === "medium" || record.difficulty === "hard") ? record.difficulty : "easy";
+        const botId = "p_ghost_" + Math.random().toString(36).slice(2, 8);
+        isLocalBotMatch = true;
+        localBotId = botId;
+        myRole = "host";
+
+        currentRoomData = {
+            code: record.id || generateRoomCode(),
+            hostId: myPlayerId,
+            guestId: "MAX_2",
+            difficulty: diff,
+            type: "article",
+            text: record.text || pickPassage(diff, "article"),
+            status: "countdown",
+            startAt: getServerNow() + 3000,
+            winnerId: null,
+            players: {
+                [myPlayerId]: Object.assign(createPlayerPayload("host"), { ready: true }),
+                [botId]: {
+                    id: botId,
+                    name: `👻 ${String(record.name || "好友").slice(0, 12)}`,
+                    role: "guest",
+                    ready: true,
+                    online: true,
+                    progress: 0,
+                    correctChars: 0,
+                    typedChars: 0,
+                    wpm: 0,
+                    acc: Number(record.acc) || 96,
+                    finished: false,
+                    finishTimeMs: null,
+                    rematch: false
+                }
+            }
+        };
+        handleRoomSnapshot(currentRoomData);
+    }
+
+    function renderGhostRepliesList(replies) {
+        if (!ghostRepliesBox || !ghostRepliesList) return;
+        const arr = Array.isArray(replies) ? replies : [];
+        if (arr.length === 0) {
+            ghostRepliesBox.classList.add("is_hidden");
+            return;
+        }
+        ghostRepliesBox.classList.remove("is_hidden");
+        ghostRepliesList.innerHTML = arr.slice().reverse().map((r) => {
+            const safeN = escapeHtml(String(r.name || "訪客").slice(0, 16));
+            const safeMsg = escapeHtml(String(r.message || "").slice(0, 40));
+            const badge = r.didWin ? `<span class="ghost_reply_win">勝</span>` : `<span class="ghost_reply_lose">敗</span>`;
+            return `
+                <div class="ghost_reply_item">
+                    <div class="ghost_reply_meta">
+                        ${badge}
+                        <strong>${safeN}</strong>
+                        <span>${Math.round(Number(r.wpm) || 0)} WPM · ${Math.round(Number(r.acc) || 0)}%</span>
+                    </div>
+                    <p class="ghost_reply_text">「${safeMsg}」</p>
+                </div>
+            `;
+        }).join("");
+    }
+
+    function buildGhostShareUrl(ghostId) {
+        const u = new URL(location.href);
+        u.search = "";
+        u.hash = "";
+        u.searchParams.set("ghost", ghostId);
+        return u.toString();
+    }
+
+    function renderGhostResultPanel(room, me, iWon) {
+        if (!ghostResultPanel) return;
+        ghostResultPanel.classList.remove("is_hidden");
+        if (ghostShareBox) ghostShareBox.classList.add("is_hidden");
+        if (ghostTauntInput) ghostTauntInput.value = "";
+
+        const myWpm = Math.min(299, Math.round(Number(me && me.wpm) || 0));
+        const myAcc = Math.min(100, Math.round(Number(me && me.acc) || 100));
+        const myName = getMyNickname();
+
+        if (ghostMode === "create") {
+            if (ghostResultPanelTitle) ghostResultPanelTitle.textContent = "幽靈紀錄已就緒！留一句嗆聲產生連結";
+            if (btnGhostSubmitTaunt) {
+                btnGhostSubmitTaunt.textContent = "產生挑戰連結";
+                btnGhostSubmitTaunt.disabled = false;
+                btnGhostSubmitTaunt.onclick = () => {
+                    const taunt = (ghostTauntInput && ghostTauntInput.value.trim()) || "敢不敢來贏我？";
+                    btnGhostSubmitTaunt.disabled = true;
+                    btnGhostSubmitTaunt.textContent = "建立中...";
+
+                    const payload = {
+                        action: "create",
+                        difficulty: room.difficulty || "easy",
+                        text: room.text || "",
+                        name: myName,
+                        taunt: taunt,
+                        wpm: myWpm,
+                        acc: myAcc,
+                        durationMs: (me && me.finishTimeMs) ? Math.round(me.finishTimeMs) : (matchTimeLimitSec * 1000),
+                        finished: Boolean(me && me.finished),
+                        samples: ghostRecordedSamples.concat([Number(me && me.correctChars) || 0])
+                    };
+
+                    const handleCreated = (gid) => {
+                        const url = buildGhostShareUrl(gid);
+                        if (ghostShareUrlInput) ghostShareUrlInput.value = url;
+                        if (ghostShareBox) ghostShareBox.classList.remove("is_hidden");
+                        btnGhostSubmitTaunt.textContent = "已產生連結";
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(url).catch(() => {});
+                        }
+                        showToast("幽靈挑戰連結已產生並複製！");
+                    };
+
+                    if (typeof _Call_TCTC_Server_Api === "function") {
+                        _Call_TCTC_Server_Api("/api/ghost-challenge", payload).then((res) => {
+                            if (res && res.ok && res.data && res.data.id) {
+                                handleCreated(res.data.id);
+                                return;
+                            }
+                            btnGhostSubmitTaunt.disabled = false;
+                            btnGhostSubmitTaunt.textContent = "產生挑戰連結";
+                            showToast(res && res.fallback ? "請於正式站測試建立幽靈連結" : "建立失敗，請稍後再試");
+                        });
+                    }
+                };
+            }
+            if (ghostRepliesBox) ghostRepliesBox.classList.add("is_hidden");
+            return;
+        }
+
+        // ghostMode === "race"
+        if (ghostResultPanelTitle) {
+            ghostResultPanelTitle.textContent = iWon
+                ? "你贏了！留句話回去嗆他"
+                : "差一點！留句話或再挑戰一次";
+        }
+        renderGhostRepliesList(activeGhostRecord && activeGhostRecord.replies);
+        if (ghostShareUrlInput && activeGhostRecord && activeGhostRecord.id) {
+            ghostShareUrlInput.value = buildGhostShareUrl(activeGhostRecord.id);
+            if (ghostShareBox) ghostShareBox.classList.remove("is_hidden");
+        }
+        if (btnGhostSubmitTaunt && activeGhostRecord && activeGhostRecord.id) {
+            btnGhostSubmitTaunt.textContent = "送出嗆聲";
+            btnGhostSubmitTaunt.disabled = false;
+            btnGhostSubmitTaunt.onclick = () => {
+                const msg = (ghostTauntInput && ghostTauntInput.value.trim()) || "";
+                if (!msg) {
+                    showToast("請先輸入一句留言");
+                    return;
+                }
+                btnGhostSubmitTaunt.disabled = true;
+                btnGhostSubmitTaunt.textContent = "送出中...";
+                if (typeof _Call_TCTC_Server_Api === "function") {
+                    _Call_TCTC_Server_Api("/api/ghost-challenge", {
+                        action: "reply",
+                        ghostId: activeGhostRecord.id,
+                        name: myName,
+                        wpm: myWpm,
+                        acc: myAcc,
+                        didWin: Boolean(iWon),
+                        message: msg
+                    }).then((res) => {
+                        if (res && res.ok && res.data && Array.isArray(res.data.replies)) {
+                            activeGhostRecord.replies = res.data.replies;
+                            renderGhostRepliesList(res.data.replies);
+                            if (ghostTauntInput) ghostTauntInput.value = "";
+                            btnGhostSubmitTaunt.textContent = "已送出";
+                            showToast("嗆聲已送出！");
+                            return;
+                        }
+                        btnGhostSubmitTaunt.disabled = false;
+                        btnGhostSubmitTaunt.textContent = "送出嗆聲";
+                        showToast(res && res.fallback ? "請於正式站送出留言" : "送出失敗，請稍後再試");
+                    });
+                }
+            };
+        }
+    }
+
+    function maybeLoadGhostChallengeBanner() {
+        const params = new URLSearchParams(location.search);
+        const ghostId = (params.get("ghost") || "").trim().toUpperCase();
+        if (!ghostId || !/^[A-Z0-9]{4,12}$/.test(ghostId) || !screenLobby) return;
+
+        const dbBase = "https://tctc-official-default-rtdb.asia-southeast1.firebasedatabase.app";
+        fetch(`${dbBase}/ghost_challenges/${ghostId}.json`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((record) => {
+                if (!record || !record.text) {
+                    showToast("找不到這份幽靈挑戰或連結已失效");
+                    return;
+                }
+                const old = document.getElementById("ghost_invite_banner");
+                if (old) old.remove();
+
+                const safeName = escapeHtml(String(record.name || "好友").slice(0, 16));
+                const safeTaunt = escapeHtml(String(record.taunt || "敢不敢來贏我？").slice(0, 40));
+                const safeDiff = DIFF_LABELS[record.difficulty] || "初級";
+                const replies = Array.isArray(record.replies) ? record.replies : [];
+
+                const banner = document.createElement("div");
+                banner.id = "ghost_invite_banner";
+                banner.className = "ghost_invite_banner";
+                banner.innerHTML = `
+                    <div class="ghost_invite_main">
+                        <div class="ghost_invite_eyebrow">👻 幽靈挑戰戰帖 · ${safeDiff}</div>
+                        <div class="ghost_invite_title">「${safeName}」打出 <strong>${Math.round(Number(record.wpm) || 0)} WPM</strong>（正確率 ${Math.round(Number(record.acc) || 0)}%）</div>
+                        <div class="ghost_invite_taunt">「${safeTaunt}」</div>
+                        ${replies.length > 0 ? `<div class="ghost_invite_replies_hint">已有 ${replies.length} 則交手嗆聲</div>` : ""}
+                    </div>
+                    <div class="ghost_invite_actions">
+                        <button type="button" class="battle_primary_btn ghost_cta_btn" id="btn_accept_ghost_invite">接受幽靈挑戰</button>
+                        <button type="button" class="battle_ghost_btn" id="btn_dismiss_ghost_invite">收起</button>
+                    </div>
+                `;
+                screenLobby.insertBefore(banner, screenLobby.firstChild);
+
+                const acceptBtn = document.getElementById("btn_accept_ghost_invite");
+                const dismissBtn = document.getElementById("btn_dismiss_ghost_invite");
+                if (acceptBtn) {
+                    acceptBtn.addEventListener("click", () => {
+                        banner.remove();
+                        startGhostRaceMatch(record);
+                    });
+                }
+                if (dismissBtn) {
+                    dismissBtn.addEventListener("click", () => banner.remove());
+                }
+            })
+            .catch(() => {});
     }
 
     initPage();

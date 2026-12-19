@@ -894,25 +894,8 @@ function Sync_Pending_Online_Time() {
         if (apiRes.ok) {
             const still_pending = Number(localStorage.getItem(PENDING_KEY)) || 0
             localStorage.setItem(PENDING_KEY, Math.max(0, still_pending - pending_seconds))
-            _online_time_sync_in_flight = null
-            return
         }
-        if (!apiRes.fallback) {
-            _online_time_sync_in_flight = null
-            return
-        }
-        return new Promise(function (resolve) {
-            tctc_db.ref(`player_stats/${anon_id}/online_seconds`).transaction(function (current) {
-                return (current || 0) + pending_seconds
-            }, function (error, committed) {
-                if (!error && committed) {
-                    const still_pending = Number(localStorage.getItem(PENDING_KEY)) || 0
-                    localStorage.setItem(PENDING_KEY, Math.max(0, still_pending - pending_seconds))
-                }
-                _online_time_sync_in_flight = null
-                resolve()
-            })
-        })
+        _online_time_sync_in_flight = null
     })
 
     Get_Player_Display_Name(function (name) {
@@ -946,29 +929,8 @@ function Sync_Pending_Page_Views() {
         if (apiRes.ok) {
             const still_pending = Math.floor(Number(localStorage.getItem(PENDING_VIEWS_KEY)) || 0)
             localStorage.setItem(PENDING_VIEWS_KEY, Math.max(0, still_pending - pending_views))
-            _page_views_sync_in_flight = null
-            return
         }
-        if (!apiRes.fallback) {
-            _page_views_sync_in_flight = null
-            return
-        }
-        return new Promise(function (resolve) {
-            tctc_db.ref("site_meta/total_page_views").transaction(function (current) {
-                return (current || 0) + pending_views
-            }, function (error, committed) {
-                if (!error && committed) {
-                    const still_pending = Math.floor(Number(localStorage.getItem(PENDING_VIEWS_KEY)) || 0)
-                    localStorage.setItem(PENDING_VIEWS_KEY, Math.max(0, still_pending - pending_views))
-                }
-                tctc_db.ref(`player_stats/${anon_id}/page_views`).transaction(function (current) {
-                    return (current || 0) + pending_views
-                }, function () {
-                    _page_views_sync_in_flight = null
-                    resolve()
-                })
-            })
-        })
+        _page_views_sync_in_flight = null
     })
 
     Get_Player_Display_Name(function (name) {
