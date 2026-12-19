@@ -1337,10 +1337,16 @@
         }
 
         const activeSpan = charSpans[Math.min(alignment.targetPointer, targetLen - 1)];
-        if (activeSpan) {
-            const topOffset = activeSpan.offsetTop - arenaTextStage.offsetTop;
-            if (topOffset > arenaTextStage.scrollTop + arenaTextStage.clientHeight - 70 || topOffset < arenaTextStage.scrollTop) {
-                arenaTextStage.scrollTop = Math.max(0, topOffset - 60);
+        if (activeSpan && arenaTextStage) {
+            const stageRect = arenaTextStage.getBoundingClientRect();
+            const spanRect = activeSpan.getBoundingClientRect();
+            const topInStage = spanRect.top - stageRect.top + arenaTextStage.scrollTop;
+            const bottomInStage = spanRect.bottom - stageRect.top + arenaTextStage.scrollTop;
+            const visibleH = arenaTextStage.clientHeight;
+            const marginBottom = Math.min(56, Math.max(24, visibleH * 0.32));
+            const marginTop = Math.min(36, Math.max(12, visibleH * 0.22));
+            if (bottomInStage > arenaTextStage.scrollTop + visibleH - marginBottom || topInStage < arenaTextStage.scrollTop + marginTop) {
+                arenaTextStage.scrollTop = Math.max(0, topInStage - marginTop);
             }
         }
 
