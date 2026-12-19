@@ -6922,7 +6922,18 @@ html[data-theme="dark"] {
     flex: 1 1 260px;
     min-width: 0;
 }
+.ghost_svg_icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    display: inline-block;
+    vertical-align: -2px;
+    margin-right: 4px;
+    color: var(--ghost-accent);
+}
 .ghost_invite_eyebrow {
+    display: inline-flex;
+    align-items: center;
     font-size: 0.76rem;
     font-weight: 700;
     color: var(--ghost-accent);
@@ -6995,6 +7006,8 @@ html[data-theme="dark"] {
     text-overflow: ellipsis;
 }
 .ghost_lane_name.is_ghost {
+    display: inline-flex;
+    align-items: center;
     color: var(--ghost-accent);
 }
 .ghost_lane_track {
@@ -7054,24 +7067,50 @@ html[data-theme="dark"] {
     border-color: var(--ghost-accent-border);
 }
 
-/* 文章裡直接移動的幽靈游標（超顯眼！） */
-.arena_text_display .b_char.is_ghost_cursor {
+/* 文章裡平滑移動的幽靈游標（獨立覆蓋層 + 穩定底色，零閃爍！） */
+.arena_text_stage {
     position: relative;
-    background-color: var(--ghost-accent-bg) !important;
-    box-shadow: inset -2px 0 0 var(--ghost-accent), 0 0 0 1px var(--ghost-accent-border);
-    border-radius: 4px;
 }
-.arena_text_display .b_char.is_ghost_cursor::before {
-    content: "👻";
+.ghost_caret_overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 2.5px;
+    pointer-events: none;
+    z-index: 6;
+    transition: transform 130ms linear, height 130ms linear;
+    will-change: transform;
+}
+.ghost_caret_line {
+    display: block;
+    width: 2.5px;
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--ghost-accent);
+    box-shadow: 0 0 8px var(--ghost-glow);
+}
+.ghost_caret_head {
     position: absolute;
     left: 50%;
-    top: -1.15em;
+    top: -15px;
     transform: translateX(-50%);
-    font-size: 0.72rem;
-    line-height: 1;
-    pointer-events: none;
-    filter: drop-shadow(0 2px 4px var(--ghost-glow));
-    z-index: 5;
+    width: 15px;
+    height: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ghost-accent);
+    filter: drop-shadow(0 1px 4px var(--ghost-glow));
+}
+.ghost_caret_head svg {
+    width: 15px;
+    height: 15px;
+    display: block;
+}
+.arena_text_display .b_char.is_ghost_cursor {
+    background-color: var(--ghost-accent-bg) !important;
+    box-shadow: inset 0 -2px 0 var(--ghost-accent);
+    border-radius: 4px;
 }
 
 /* 結算嗆聲與連結分享面板 */
@@ -7084,6 +7123,37 @@ html[data-theme="dark"] {
     border-radius: 14px;
     background-color: var(--bg-surface);
     border: 1.5px solid var(--ghost-accent-border);
+}
+.ghost_creator_taunt_box {
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background-color: var(--ghost-accent-bg);
+    border: 1.5px solid var(--ghost-accent-border);
+    text-align: center;
+}
+.ghost_creator_taunt_box.is_defeat {
+    border-color: var(--ghost-accent);
+    box-shadow: 0 8px 24px var(--ghost-glow);
+}
+.ghost_creator_taunt_box.is_victory {
+    opacity: 0.85;
+}
+.ghost_creator_taunt_label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ghost-accent);
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+}
+.ghost_creator_taunt_text {
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    line-height: 1.45;
 }
 .ghost_result_head {
     display: flex;
@@ -7190,6 +7260,137 @@ html[data-theme="dark"] {
     margin: 0;
     font-size: 0.88rem;
     color: var(--ink-primary);
+}
+
+/* 幽靈戰帖橫幅內的即時戰況與回覆 */
+.ghost_invite_replies_wrap {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-hairline);
+}
+.ghost_invite_replies_label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+}
+.ghost_invite_replies_list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+/* 大廳「我發起的幽靈戰帖」收件匣 */
+.ghost_my_list_wrap {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-hairline);
+}
+.ghost_my_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.ghost_my_heading {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    letter-spacing: 0.03em;
+}
+.ghost_my_items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.ghost_my_item {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    transition: border-color 140ms ease;
+}
+.ghost_my_item.has_unread {
+    border-color: var(--ghost-accent);
+    box-shadow: 0 4px 16px var(--ghost-glow);
+}
+.ghost_my_item_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.ghost_my_item_info {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.ghost_my_id {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ghost-accent);
+    background-color: var(--ghost-accent-bg);
+    border: 1px solid var(--ghost-accent-border);
+    padding: 2px 7px;
+    border-radius: 6px;
+}
+.ghost_my_meta {
+    font-size: 0.84rem;
+    color: var(--ink-secondary);
+}
+.ghost_my_meta strong {
+    color: var(--ink-primary);
+}
+.ghost_new_badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #FFFFFF;
+    background-color: var(--ghost-accent);
+}
+.ghost_my_actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.ghost_my_subrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 0.8rem;
+    color: var(--ink-secondary);
+}
+.ghost_my_taunt {
+    color: var(--ink-primary);
+    font-weight: 500;
+}
+.ghost_my_summary {
+    color: var(--ink-muted);
+    font-size: 0.76rem;
+}
+.ghost_my_replies {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border-hairline);
 }
 
 @media (max-width: 600px) {
