@@ -119,7 +119,12 @@ export async function onRequestPost(context) {
         metaUpdates.last_battle_ts = now;
 
     } else if (action === "daily_login") {
-        if (now - (Number(meta.last_daily_ts) || 0) < 20 * 60 * 60 * 1000) {
+        const lastDailyTs = Number(meta.last_daily_ts) || 0;
+        const taipeiOffsetMs = 8 * 60 * 60 * 1000;
+        const oneDayMs = 24 * 60 * 60 * 1000;
+        const todayIdx = Math.floor((now + taipeiOffsetMs) / oneDayMs);
+        const lastDailyIdx = lastDailyTs > 0 ? Math.floor((lastDailyTs + taipeiOffsetMs) / oneDayMs) : -1;
+        if (todayIdx <= lastDailyIdx) {
             return jsonResponse({ ok: true, xp_before: 0, xp_after: 0, gained: 0, duplicate: true });
         }
         xpAmount = SERVER_XP_TABLE.daily_login;
