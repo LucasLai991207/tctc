@@ -856,20 +856,24 @@ function Sync_XP(amount, meta){
                     })
                 }).then(function(res){
                     if(res.status === 404 || res.status === 503){
-                        // 本機靜態預覽或 Cloudflare 尚未設定環境變數時，自動降級回前端寫入
+                        console.warn("[award-xp] 後端未啟用或環境變數未設定（HTTP " + res.status + "），暫時降級走前端寫入")
                         return _Sync_XP_Direct_Fallback(anon_id, amount)
                     }
                     if(!res.ok){
-                        console.warn("[award-xp] 後端拒絕發放 XP，狀態碼：", res.status)
-                        return null
+                        return res.text().then(function(txt){
+                            console.warn("[award-xp] 後端拒絕發放 XP（HTTP " + res.status + "）：", txt)
+                            return null
+                        })
                     }
                     return res.json().then(function(data){
+                        console.log("[award-xp] 後端發放成功：", data)
                         if(data && data.ok && data.gained > 0){
                             _Dispatch_XP_Update_UI(data.xp_before || 0, data.xp_after || 0)
                         }
                         return data
                     })
-                }).then(resolve).catch(function(){
+                }).then(resolve).catch(function(err){
+                    console.warn("[award-xp] 呼叫後端失敗，暫時降級走前端寫入：", err)
                     resolve(_Sync_XP_Direct_Fallback(anon_id, amount))
                 })
             }
