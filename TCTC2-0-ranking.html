@@ -87,7 +87,10 @@
                 <div class="lobby_top_bar">
                     <h1 class="lobby_page_title">排行榜</h1>
                     <div class="ranking_top_actions">
-                        <p class="ranking_total_views" id="ranking_total_views">網站總瀏覽次數：載入中...</p>
+                        <div class="ranking_site_meta_wrap" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px;">
+                            <p class="ranking_total_views" id="ranking_total_views" style="margin:0;">網站總瀏覽次數：載入中...</p>
+                            <p class="ranking_total_views" id="ranking_total_chars" style="margin:0;">全站累積打字：載入中...</p>
+                        </div>
                         <div class="main_lobby_back_to_intro_button" onclick="Go_Back_From_Ranking()">
                             <img src="back_pointer_gold.png" alt="返回">
                             <span>返回</span>
@@ -130,6 +133,7 @@
                         </div>
                         <div class="ranking_metric_group">
                             <span class="ranking_metric_group_label">活躍度</span>
+                            <button type="button" class="ranking_select" id="ranking_player_metric_chars" onclick="Switch_Player_Metric('total_chars_typed')">累積鍵數</button>
                             <button type="button" class="ranking_select" id="ranking_player_metric_online" onclick="Switch_Player_Metric('online_seconds')">在線時長</button>
                             <button type="button" class="ranking_select" id="ranking_player_metric_views" onclick="Switch_Player_Metric('page_views')">瀏覽次數</button>
                             <button type="button" class="ranking_select" id="ranking_player_metric_streak" onclick="Switch_Player_Metric('streak_longest')">連續登入</button>
@@ -250,7 +254,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
-    <script src="TCTC2-0-firebase.js?v=6"></script>
+    <script src="TCTC2-0-firebase.js?v=8"></script>
     <!-- 【新增】帳號系統：nav 上的帳號按鈕跟登入/註冊彈窗 -->
     <script src="TCTC2-0-auth_ui.js"></script>
 

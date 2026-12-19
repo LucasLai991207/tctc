@@ -6786,3 +6786,77 @@ body.paper_subpage .achv_badge_caption {
         grid-template-columns: 1fr !important;
     }
 }
+
+/* ============================================================
+   首頁全站即時數據帶（Paper & Ink 編輯部風格）
+   ============================================================ */
+.home_metrics_band {
+    max-width: 1120px;
+    margin: 0 auto 40px;
+    padding: 0 28px;
+    box-sizing: border-box;
+}
+
+.home_metrics_inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 16px;
+    padding: 26px 20px;
+}
+
+.home_metric_item {
+    flex: 1 1 0;
+    text-align: center;
+    padding: 0 14px;
+}
+
+.home_metric_num {
+    font-family: var(--font-display, "Noto Serif TC", serif);
+    font-size: clamp(1.6rem, 3vw, 2.35rem);
+    font-weight: 700;
+    color: var(--ink-primary);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+}
+
+.home_metric_num small {
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--accent-gold);
+    margin-left: 5px;
+}
+
+.home_metric_label {
+    margin-top: 6px;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+    letter-spacing: 0.06em;
+}
+
+.home_metric_divider {
+    width: 1px;
+    height: 44px;
+    background-color: var(--border-hairline);
+    flex-shrink: 0;
+}
+
+@media (max-width: 720px) {
+    .home_metrics_band {
+        padding: 0 16px;
+        margin-bottom: 28px;
+    }
+    .home_metrics_inner {
+        flex-direction: column;
+        gap: 18px;
+        padding: 22px 16px;
+    }
+    .home_metric_divider {
+        width: 64%;
+        height: 1px;
+    }
+}
