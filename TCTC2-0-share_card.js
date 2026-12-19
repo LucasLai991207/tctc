@@ -457,7 +457,7 @@ async function Generate_Result_Share_Card(options, themeOverride){
 
     ctx.fillStyle = T.inkMuted
     ctx.font = `500 19px ${FONT}`
-    ctx.fillText(`tctc-typing.pages.dev  ·  ${played_date}`, innerL, footerY)
+    ctx.fillText(`tctc-typing.com  ·  ${played_date}`, innerL, footerY)
 
     ctx.textAlign = "right"
     ctx.fillStyle = T.gold
