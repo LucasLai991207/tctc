@@ -3161,15 +3161,29 @@
             bot.wpm = gWpm;
             bot.acc = Number(activeGhostRecord.acc) || 96;
 
-            updateGhostRaceVisuals(Number(latestStatsPayload.correctChars) || 0, gChars);
+            const myCorrectNow = (latestStatsPayload && Number(latestStatsPayload.correctChars)) || 0;
+            updateGhostRaceVisuals(myCorrectNow, gChars);
             renderCompactRaceBoard(Object.values(currentRoomData.players));
 
-            if (activeGhostRecord.finished && gChars >= total && !bot.finished) {
+            const recordedDurationMs = Number(activeGhostRecord.durationMs) || 0;
+            const ghostReachedEnd = activeGhostRecord.finished && (
+                gChars >= total || (recordedDurationMs > 0 && elapsedMs >= recordedDurationMs)
+            );
+            if (ghostReachedEnd && !bot.finished) {
+                bot.correctChars = total;
+                bot.typedChars = total;
+                bot.progress = 100;
+                bot.wpm = Number(activeGhostRecord.wpm) || gWpm;
                 bot.finished = true;
-                bot.finishTimeMs = elapsedMs;
+                bot.finishTimeMs = recordedDurationMs || elapsedMs;
+                if (latestStatsPayload && currentRoomData.players[myPlayerId]) {
+                    Object.assign(currentRoomData.players[myPlayerId], latestStatsPayload);
+                }
                 currentRoomData.winnerId = localBotId;
                 currentRoomData.status = "finished";
-                finishLocalMatch(currentRoomData);
+                clearInterval(ghostReplayTimerId);
+                ghostReplayTimerId = null;
+                handleRoomSnapshot(currentRoomData);
             }
         }, 120);
     }
@@ -3537,15 +3551,14 @@
         }
 
         // ghostMode === "race"
+        // 發起人的嗆聲只在挑戰者「輸掉」時才揭曉，贏了就不顯示
         if (ghostCreatorTauntBox && ghostCreatorTauntLabel && ghostCreatorTauntText && activeGhostRecord) {
             const creatorName = String(activeGhostRecord.name || "好友").slice(0, 16);
             const creatorTaunt = String(activeGhostRecord.taunt || "").trim();
-            if (creatorTaunt) {
-                ghostCreatorTauntBox.classList.remove("is_hidden", "is_defeat", "is_victory");
-                ghostCreatorTauntBox.classList.add(iWon ? "is_victory" : "is_defeat");
-                ghostCreatorTauntLabel.innerHTML = iWon
-                    ? `${GHOST_SVG_INLINE}「${escapeHtml(creatorName)}」原本放話`
-                    : `${GHOST_SVG_INLINE}「${escapeHtml(creatorName)}」給你的嗆聲`;
+            if (!iWon && creatorTaunt) {
+                ghostCreatorTauntBox.classList.remove("is_hidden", "is_victory");
+                ghostCreatorTauntBox.classList.add("is_defeat");
+                ghostCreatorTauntLabel.innerHTML = `${GHOST_SVG_INLINE}「${escapeHtml(creatorName)}」給你的嗆聲`;
                 ghostCreatorTauntText.textContent = `「${creatorTaunt}」`;
             } else {
                 ghostCreatorTauntBox.classList.add("is_hidden");
@@ -3664,7 +3677,7 @@
                         <div class="ghost_invite_main">
                             <div class="ghost_invite_eyebrow">${GHOST_SVG_INLINE}幽靈挑戰戰帖 · ${safeDiff}</div>
                             <div class="ghost_invite_title">「${safeName}」打出 <strong>${Math.round(Number(record.wpm) || 0)} WPM</strong>（正確率 ${Math.round(Number(record.acc) || 0)}%）</div>
-                            <div class="ghost_invite_taunt">「${safeTaunt}」</div>
+                            <div class="ghost_invite_replies_hint">輸給他的幽靈才會解鎖他留下的嗆聲</div>
                             ${repliesBlockHtml}
                         </div>
                         <div class="ghost_invite_actions">
