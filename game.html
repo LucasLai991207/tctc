@@ -1498,7 +1498,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
-    <script src="TCTC2-0-firebase.js?v=10"></script>
+    <script src="TCTC2-0-firebase.js?v=11"></script>
     <script src="TCTC2-0-xp_display.js"></script>
 
     <script src="TCTC2-0-auth_ui.js"></script>
@@ -2492,7 +2492,10 @@
         // 速度挑戰關卡（高級關卡）也一律是輸入框，沒有逐字注音選項，一定回傳 true
         // 綜合練習關卡（中級關卡）則要看玩家目前選擇的 medium_input_mode
         function Is_Mobile_Device(){
-            return window.innerWidth <= 768 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
+            const isCoarsePointer = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
+            const isMobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "")
+            const isIPadDesktop = navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1
+            return isCoarsePointer || isMobileUA || isIPadDesktop
         }
 
         function Is_Box_Input_Stage(stage){
@@ -3437,7 +3440,7 @@
                 return
             }
 
-            const is_mobile_device = window.innerWidth <= 768 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
+            const is_mobile_device = Is_Mobile_Device()
             if (is_mobile_device && typeof get_difficulty_by_stageid === "function" && get_difficulty_by_stageid(stage.id) === "easy") {
                 Show_Mobile_Easy_Blocked()
                 return
