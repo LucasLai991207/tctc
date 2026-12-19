@@ -303,6 +303,60 @@ function Claim_Username(name, callback) {
     })
 }
 
+// ===== 共用後端 API 呼叫器（Cloudflare Pages Functions）=====
+// 回傳 Promise<{ ok: true, data } | { fallback: true } | { ok: false, status }>
+function _Call_TCTC_Server_Api(endpoint, payload) {
+    const anon_id = Get_Anon_Id()
+    if (!anon_id) return Promise.resolve({ ok: false, status: 0 })
+    const isHttp = window.location.protocol === "https:" || window.location.protocol === "http:"
+    if (!isHttp || typeof firebase === "undefined" || !firebase.auth) {
+        return Promise.resolve({ fallback: true })
+    }
+
+    return new Promise(function (resolve) {
+        const send = function (user) {
+            if (!user || typeof user.getIdToken !== "function") {
+                resolve({ fallback: true })
+                return
+            }
+            user.getIdToken().then(function (idToken) {
+                return fetch(endpoint, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + idToken
+                    },
+                    body: JSON.stringify(Object.assign({ anon_id: anon_id }, payload))
+                })
+            }).then(function (res) {
+                if (res.status === 404 || res.status === 503) {
+                    resolve({ fallback: true })
+                    return
+                }
+                if (!res.ok) {
+                    res.text().then(function (txt) {
+                        console.warn(`[api] ${endpoint} 拒絕請求 (HTTP ${res.status}):`, txt)
+                        resolve({ ok: false, status: res.status })
+                    }).catch(function () { resolve({ ok: false, status: res.status }) })
+                    return
+                }
+                res.json().then(function (data) {
+                    resolve({ ok: true, data: data })
+                }).catch(function () { resolve({ ok: true, data: {} }) })
+            }).catch(function () {
+                resolve({ fallback: true })
+            })
+        }
+
+        const curUser = firebase.auth().currentUser || _tctc_current_auth_user
+        if (curUser) {
+            send(curUser)
+        } else {
+            _tctc_auth_ready_waiters.push(send)
+        }
+    })
+}
+
 function _Submit_Best_Score(node_path, id, wpm, acc, raw_stats) {
     if (!id || typeof wpm !== "number" || isNaN(wpm)) {
         console.log(`[leaderboard] 上傳失敗：id 或 wpm 格式不對`, id, wpm)
@@ -312,45 +366,64 @@ function _Submit_Best_Score(node_path, id, wpm, acc, raw_stats) {
     return new Promise(function (resolve) {
         Get_Player_Display_Name(function (player_name) {
             const public_id = Get_Public_Id()
-            const entry_ref = tctc_db.ref(`${node_path}/${id}/${public_id}`)
+            const safe_acc = (typeof acc === "number" && !isNaN(acc)) ? acc : 0
+            const apiAction = node_path === "challenge_leaderboard" ? "challenge_leaderboard" : "main_leaderboard"
 
-            entry_ref.transaction(function (current) {
-                if (!current) {
+            _Call_TCTC_Server_Api("/api/submit-score", {
+                action: apiAction,
+                bucket_id: id,
+                public_id: public_id,
+                name: player_name,
+                wpm: wpm,
+                acc: safe_acc,
+                raw_stats: raw_stats || null
+            }).then(function (apiRes) {
+                if (apiRes.ok) {
+                    console.log(`[leaderboard] 後端已同步（${node_path}，暱稱：${player_name}）：${id} - ${wpm} WPM`)
+                    resolve()
+                    return
+                }
+                if (!apiRes.fallback) {
+                    resolve()
+                    return
+                }
+
+                const entry_ref = tctc_db.ref(`${node_path}/${id}/${public_id}`)
+                entry_ref.transaction(function (current) {
+                    if (!current) {
+                        const entry = {
+                            name: player_name,
+                            wpm: wpm,
+                            acc: safe_acc,
+                            timestamp: firebase.database.ServerValue.TIMESTAMP
+                        }
+                        if (raw_stats) Object.assign(entry, raw_stats)
+                        return entry
+                    }
+
+                    const is_new_best = wpm > current.wpm
                     const entry = {
                         name: player_name,
-                        wpm: wpm,
-                        acc: (typeof acc === "number" && !isNaN(acc)) ? acc : 0,
-                        timestamp: firebase.database.ServerValue.TIMESTAMP
+                        wpm: is_new_best ? wpm : current.wpm,
+                        acc: is_new_best ? safe_acc : current.acc,
+                        timestamp: is_new_best ? firebase.database.ServerValue.TIMESTAMP : current.timestamp
                     }
-                    if (raw_stats) Object.assign(entry, raw_stats)
+                    if (is_new_best && raw_stats) {
+                        Object.assign(entry, raw_stats)
+                    } else if (!is_new_best) {
+                        ;["correct", "wrong", "duration_seconds", "correction_count", "skip_count"].forEach(function (k) {
+                            if (current[k] !== undefined) entry[k] = current[k]
+                        })
+                    }
                     return entry
-                }
-
-                const is_new_best = wpm > current.wpm
-
-                const entry = {
-                    name: player_name,
-                    wpm: is_new_best ? wpm : current.wpm,
-                    acc: is_new_best ? ((typeof acc === "number" && !isNaN(acc)) ? acc : 0) : current.acc,
-                    timestamp: is_new_best ? firebase.database.ServerValue.TIMESTAMP : current.timestamp
-                }
-                if (is_new_best && raw_stats) {
-                    Object.assign(entry, raw_stats)
-                } else if (!is_new_best) {
-
-                    ;["correct", "wrong", "duration_seconds", "correction_count", "skip_count"].forEach(function (k) {
-                        if (current[k] !== undefined) entry[k] = current[k]
-                    })
-                }
-                return entry
-            }, function (error, committed) {
-                if (error) {
-                    console.log(`[leaderboard] 上傳分數發生錯誤（${node_path}）：`, error)
-                } else if (committed) {
-                    console.log(`[leaderboard] 已同步（${node_path}，暱稱：${player_name}）：${id} - ${wpm} WPM`)
-                }
-
-                resolve()
+                }, function (error, committed) {
+                    if (error) {
+                        console.log(`[leaderboard] 上傳分數發生錯誤（${node_path}）：`, error)
+                    } else if (committed) {
+                        console.log(`[leaderboard] 已同步（${node_path}，暱稱：${player_name}）：${id} - ${wpm} WPM`)
+                    }
+                    resolve()
+                })
             })
         })
     })
@@ -464,72 +537,12 @@ function Submit_Challenge_Score_To_Leaderboard(comboId, wpm, acc, raw_stats) {
         return Promise.resolve()
     }
 
-    const anon_id = Get_Anon_Id()
-    if (anon_id && typeof wpm === "number" && !isNaN(wpm)) {
-        tctc_db.ref(`player_stats/${anon_id}/best_challenge_wpm`).transaction(function (current) {
-            return Math.max(current || 0, wpm)
-        }).catch(function (error) {
-            console.log("[player_stats] best_challenge_wpm 同步失敗：", error)
-        })
-
-        const CHALLENGE_WPM_STREAK_LENGTH = 7
-
-        tctc_db.ref(`player_stats/${anon_id}/recent_challenge_wpm_window`).transaction(function (current) {
-            const window = Array.isArray(current) ? current.slice() : []
-            window.push(wpm)
-            if (window.length > CHALLENGE_WPM_STREAK_LENGTH) window.shift()
-            return window
-        }).then(function (result) {
-            if (!result.committed) return
-            const window = result.snapshot.val() || []
-            if (window.length < CHALLENGE_WPM_STREAK_LENGTH) return
-
-            const windowMin = Math.min.apply(null, window)
-            return tctc_db.ref(`player_stats/${anon_id}/high_wpm_streak`).transaction(function (current) {
-                return Math.max(current || 0, windowMin)
-            })
-        }).catch(function (error) {
-            console.log("[player_stats] WPM 連續紀錄同步失敗：", error)
-        })
-    }
-
-    const CHALLENGE_ACC_STREAK_THRESHOLD = 90
-
-    if (anon_id && typeof acc === "number" && !isNaN(acc)) {
-
-        tctc_db.ref(`player_stats/${anon_id}/best_challenge_acc`).transaction(function (current) {
-            return Math.max(current || 0, acc)
-        }).catch(function (error) {
-            console.log("[player_stats] best_challenge_acc 同步失敗：", error)
-        })
-
-        if (acc >= 100) {
-            tctc_db.ref(`player_stats/${anon_id}/perfect_challenge_count`).transaction(function (current) {
-                return (current || 0) + 1
-            }).catch(function (error) {
-                console.log("[player_stats] perfect_challenge_count 同步失敗：", error)
-            })
-        }
-
-        tctc_db.ref(`player_stats/${anon_id}/challenge_acc_streak_current`).transaction(function (current) {
-            return acc >= CHALLENGE_ACC_STREAK_THRESHOLD ? (current || 0) + 1 : 0
-        }).then(function (result) {
-            if (!result.committed) return
-            const newStreak = result.snapshot.val() || 0
-            return tctc_db.ref(`player_stats/${anon_id}/high_acc_challenge_streak`).transaction(function (current) {
-                return Math.max(current || 0, newStreak)
-            })
-        }).catch(function (error) {
-            console.log("[player_stats] 正確率連續紀錄同步失敗：", error)
-        })
-    }
-
-    if(typeof ACHV_Schedule_Notify_Check === "function"){
-        ACHV_Schedule_Notify_Check()
-    }
-
     const bucket_id = Resolve_Leaderboard_Bucket_Id(comboId, is_mobile ? "mobile" : "desktop")
-    return _Submit_Best_Score("challenge_leaderboard", bucket_id, wpm, acc, raw_stats)
+    return _Submit_Best_Score("challenge_leaderboard", bucket_id, wpm, acc, raw_stats).then(function () {
+        if (typeof ACHV_Schedule_Notify_Check === "function") {
+            ACHV_Schedule_Notify_Check()
+        }
+    })
 }
 function Get_Challenge_Leaderboard(comboId, callback, limit, deviceMode) {
     const bucket_id = Resolve_Leaderboard_Bucket_Id(comboId, deviceMode || "desktop")
@@ -541,71 +554,29 @@ function Sync_Player_Stats(wpm, acc) {
     if (Is_Mobile_Leaderboard_Device() && wpm > MOBILE_LEADERBOARD_MAX_WPM) return Promise.resolve()
 
     const anon_id = Get_Anon_Id()
-    const base_ref = tctc_db.ref(`player_stats/${anon_id}`)
     const acc_value = (typeof acc === "number" && !isNaN(acc)) ? acc : 0
+    const public_id = Get_Public_Id()
 
-    const wpm_chain_promise = new Promise(function (resolve) {
-        base_ref.child("wpm_sum").transaction(function (current) {
-            return (current || 0) + wpm
-        }, function (error, committed, snapshot) {
-            if (error) {
-                console.log("[player_stats] wpm_sum 同步失敗（很可能是 Firebase Rules 還沒加上 player_stats 節點的規則）：", error)
-                resolve()
-                return
-            }
-            if (!committed) { resolve(); return }
-            const new_sum = snapshot.val()
-            base_ref.child("wpm_count").transaction(function (current) {
-                return (current || 0) + 1
-            }, function (error2, committed2, snapshot2) {
-                if (error2) {
-                    console.log("[player_stats] wpm_count 同步失敗：", error2)
+    return new Promise(function (resolve) {
+        Get_Player_Display_Name(function (player_name) {
+            _Call_TCTC_Server_Api("/api/submit-score", {
+                action: "main_stats",
+                wpm: wpm,
+                acc: acc_value,
+                name: player_name,
+                public_id: public_id
+            }).then(function (apiRes) {
+                if (apiRes.ok || !apiRes.fallback) {
                     resolve()
                     return
                 }
-                if (!committed2) { resolve(); return }
-                const new_count = snapshot2.val()
-
-                base_ref.child("avg_wpm").set(Math.round((new_sum / new_count) * 10) / 10).finally(resolve)
+                const base_ref = tctc_db.ref(`player_stats/${anon_id}`)
+                base_ref.child("public_id").set(public_id)
+                base_ref.child("name").set(player_name)
+                base_ref.child("wpm_sum").transaction(function (c) { return (c || 0) + wpm }).finally(resolve)
             })
         })
     })
-
-    const acc_chain_promise = new Promise(function (resolve) {
-        base_ref.child("acc_sum").transaction(function (current) {
-            return (current || 0) + acc_value
-        }, function (error, committed, snapshot) {
-            if (error) {
-                console.log("[player_stats] acc_sum 同步失敗：", error)
-                resolve()
-                return
-            }
-            if (!committed) { resolve(); return }
-            const new_sum = snapshot.val()
-            base_ref.child("acc_count").transaction(function (current) {
-                return (current || 0) + 1
-            }, function (error2, committed2, snapshot2) {
-                if (error2) {
-                    console.log("[player_stats] acc_count 同步失敗：", error2)
-                    resolve()
-                    return
-                }
-                if (!committed2) { resolve(); return }
-                const new_count = snapshot2.val()
-                base_ref.child("avg_acc").set(Math.round((new_sum / new_count) * 10) / 10).finally(resolve)
-            })
-        })
-    })
-
-    const name_promise = new Promise(function (resolve) {
-        Get_Player_Display_Name(function (name) {
-            base_ref.child("name").set(name).finally(resolve)
-        })
-    })
-
-    const public_id_promise = base_ref.child("public_id").set(Get_Public_Id())
-
-    return Promise.all([wpm_chain_promise, acc_chain_promise, name_promise, public_id_promise])
 }
 
 function Sync_Stage_Completion(stageId){
@@ -621,23 +592,31 @@ function Sync_Stage_Completion(stageId){
     const field = `stages_completed_${difficulty}`
     _Ensure_Player_Public_Id(anon_id)
 
-    return tctc_db.ref(`player_stats/${anon_id}/${field}`).transaction(function(current){
-        return (current || 0) + 1
-    }).then(function(result){
-
-        if(result && result.committed && typeof ACHV_Schedule_Notify_Check === "function"){
-            ACHV_Schedule_Notify_Check()
-        }
-
-        if(result && result.committed && typeof CLS_Schedule_Task_Notify_Check === "function"){
-            CLS_Schedule_Task_Notify_Check()
-        }
-
-        if(result && result.committed && typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
+    const onCommitted = function () {
+        if(typeof ACHV_Schedule_Notify_Check === "function") ACHV_Schedule_Notify_Check()
+        if(typeof CLS_Schedule_Task_Notify_Check === "function") CLS_Schedule_Task_Notify_Check()
+        if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
             Sync_XP(XP_CONFIG.actions.stage_first_clear, { action: "stage_first_clear", stageId: stageId })
         }
-    }).catch(function(error){
-        console.warn(`[player_stats] ${field} 同步失敗（很可能是 Firebase Rules 還沒加上這個欄位的規則）：`, error.message)
+    }
+
+    return _Call_TCTC_Server_Api("/api/submit-score", {
+        action: "stage_completion",
+        difficulty: difficulty,
+        stageId: stageId
+    }).then(function (apiRes) {
+        if (apiRes.ok) {
+            if (!apiRes.data || !apiRes.data.duplicate) onCommitted()
+            return
+        }
+        if (!apiRes.fallback) return
+        return tctc_db.ref(`player_stats/${anon_id}/${field}`).transaction(function(current){
+            return (current || 0) + 1
+        }).then(function(result){
+            if(result && result.committed) onCommitted()
+        }).catch(function(error){
+            console.warn(`[player_stats] ${field} 同步失敗：`, error.message)
+        })
     })
 }
 
@@ -650,24 +629,31 @@ function Sync_Chars_Typed(charCount){
     const rounded = Math.round(charCount)
     _Ensure_Player_Public_Id(anon_id)
 
-    return tctc_db.ref(`player_stats/${anon_id}/total_chars_typed`).transaction(function(current){
-        return (current || 0) + rounded
-    }).then(function(result){
-
-        if(result && result.committed && typeof ACHV_Schedule_Notify_Check === "function"){
-            ACHV_Schedule_Notify_Check()
-        }
-
-        if(result && result.committed && typeof CLS_Schedule_Task_Notify_Check === "function"){
-            CLS_Schedule_Task_Notify_Check()
-        }
-
-        if(result && result.committed && typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
+    const onCommitted = function () {
+        if(typeof ACHV_Schedule_Notify_Check === "function") ACHV_Schedule_Notify_Check()
+        if(typeof CLS_Schedule_Task_Notify_Check === "function") CLS_Schedule_Task_Notify_Check()
+        if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
             const chars_xp = Math.floor(rounded / XP_CONFIG.actions.chars_per_xp)
             if(chars_xp > 0) Sync_XP(chars_xp, { action: "chars_bonus", chars: rounded })
         }
-    }).catch(function(error){
-        console.warn("[player_stats] total_chars_typed 同步失敗（很可能是 Firebase Rules 還沒加上這個欄位的規則）：", error.message)
+    }
+
+    return _Call_TCTC_Server_Api("/api/submit-score", {
+        action: "chars_typed",
+        count: rounded
+    }).then(function (apiRes) {
+        if (apiRes.ok) {
+            onCommitted()
+            return
+        }
+        if (!apiRes.fallback) return
+        return tctc_db.ref(`player_stats/${anon_id}/total_chars_typed`).transaction(function(current){
+            return (current || 0) + rounded
+        }).then(function(result){
+            if(result && result.committed) onCommitted()
+        }).catch(function(error){
+            console.warn("[player_stats] total_chars_typed 同步失敗：", error.message)
+        })
     })
 }
 
@@ -680,15 +666,24 @@ function Sync_Zhuyin_Keys_Typed(keyCount){
     const rounded = Math.round(keyCount)
     _Ensure_Player_Public_Id(anon_id)
 
-    return tctc_db.ref(`player_stats/${anon_id}/total_zhuyin_keys_typed`).transaction(function(current){
-        return (current || 0) + rounded
-    }).then(function(result){
-
-        if(result && result.committed && typeof CLS_Schedule_Task_Notify_Check === "function"){
-            CLS_Schedule_Task_Notify_Check()
+    return _Call_TCTC_Server_Api("/api/submit-score", {
+        action: "zhuyin_keys",
+        count: rounded
+    }).then(function (apiRes) {
+        if (apiRes.ok) {
+            if(typeof CLS_Schedule_Task_Notify_Check === "function") CLS_Schedule_Task_Notify_Check()
+            return
         }
-    }).catch(function(error){
-        console.warn("[player_stats] total_zhuyin_keys_typed 同步失敗（很可能是 Firebase Rules 還沒加上這個欄位的規則）：", error.message)
+        if (!apiRes.fallback) return
+        return tctc_db.ref(`player_stats/${anon_id}/total_zhuyin_keys_typed`).transaction(function(current){
+            return (current || 0) + rounded
+        }).then(function(result){
+            if(result && result.committed && typeof CLS_Schedule_Task_Notify_Check === "function"){
+                CLS_Schedule_Task_Notify_Check()
+            }
+        }).catch(function(error){
+            console.warn("[player_stats] total_zhuyin_keys_typed 同步失敗：", error.message)
+        })
     })
 }
 
@@ -699,74 +694,45 @@ function Sync_Achievements_Unlocked(count){
     if(!anon_id) return Promise.resolve()
     _Ensure_Player_Public_Id(anon_id)
 
-    return tctc_db.ref(`player_stats/${anon_id}/achievements_unlocked`).set(Math.round(count))
-        .catch(function(error){
-
-            console.warn("[player_stats] achievements_unlocked 同步失敗（很可能是 Firebase Rules 還沒加上這個欄位的規則）：", error.message)
-        })
+    const rounded = Math.round(count)
+    return _Call_TCTC_Server_Api("/api/sync-activity", {
+        action: "achievements_count",
+        count: rounded
+    }).then(function (apiRes) {
+        if (apiRes.ok || !apiRes.fallback) return
+        return tctc_db.ref(`player_stats/${anon_id}/achievements_unlocked`).set(rounded)
+            .catch(function(error){
+                console.warn("[player_stats] achievements_unlocked 同步失敗：", error.message)
+            })
+    })
 }
 
 function Sync_Challenge_Player_Stats(wpm, acc) {
     if (typeof wpm !== "number" || isNaN(wpm)) return Promise.resolve()
 
     const anon_id = Get_Anon_Id()
-    const base_ref = tctc_db.ref(`player_stats/${anon_id}`)
     const acc_value = (typeof acc === "number" && !isNaN(acc)) ? acc : 0
     _Ensure_Player_Public_Id(anon_id)
 
-    const wpm_chain_promise = new Promise(function (resolve) {
-        base_ref.child("cg_wpm_sum").transaction(function (current) {
-            return (current || 0) + wpm
-        }, function (error, committed, snapshot) {
-            if (error) {
-                console.log("[player_stats] cg_wpm_sum 同步失敗（很可能是 Firebase Rules 還沒加上 cg_wpm_sum 欄位的規則）：", error)
-                resolve()
-                return
-            }
-            if (!committed) { resolve(); return }
-            const new_sum = snapshot.val()
-            base_ref.child("cg_wpm_count").transaction(function (current) {
-                return (current || 0) + 1
-            }, function (error2, committed2, snapshot2) {
-                if (error2) {
-                    console.log("[player_stats] cg_wpm_count 同步失敗：", error2)
-                    resolve()
-                    return
-                }
-                if (!committed2) { resolve(); return }
-                const new_count = snapshot2.val()
-                base_ref.child("avg_challenge_wpm").set(Math.round((new_sum / new_count) * 10) / 10).finally(resolve)
-            })
-        })
+    return _Call_TCTC_Server_Api("/api/submit-score", {
+        action: "challenge_stats",
+        wpm: wpm,
+        acc: acc_value
+    }).then(function (apiRes) {
+        if (apiRes.ok || !apiRes.fallback) return
+        const base_ref = tctc_db.ref(`player_stats/${anon_id}`)
+        return base_ref.child("cg_wpm_sum").transaction(function (c) { return (c || 0) + wpm })
     })
+}
 
-    const acc_chain_promise = new Promise(function (resolve) {
-        base_ref.child("cg_acc_sum").transaction(function (current) {
-            return (current || 0) + acc_value
-        }, function (error, committed, snapshot) {
-            if (error) {
-                console.log("[player_stats] cg_acc_sum 同步失敗：", error)
-                resolve()
-                return
-            }
-            if (!committed) { resolve(); return }
-            const new_sum = snapshot.val()
-            base_ref.child("cg_acc_count").transaction(function (current) {
-                return (current || 0) + 1
-            }, function (error2, committed2, snapshot2) {
-                if (error2) {
-                    console.log("[player_stats] cg_acc_count 同步失敗：", error2)
-                    resolve()
-                    return
-                }
-                if (!committed2) { resolve(); return }
-                const new_count = snapshot2.val()
-                base_ref.child("avg_challenge_acc").set(Math.round((new_sum / new_count) * 10) / 10).finally(resolve)
-            })
-        })
+function Sync_Battle_Avg_Wpm_Server(wpm) {
+    if (typeof wpm !== "number" || isNaN(wpm) || wpm < 0 || wpm >= 300) return Promise.resolve(null)
+    return _Call_TCTC_Server_Api("/api/submit-score", {
+        action: "battle_stats",
+        wpm: wpm
+    }).then(function (apiRes) {
+        return (apiRes.ok && apiRes.data) ? apiRes.data : null
     })
-
-    return Promise.all([wpm_chain_promise, acc_chain_promise])
 }
 
 function Sync_Player_Points(points) {
@@ -909,20 +875,31 @@ function Sync_Pending_Online_Time() {
     const anon_id = Get_Anon_Id()
     _Ensure_Player_Public_Id(anon_id)
 
-    _online_time_sync_in_flight = new Promise(function (resolve) {
-        tctc_db.ref(`player_stats/${anon_id}/online_seconds`).transaction(function (current) {
-            return (current || 0) + pending_seconds
-        }, function (error, committed) {
-
-            if (!error && committed) {
-                const still_pending = Number(localStorage.getItem(PENDING_KEY)) || 0
-                localStorage.setItem(PENDING_KEY, Math.max(0, still_pending - pending_seconds))
-            } else if (error) {
-
-                console.log("[online_time] 在線時長同步失敗（很可能是 Firebase Rules 還沒加上 player_stats 節點的規則）：", error)
-            }
+    _online_time_sync_in_flight = _Call_TCTC_Server_Api("/api/sync-activity", {
+        action: "online_time",
+        seconds: pending_seconds
+    }).then(function (apiRes) {
+        if (apiRes.ok) {
+            const still_pending = Number(localStorage.getItem(PENDING_KEY)) || 0
+            localStorage.setItem(PENDING_KEY, Math.max(0, still_pending - pending_seconds))
             _online_time_sync_in_flight = null
-            resolve()
+            return
+        }
+        if (!apiRes.fallback) {
+            _online_time_sync_in_flight = null
+            return
+        }
+        return new Promise(function (resolve) {
+            tctc_db.ref(`player_stats/${anon_id}/online_seconds`).transaction(function (current) {
+                return (current || 0) + pending_seconds
+            }, function (error, committed) {
+                if (!error && committed) {
+                    const still_pending = Number(localStorage.getItem(PENDING_KEY)) || 0
+                    localStorage.setItem(PENDING_KEY, Math.max(0, still_pending - pending_seconds))
+                }
+                _online_time_sync_in_flight = null
+                resolve()
+            })
         })
     })
 
@@ -942,6 +919,7 @@ function Wait_For_Page_Views_Sync(callback) {
 }
 
 function Sync_Pending_Page_Views() {
+    if (_page_views_sync_in_flight) return
     const PENDING_VIEWS_KEY = "tctc2.0-pending_page_views"
     const pending_views = Math.floor(Number(localStorage.getItem(PENDING_VIEWS_KEY)) || 0)
     if (pending_views <= 0) return
@@ -949,26 +927,34 @@ function Sync_Pending_Page_Views() {
     const anon_id = Get_Anon_Id()
     _Ensure_Player_Public_Id(anon_id)
 
-    _page_views_sync_in_flight = new Promise(function (resolve) {
-
-        tctc_db.ref("site_meta/total_page_views").transaction(function (current) {
-            return (current || 0) + pending_views
-        }, function (error, committed) {
-            if (!error && committed) {
-                const still_pending = Math.floor(Number(localStorage.getItem(PENDING_VIEWS_KEY)) || 0)
-                localStorage.setItem(PENDING_VIEWS_KEY, Math.max(0, still_pending - pending_views))
-            } else if (error) {
-                console.log("[page_views] 全站瀏覽次數同步失敗（很可能是 Firebase Rules 還沒加上 site_meta 節點的規則）：", error)
-            }
-
-            tctc_db.ref(`player_stats/${anon_id}/page_views`).transaction(function (current) {
+    _page_views_sync_in_flight = _Call_TCTC_Server_Api("/api/sync-activity", {
+        action: "page_views",
+        count: pending_views
+    }).then(function (apiRes) {
+        if (apiRes.ok) {
+            const still_pending = Math.floor(Number(localStorage.getItem(PENDING_VIEWS_KEY)) || 0)
+            localStorage.setItem(PENDING_VIEWS_KEY, Math.max(0, still_pending - pending_views))
+            _page_views_sync_in_flight = null
+            return
+        }
+        if (!apiRes.fallback) {
+            _page_views_sync_in_flight = null
+            return
+        }
+        return new Promise(function (resolve) {
+            tctc_db.ref("site_meta/total_page_views").transaction(function (current) {
                 return (current || 0) + pending_views
-            }, function (error2) {
-                if (error2) {
-                    console.log("[page_views] 玩家瀏覽次數同步失敗（很可能是 Firebase Rules 還沒加上 page_views 欄位的規則）：", error2)
+            }, function (error, committed) {
+                if (!error && committed) {
+                    const still_pending = Math.floor(Number(localStorage.getItem(PENDING_VIEWS_KEY)) || 0)
+                    localStorage.setItem(PENDING_VIEWS_KEY, Math.max(0, still_pending - pending_views))
                 }
-                _page_views_sync_in_flight = null
-                resolve()
+                tctc_db.ref(`player_stats/${anon_id}/page_views`).transaction(function (current) {
+                    return (current || 0) + pending_views
+                }, function () {
+                    _page_views_sync_in_flight = null
+                    resolve()
+                })
             })
         })
     })
@@ -1501,21 +1487,34 @@ function Like_Player(target_anon_id, callback) {
             return
         }
 
-        tctc_db.ref(`player_likes/${real_target_id}/${anon_id}`)
-            .set(true)
-            .then(function () {
-                tctc_db.ref(`player_stats/${real_target_id}/like_count`).transaction(function (current) {
-                    return (current || 0) + 1
-                }).catch(function (error) {
-                    console.warn("[like] 更新讚數計數器失敗：", error.message)
-                })
+        _Call_TCTC_Server_Api("/api/sync-activity", {
+            action: "like_player",
+            target_anon_id: real_target_id
+        }).then(function (apiRes) {
+            if (apiRes.ok) {
                 callback(true)
-            })
-            .catch(function (error) {
-
-                console.warn("[like] 按讚失敗（可能是已經讚過了）：", error.message)
+                return
+            }
+            if (!apiRes.fallback) {
                 callback(false)
-            })
+                return
+            }
+
+            tctc_db.ref(`player_likes/${real_target_id}/${anon_id}`)
+                .set(true)
+                .then(function () {
+                    tctc_db.ref(`player_stats/${real_target_id}/like_count`).transaction(function (current) {
+                        return (current || 0) + 1
+                    }).catch(function (error) {
+                        console.warn("[like] 更新讚數計數器失敗：", error.message)
+                    })
+                    callback(true)
+                })
+                .catch(function (error) {
+                    console.warn("[like] 按讚失敗（可能是已經讚過了）：", error.message)
+                    callback(false)
+                })
+        })
     })
 }
 
