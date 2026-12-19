@@ -303,13 +303,19 @@ function Claim_Username(name, callback) {
     })
 }
 
+function _Is_Cloudflare_Api_Available() {
+    if (window.location.protocol !== "https:") return false
+    const h = window.location.hostname || ""
+    if (h === "localhost" || h === "127.0.0.1" || /^192\.168\./.test(h) || /^10\./.test(h)) return false
+    return true
+}
+
 // ===== 共用後端 API 呼叫器（Cloudflare Pages Functions）=====
 // 回傳 Promise<{ ok: true, data } | { fallback: true } | { ok: false, status }>
 function _Call_TCTC_Server_Api(endpoint, payload) {
     const anon_id = Get_Anon_Id()
     if (!anon_id) return Promise.resolve({ ok: false, status: 0 })
-    const isHttp = window.location.protocol === "https:" || window.location.protocol === "http:"
-    if (!isHttp || typeof firebase === "undefined" || !firebase.auth) {
+    if (!_Is_Cloudflare_Api_Available() || typeof firebase === "undefined" || !firebase.auth) {
         return Promise.resolve({ fallback: true })
     }
 
@@ -808,7 +814,7 @@ function Sync_XP(amount, meta){
     if(!anon_id) return Promise.resolve()
     _Ensure_Player_Public_Id(anon_id)
 
-    const canUseServerApi = meta && meta.action && (window.location.protocol === "https:" || window.location.protocol === "http:")
+    const canUseServerApi = meta && meta.action && _Is_Cloudflare_Api_Available()
     if(canUseServerApi && typeof firebase !== "undefined" && firebase.auth){
         return new Promise(function(resolve){
             const sendToServer = function(user){
