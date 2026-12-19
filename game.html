@@ -2884,6 +2884,26 @@
             return span ? span.offsetTop : null
         }
 
+        function Scroll_Target1_Char_Into_View(charIdx){
+            const target_box = document.getElementById("game_stage_target1")
+            if(!target_box) return
+            const spans = target_box.querySelectorAll(".target1_char")
+            if(spans.length === 0) return
+            const safeIdx = Math.max(0, Math.min(charIdx, spans.length - 1))
+            const active_span = target_box.querySelector(`.target1_char[data-idx="${safeIdx}"]`) || spans[safeIdx]
+            if(!active_span) return
+            const boxRect = target_box.getBoundingClientRect()
+            const spanRect = active_span.getBoundingClientRect()
+            const topInBox = spanRect.top - boxRect.top + target_box.scrollTop
+            const bottomInBox = spanRect.bottom - boxRect.top + target_box.scrollTop
+            const visibleH = target_box.clientHeight
+            const marginBottom = Math.min(52, Math.max(20, visibleH * 0.3))
+            const marginTop = Math.min(36, Math.max(12, visibleH * 0.2))
+            if(bottomInBox > target_box.scrollTop + visibleH - marginBottom || topInBox < target_box.scrollTop + marginTop){
+                target_box.scrollTop = Math.max(0, topInBox - marginTop)
+            }
+        }
+
         function Update_Target1_Highlight(typed_text, target_text, precomputed_alignment){
             const target_box = document.getElementById("game_stage_target1")
             if(!target_box) return
@@ -3015,22 +3035,15 @@
             const target_text = Clean_Target1_For_Typing(stage.target1).trim()
             const typed_text = input_el.value
 
-            const target1_prev_top = Get_Target1_Char_Top(text_input_prev_typed_length)
             const alignment = Align_Typed_To_Target(typed_text, target_text)
 
             Update_Target1_Highlight(typed_text, target_text, alignment)
 
+            Scroll_Target1_Char_Into_View(alignment.targetPointer)
+
             Update_Live_Box_Stats()
 
             if(event && event.isComposing) return
-
-            const target1_new_top = Get_Target1_Char_Top(alignment.targetPointer)
-            if(target1_prev_top !== null && target1_new_top !== null && target1_new_top !== target1_prev_top){
-                document.getElementById("game_stage_target1").scrollBy({
-                    top: target1_new_top - target1_prev_top,
-                    behavior: "smooth"
-                })
-            }
 
             text_input_prev_typed_length = alignment.targetPointer
 
