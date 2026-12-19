@@ -1827,11 +1827,14 @@
             if (ghostRaceBanner) ghostRaceBanner.classList.add("is_hidden");
             renderGhostResultPanel(room, me, iWon);
 
-            // 幽靈模式結算：只保留「再來一次」，隱藏與多人房間衝突或重複的按鈕
+            // 幽靈模式結算：只保留「重打這題／再來一次」與「返回大廳」，隱藏與多人房間衝突或重複的按鈕
             if (btnBackToWaiting) btnBackToWaiting.classList.add("is_hidden");
             if (btnShareResult) btnShareResult.classList.add("is_hidden");
             if (btnCopyChallengeLink) btnCopyChallengeLink.classList.add("is_hidden");
-            if (btnBackToLobby) btnBackToLobby.classList.add("is_hidden");
+            if (btnBackToLobby) {
+                btnBackToLobby.classList.remove("is_hidden");
+                btnBackToLobby.textContent = "返回大廳";
+            }
 
             btnRematch.classList.remove("is_hidden");
             btnRematch.textContent = ghostMode === "create" ? "重打這題" : "再來一次";
@@ -1843,7 +1846,10 @@
         if (ghostResultPanel) ghostResultPanel.classList.add("is_hidden");
         if (btnShareResult) btnShareResult.classList.remove("is_hidden");
         if (btnCopyChallengeLink) btnCopyChallengeLink.classList.remove("is_hidden");
-        if (btnBackToLobby) btnBackToLobby.classList.remove("is_hidden");
+        if (btnBackToLobby) {
+            btnBackToLobby.classList.remove("is_hidden");
+            btnBackToLobby.textContent = "離開房間";
+        }
 
         if (otherOnlineCount === 0) {
             btnRematch.textContent = "對方已離開";
@@ -2005,9 +2011,20 @@
     }
 
     btnBackToLobby.addEventListener("click", () => {
+        const wasGhost = Boolean(ghostMode);
         stopGhostTimers();
         if (ghostRaceBanner) ghostRaceBanner.classList.add("is_hidden");
         if (ghostResultPanel) ghostResultPanel.classList.add("is_hidden");
+        ghostMode = null;
+        activeGhostRecord = null;
+        if (wasGhost) {
+            isLocalBotMatch = false;
+            localBotId = null;
+            currentRoomData = null;
+            showScreen(screenLobby);
+            renderMyGhostChallengesList(false);
+            return;
+        }
         ghostMode = null;
         activeGhostRecord = null;
         leaveRoom(true);

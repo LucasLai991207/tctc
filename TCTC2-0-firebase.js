@@ -1039,6 +1039,19 @@ function Get_Top_Players_By_Total_Login_Days(callback, limit) {
 }
 
 function Get_All_Player_Stats_For_Achievement_Level(callback) {
+    if (typeof _Is_Cloudflare_Api_Available === "function" && _Is_Cloudflare_Api_Available()) {
+        fetch("/api/leaderboard?type=all&limit=100")
+            .then(function (r) { return r.ok ? r.json() : null })
+            .then(function (data) {
+                if (data && data.ok && Array.isArray(data.list)) {
+                    callback(data.list)
+                    return
+                }
+                callback([])
+            })
+            .catch(function () { callback([]) })
+        return
+    }
     _Wait_For_Streak_If_Available(function () {
         tctc_db.ref("player_stats").once("value")
             .then(function (snapshot) {
@@ -1072,6 +1085,20 @@ function _Compute_Combined_Keystrokes(entry) {
 }
 
 function Get_Top_Players_By_Total_Chars(callback, limit) {
+    const max = limit || 50
+    if (typeof _Is_Cloudflare_Api_Available === "function" && _Is_Cloudflare_Api_Available()) {
+        fetch(`/api/leaderboard?type=keys&limit=${max}`)
+            .then(function (r) { return r.ok ? r.json() : null })
+            .then(function (data) {
+                if (data && data.ok && Array.isArray(data.list)) {
+                    callback(data.list.slice(0, max))
+                    return
+                }
+                callback([])
+            })
+            .catch(function () { callback([]) })
+        return
+    }
     Get_All_Player_Stats_For_Achievement_Level(function (list) {
         const mapped = list.map(function (entry) {
             entry._combined_keys = _Compute_Combined_Keystrokes(entry)
@@ -1080,11 +1107,24 @@ function Get_Top_Players_By_Total_Chars(callback, limit) {
             return entry._combined_keys > 0
         })
         mapped.sort(function (a, b) { return b._combined_keys - a._combined_keys })
-        callback(mapped.slice(0, limit || 50))
+        callback(mapped.slice(0, max))
     })
 }
 
 function Get_Site_Total_Typing_Stats(callback) {
+    if (typeof _Is_Cloudflare_Api_Available === "function" && _Is_Cloudflare_Api_Available()) {
+        fetch("/api/site-stats")
+            .then(function (r) { return r.ok ? r.json() : null })
+            .then(function (data) {
+                if (data && data.ok) {
+                    callback({ total_keys: Math.max(0, Math.floor(Number(data.keys) || 0)) })
+                    return
+                }
+                callback(null)
+            })
+            .catch(function () { callback(null) })
+        return
+    }
     if (typeof tctc_db === "undefined") {
         callback(null)
         return
