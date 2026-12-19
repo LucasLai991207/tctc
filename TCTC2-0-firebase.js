@@ -510,8 +510,10 @@ const MOBILE_LEADERBOARD_MAX_WPM = 150
 
 function Is_Mobile_Leaderboard_Device() {
     try {
-        if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches && window.innerWidth <= 1024) return true
-        return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || window.innerWidth <= 768
+        const isCoarsePointer = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
+        const isMobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "")
+        const isIPadDesktop = navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1
+        return isCoarsePointer || isMobileUA || isIPadDesktop
     } catch (e) {
         return false
     }
