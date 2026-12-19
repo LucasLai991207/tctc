@@ -1,12 +1,11 @@
-const TCTC_STREAK_HOURS_MIN = 20 * 60 * 60 * 1000
-const TCTC_STREAK_HOURS_MAX = 48 * 60 * 60 * 1000
-const TCTC_STREAK_FREEZE_MAX = 72 * 60 * 60 * 1000
-const TCTC_STREAK_FREEZE_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000
+const TCTC_ONE_DAY_MS = 24 * 60 * 60 * 1000
+const TCTC_TAIPEI_OFFSET_MS = 8 * 60 * 60 * 1000
+const TCTC_STREAK_FREEZE_COOLDOWN_DAYS = 7
 const TCTC_STREAK_FREEZE_MIN_DAYS = 3
 
-const TCTC_ONE_DAY_MS = 24 * 60 * 60 * 1000
-
-const TCTC_STREAK_BOUNDARY_BUFFER_MS = 1000
+function _Get_Taipei_Day_Index(tsMs){
+    return Math.floor((tsMs + TCTC_TAIPEI_OFFSET_MS) / TCTC_ONE_DAY_MS)
+}
 
 function _Compute_Freeze_Status(streakDays, freezeLastTs, serverNow){
     const eligible = (streakDays || 0) >= TCTC_STREAK_FREEZE_MIN_DAYS
@@ -14,9 +13,9 @@ function _Compute_Freeze_Status(streakDays, freezeLastTs, serverNow){
         return { freeze_available: false, freeze_locked: true, freeze_cooldown_days: 0 }
     }
     if(typeof freezeLastTs === "number" && freezeLastTs > 0){
-        const sinceFreeze = serverNow - freezeLastTs
-        if(sinceFreeze < TCTC_STREAK_FREEZE_COOLDOWN_MS){
-            const remainDays = Math.max(1, Math.ceil((TCTC_STREAK_FREEZE_COOLDOWN_MS - sinceFreeze) / TCTC_ONE_DAY_MS))
+        const daysSinceFreeze = _Get_Taipei_Day_Index(serverNow) - _Get_Taipei_Day_Index(freezeLastTs)
+        if(daysSinceFreeze < TCTC_STREAK_FREEZE_COOLDOWN_DAYS){
+            const remainDays = Math.max(1, TCTC_STREAK_FREEZE_COOLDOWN_DAYS - daysSinceFreeze)
             return { freeze_available: false, freeze_locked: false, freeze_cooldown_days: remainDays }
         }
     }
@@ -125,9 +124,11 @@ function TCTC_Record_Daily_Login(){
                     }))
                 }
 
-                const elapsed = server_now - current.streak_last_ts
+                const today_idx = _Get_Taipei_Day_Index(server_now)
+                const last_day_idx = _Get_Taipei_Day_Index(current.streak_last_ts)
+                const day_diff = today_idx - last_day_idx
 
-            if(elapsed < TCTC_STREAK_HOURS_MIN + TCTC_STREAK_BOUNDARY_BUFFER_MS){
+            if(day_diff < 1){
                 const curDays = current.streak_current || 1
                 latest_streak_summary = Object.assign({
                     current_streak: curDays,
@@ -141,12 +142,10 @@ function TCTC_Record_Daily_Login(){
             }
 
             const freezeStatusBefore = _Compute_Freeze_Status(current.streak_current || 0, current.streak_freeze_last_ts, server_now)
-            const can_auto_freeze = elapsed >= TCTC_STREAK_HOURS_MAX
-                && elapsed < TCTC_STREAK_FREEZE_MAX - TCTC_STREAK_BOUNDARY_BUFFER_MS
-                && freezeStatusBefore.freeze_available
+            const can_auto_freeze = day_diff === 2 && freezeStatusBefore.freeze_available
 
             let update
-            if(elapsed < TCTC_STREAK_HOURS_MAX - TCTC_STREAK_BOUNDARY_BUFFER_MS){
+            if(day_diff === 1){
 
                 const next_current = (current.streak_current || 0) + 1
                 written_streak_days = next_current
@@ -180,7 +179,7 @@ function TCTC_Record_Daily_Login(){
                 })
             } else {
 
-                const gap_days = Math.min(3650, Math.floor(elapsed / TCTC_ONE_DAY_MS))
+                const gap_days = Math.max(1, Math.min(3650, day_diff - 1))
                 const is_new_gap_record = gap_days > (current.longest_gap_days || 0)
                 written_streak_days = 1
                 latest_streak_summary = Object.assign({
@@ -242,9 +241,11 @@ function TCTC_Get_Streak_Data(){
                     const server_now = results[1]
                     const rawStreak = val.streak_current || 0
                     const freezeStatus = _Compute_Freeze_Status(rawStreak, val.streak_freeze_last_ts, server_now)
-                    const maxAllowed = freezeStatus.freeze_available ? TCTC_STREAK_FREEZE_MAX : TCTC_STREAK_HOURS_MAX
-                    const is_broken = typeof val.streak_last_ts === "number"
-                        && (server_now - val.streak_last_ts) >= maxAllowed
+                    const maxAllowedDays = freezeStatus.freeze_available ? 2 : 1
+                    const dayDiff = typeof val.streak_last_ts === "number"
+                        ? (_Get_Taipei_Day_Index(server_now) - _Get_Taipei_Day_Index(val.streak_last_ts))
+                        : 0
+                    const is_broken = typeof val.streak_last_ts === "number" && dayDiff > maxAllowedDays
                     const finalStreak = is_broken ? 0 : rawStreak
                     const finalFreeze = _Compute_Freeze_Status(finalStreak, val.streak_freeze_last_ts, server_now)
                     resolve(Object.assign({

@@ -11,11 +11,14 @@ import {
     rtdbPut
 } from "../../server_lib/firebase_admin.js";
 
-const STREAK_MIN_GAP_MS = 20 * 60 * 60 * 1000;        // 20 小時
-const STREAK_MAX_GAP_MS = 48 * 60 * 60 * 1000;        // 48 小時
-const STREAK_FREEZE_MAX_MS = 72 * 60 * 60 * 1000;     // 72 小時（漏簽 1 天保簽上限）
-const STREAK_FREEZE_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const TAIPEI_OFFSET_MS = 8 * 60 * 60 * 1000;          // 台灣時間 UTC+8 凌晨 00:00 換日
+const STREAK_FREEZE_COOLDOWN_DAYS = 7;
 const STREAK_FREEZE_MIN_DAYS = 3;
+
+function getTaipeiDayIndex(tsMs) {
+    return Math.floor((tsMs + TAIPEI_OFFSET_MS) / ONE_DAY_MS);
+}
 
 export async function onRequestPost(context) {
     const auth = await authenticateRequest(context);
@@ -52,15 +55,17 @@ export async function onRequestPost(context) {
                 nextLastTs = now;
                 didWrite = true;
             } else {
-                const elapsed = now - lastTs;
-                if (elapsed >= STREAK_MIN_GAP_MS) {
+                const todayIdx = getTaipeiDayIndex(now);
+                const lastDayIdx = getTaipeiDayIndex(lastTs);
+                const dayDiff = todayIdx - lastDayIdx;
+                if (dayDiff >= 1) {
+                    const freezeCooldownOk = !prevFreezeTs || (todayIdx - getTaipeiDayIndex(prevFreezeTs)) >= STREAK_FREEZE_COOLDOWN_DAYS;
                     const canAutoFreeze =
-                        elapsed >= STREAK_MAX_GAP_MS &&
-                        elapsed < STREAK_FREEZE_MAX_MS &&
+                        dayDiff === 2 &&
                         prevCurrent >= STREAK_FREEZE_MIN_DAYS &&
-                        (!prevFreezeTs || (now - prevFreezeTs) >= STREAK_FREEZE_COOLDOWN_MS);
+                        freezeCooldownOk;
 
-                    if (elapsed < STREAK_MAX_GAP_MS) {
+                    if (dayDiff === 1) {
                         nextCurrent = prevCurrent + 1;
                     } else if (canAutoFreeze) {
                         nextCurrent = prevCurrent + 1;
@@ -68,7 +73,7 @@ export async function onRequestPost(context) {
                         usedFreeze = true;
                     } else {
                         nextCurrent = 1;
-                        const gapDays = Math.max(1, Math.min(3650, Math.floor(elapsed / (24 * 60 * 60 * 1000)) - 1));
+                        const gapDays = Math.max(1, Math.min(3650, dayDiff - 1));
                         if (gapDays > prevLongestGap) nextLongestGap = gapDays;
                     }
 

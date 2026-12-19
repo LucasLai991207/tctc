@@ -503,31 +503,33 @@ function cg_get_char_top(index){
     return chars[index].offsetTop
 }
 
-function cg_maybe_scroll_to_next_line(prev_top){
-
-    const new_index = cg_alignment ? cg_alignment.targetPointer : 0
-    const new_top = cg_get_char_top(new_index)
-
-    if(prev_top !== null && new_top !== null && new_top !== prev_top){
-        cg_article_box.scrollBy({
-            top: new_top - prev_top,
-            behavior: "smooth"
-        })
+function cg_scroll_el_into_box(targetEl){
+    if(!targetEl || !cg_article_box) return
+    const boxRect = cg_article_box.getBoundingClientRect()
+    const elRect = targetEl.getBoundingClientRect()
+    const topInBox = elRect.top - boxRect.top + cg_article_box.scrollTop
+    const bottomInBox = elRect.bottom - boxRect.top + cg_article_box.scrollTop
+    const visibleH = cg_article_box.clientHeight
+    const marginBottom = Math.min(52, Math.max(20, visibleH * 0.3))
+    const marginTop = Math.min(36, Math.max(12, visibleH * 0.2))
+    if(bottomInBox > cg_article_box.scrollTop + visibleH - marginBottom || topInBox < cg_article_box.scrollTop + marginTop){
+        cg_article_box.scrollTop = Math.max(0, topInBox - marginTop)
     }
+}
 
+function cg_maybe_scroll_to_next_line(){
+    const new_index = cg_alignment ? cg_alignment.targetPointer : 0
+    const chars = cg_article_box ? cg_article_box.children : null
+    if(chars && chars.length > 0){
+        const safeIdx = Math.max(0, Math.min(new_index, chars.length - 1))
+        cg_scroll_el_into_box(chars[safeIdx])
+    }
     cg_prev_target_index = new_index
 }
 
-function cg_maybe_scroll_word_to_next_line(prev_top){
+function cg_maybe_scroll_word_to_next_line(){
     const currentWordEl = document.getElementById("cg_current_word")
-    const new_top = currentWordEl ? currentWordEl.offsetTop : null
-
-    if(prev_top !== null && new_top !== null && new_top !== prev_top){
-        cg_article_box.scrollBy({
-            top: new_top - prev_top,
-            behavior: "smooth"
-        })
-    }
+    cg_scroll_el_into_box(currentWordEl)
 }
 
 function cg_on_input(event){
@@ -537,11 +539,10 @@ function cg_on_input(event){
         cg_start_timer()
     }
 
-    const prev_top = cg_get_char_top(cg_prev_target_index)
-
     cg_recompute_alignment()
 
     cg_update_display()
+    cg_maybe_scroll_to_next_line()
     cg_update_live_stats()
     cg_auto_grow_textarea()
 
@@ -551,8 +552,6 @@ function cg_on_input(event){
 
     cg_prev_input_length = cg_input_textarea.value.length
     cg_prev_target_pointer = cg_alignment ? cg_alignment.targetPointer : cg_prev_target_pointer
-
-    cg_maybe_scroll_to_next_line(prev_top)
 
     if(cg_alignment && cg_alignment.targetPointer >= cg_target_text.length){
         cg_draw_next_article()
