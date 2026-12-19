@@ -8,7 +8,7 @@ import {
     rtdbGet,
     rtdbPut,
     sanitizeKey
-} from "./_firebase_admin.js";
+} from "../../server_lib/firebase_admin.js";
 
 const SERVER_XP_TABLE = {
     stage_clear: 8,
