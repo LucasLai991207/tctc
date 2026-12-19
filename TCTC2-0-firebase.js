@@ -634,7 +634,7 @@ function Sync_Stage_Completion(stageId){
         }
 
         if(result && result.committed && typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
-            Sync_XP(XP_CONFIG.actions.stage_first_clear)
+            Sync_XP(XP_CONFIG.actions.stage_first_clear, { action: "stage_first_clear", stageId: stageId })
         }
     }).catch(function(error){
         console.warn(`[player_stats] ${field} 同步失敗（很可能是 Firebase Rules 還沒加上這個欄位的規則）：`, error.message)
@@ -664,7 +664,7 @@ function Sync_Chars_Typed(charCount){
 
         if(result && result.committed && typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
             const chars_xp = Math.floor(rounded / XP_CONFIG.actions.chars_per_xp)
-            if(chars_xp > 0) Sync_XP(chars_xp)
+            if(chars_xp > 0) Sync_XP(chars_xp, { action: "chars_bonus", chars: rounded })
         }
     }).catch(function(error){
         console.warn("[player_stats] total_chars_typed 同步失敗（很可能是 Firebase Rules 還沒加上這個欄位的規則）：", error.message)
@@ -800,13 +800,20 @@ function Sync_Player_Points(points) {
     return Promise.all([points_promise, name_promise])
 }
 
-function Sync_XP(amount){
-    if(typeof amount !== "number" || isNaN(amount) || amount <= 0) return Promise.resolve()
+function _Dispatch_XP_Update_UI(xp_before, xp_after){
+    const gained = xp_after - xp_before
+    try { localStorage.setItem("tctc_cached_xp", String(xp_after)) } catch(e){}
+    if(gained > 0){
+        window.dispatchEvent(new CustomEvent("tctc:xp-updated", {
+            detail: { xp: xp_after, gained: gained }
+        }))
+        if(typeof XP_Notify_Show === "function"){
+            XP_Notify_Show(gained, xp_before, xp_after)
+        }
+    }
+}
 
-    const anon_id = Get_Anon_Id()
-    if(!anon_id) return Promise.resolve()
-    _Ensure_Player_Public_Id(anon_id)
-
+function _Sync_XP_Direct_Fallback(anon_id, amount){
     let xp_before = 0
     return tctc_db.ref(`player_stats/${anon_id}/xp`).transaction(function(current){
         xp_before = current || 0
@@ -814,18 +821,69 @@ function Sync_XP(amount){
     }).then(function(result){
         if(result && result.committed){
             const xp_after = (result.snapshot ? result.snapshot.val() : null) || 0
-            try { localStorage.setItem("tctc_cached_xp", String(xp_after)) } catch(e){}
-            window.dispatchEvent(new CustomEvent("tctc:xp-updated", {
-                detail: { xp: xp_after, gained: xp_after - xp_before }
-            }))
-            if(typeof XP_Notify_Show === "function"){
-                XP_Notify_Show(xp_after - xp_before, xp_before, xp_after)
-            }
+            _Dispatch_XP_Update_UI(xp_before, xp_after)
         }
         return result
     }).catch(function(error){
         console.warn("[ WARNING ] 請勿嘗試篡改成績，後端系統已標記此帳號，如再次出現此情形將處以封號，並下架排行榜成績。", error.message)
     })
+}
+
+function Sync_XP(amount, meta){
+    if(typeof amount !== "number" || isNaN(amount) || amount <= 0) return Promise.resolve()
+
+    const anon_id = Get_Anon_Id()
+    if(!anon_id) return Promise.resolve()
+    _Ensure_Player_Public_Id(anon_id)
+
+    const canUseServerApi = meta && meta.action && (window.location.protocol === "https:" || window.location.protocol === "http:")
+    if(canUseServerApi && typeof firebase !== "undefined" && firebase.auth){
+        return new Promise(function(resolve){
+            const sendToServer = function(user){
+                if(!user || typeof user.getIdToken !== "function"){
+                    resolve(_Sync_XP_Direct_Fallback(anon_id, amount))
+                    return
+                }
+                user.getIdToken().then(function(idToken){
+                    const payload = Object.assign({ anon_id: anon_id }, meta)
+                    return fetch("/api/award-xp", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": "Bearer " + idToken
+                        },
+                        body: JSON.stringify(payload)
+                    })
+                }).then(function(res){
+                    if(res.status === 404 || res.status === 503){
+                        // 本機靜態預覽或 Cloudflare 尚未設定環境變數時，自動降級回前端寫入
+                        return _Sync_XP_Direct_Fallback(anon_id, amount)
+                    }
+                    if(!res.ok){
+                        console.warn("[award-xp] 後端拒絕發放 XP，狀態碼：", res.status)
+                        return null
+                    }
+                    return res.json().then(function(data){
+                        if(data && data.ok && data.gained > 0){
+                            _Dispatch_XP_Update_UI(data.xp_before || 0, data.xp_after || 0)
+                        }
+                        return data
+                    })
+                }).then(resolve).catch(function(){
+                    resolve(_Sync_XP_Direct_Fallback(anon_id, amount))
+                })
+            }
+
+            const curUser = firebase.auth().currentUser || _tctc_current_auth_user
+            if(curUser){
+                sendToServer(curUser)
+            } else {
+                _tctc_auth_ready_waiters.push(sendToServer)
+            }
+        })
+    }
+
+    return _Sync_XP_Direct_Fallback(anon_id, amount)
 }
 
 let _online_time_sync_in_flight = null

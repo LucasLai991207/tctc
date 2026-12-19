@@ -190,7 +190,7 @@ function TCTC_Record_Daily_Login(){
         }
         if(did_write_streak){
             if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined" && XP_CONFIG.actions.daily_login > 0){
-                Sync_XP(XP_CONFIG.actions.daily_login)
+                Sync_XP(XP_CONFIG.actions.daily_login, { action: "daily_login" })
             }
             TCTC_Show_Streak_Toast(written_streak_days, used_freeze_this_login)
             if(typeof ACHV_Schedule_Notify_Check === "function"){

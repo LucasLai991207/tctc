@@ -31,10 +31,11 @@ const XP_CONFIG = {
         battle_win_human_bonus: 12,
         battle_win_bot_bonus: 6,
         achievement_tier: {
-            bronze: 20,
-            silver: 50,
-            gold: 100,
-            platinum: 200
+            bronze: 60,
+            silver: 180,
+            gold: 450,
+            platinum: 1200,
+            secret: 350
         },
         daily_login: 20,
         daily_login_cycle: [20, 25, 30, 35, 40, 45, 80],

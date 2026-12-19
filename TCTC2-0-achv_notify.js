@@ -53,22 +53,46 @@ function ACHV_Notify_Diff(streakData, statsData){
             }
 
             if(newTier > storedTier){
+                const xpEntries = []
+                if(achv.isSecret){
+                    const secretXp = (typeof ACHV_Get_Tier_XP === "function") ? ACHV_Get_Tier_XP(3, true) : 350
+                    if(secretXp > 0) xpEntries.push({ xp: secretXp, tier: "secret" })
+                } else {
+                    for(let t = storedTier + 1; t <= newTier; t++){
+                        const tierKey = ACHV_XP_TIER_KEYS[t]
+                        const chunk = (typeof ACHV_Get_Tier_XP === "function")
+                            ? ACHV_Get_Tier_XP(t, false)
+                            : ((typeof XP_CONFIG !== "undefined" && tierKey) ? (XP_CONFIG.actions.achievement_tier[tierKey] || 0) : 0)
+                        if(chunk > 0 && tierKey) xpEntries.push({ xp: chunk, tier: tierKey })
+                    }
+                }
+
+                const totalXpGain = xpEntries.reduce(function(sum, e){ return sum + e.xp }, 0)
+                const displayTier = (typeof ACHV_Get_Display_Tier_Index === "function")
+                    ? ACHV_Get_Display_Tier_Index(achv, newTier)
+                    : newTier
 
                 newlyUnlocked.push({
                     name: achv.name,
+                    desc: achv.desc || "",
                     icon: achv.icon,
-                    tierIndex: newTier,
-                    tierTitle: ACHV_TIER_TITLES_DEFAULT[newTier],
-
+                    tierIndex: displayTier,
+                    tierTitle: achv.isSecret ? "隱藏彩蛋" : ACHV_TIER_TITLES_DEFAULT[displayTier],
+                    xpGained: totalXpGain,
                     certificateLevel: (newTier === achv.thresholds.length && achv.certificateLevel) ? achv.certificateLevel : null
                 })
                 seen[achv.key] = newTier
                 seenChanged = true
 
-                if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
-                    const tierKey = ACHV_XP_TIER_KEYS[newTier]
-                    const xpAmount = tierKey ? (XP_CONFIG.actions.achievement_tier[tierKey] || 0) : 0
-                    if(xpAmount > 0) Sync_XP(xpAmount)
+                // 分階呼叫 Sync_XP，並帶上 achvKey + tier 給後端驗證防重複領取
+                if(typeof Sync_XP === "function"){
+                    xpEntries.forEach(function(entry){
+                        Sync_XP(entry.xp, {
+                            action: "achievement_unlock",
+                            achvKey: achv.key,
+                            tier: entry.tier
+                        })
+                    })
                 }
             }
 
@@ -150,6 +174,7 @@ function ACHV_Notify_Show_Toast(item){
     const tierClass = ACHV_TIER_CLASSES[item.tierIndex]
 
     const eyebrowText = item.certificateLevel ? "可以領證書了" : "成就解鎖"
+    const xpChip = item.xpGained > 0 ? `<span class="achv_notify_xp_pill">+${item.xpGained} XP</span>` : ""
     const tierText = item.certificateLevel ? "🎓 點這裡列印證書" : item.tierTitle
     const clickTarget = item.certificateLevel
         ? `TCTC2-0-certificate.html?level=${item.certificateLevel}`
@@ -160,7 +185,7 @@ function ACHV_Notify_Show_Toast(item){
     toast.innerHTML = `
         <div class="achv_notify_medal ${tierClass}">${item.icon}</div>
         <div class="achv_notify_body">
-            <p class="achv_notify_eyebrow">${eyebrowText}</p>
+            <p class="achv_notify_eyebrow">${eyebrowText}${xpChip}</p>
             <p class="achv_notify_name">${item.name}</p>
             <p class="achv_notify_tier">${tierText}</p>
         </div>
