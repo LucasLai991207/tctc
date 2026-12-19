@@ -128,20 +128,9 @@
                         <div class="battle_card_head">
                             <div>
                                 <h2 class="battle_card_title">幽靈挑戰 <span class="ghost_badge_tag">免同時在線</span></h2>
-                                <p class="battle_card_desc">自己先打完留一句嗆聲，產生專屬連結傳給朋友，他隨時都能跟你的幽靈即時賽跑。</p>
+                                <p class="battle_card_desc">設定題目並錄下你的打字紀錄，產生專屬連結傳給朋友，他隨時都能跟你的幽靈即時賽跑。</p>
                             </div>
                             <button class="battle_primary_btn battle_wide_cta ghost_cta_btn" id="btn_start_ghost_create">建立幽靈挑戰</button>
-                        </div>
-
-                        <div class="battle_options_horizontal">
-                            <div class="battle_option_row">
-                                <span class="battle_option_label">難度與限時</span>
-                                <div class="battle_pill_row" id="ghost_diff_pills">
-                                    <button class="battle_pill active" data-diff="easy">初級 · 60秒</button>
-                                    <button class="battle_pill" data-diff="medium">中級 · 90秒</button>
-                                    <button class="battle_pill" data-diff="hard">高級 · 120秒</button>
-                                </div>
-                            </div>
                         </div>
 
                         <!-- 我發起的幽靈戰帖（自動同步朋友挑戰結果與嗆聲） -->
@@ -213,6 +202,76 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- 畫面一之三：建立幽靈挑戰準備室 (Ghost Setup)  -->
+            <!-- ========================================== -->
+            <section class="battle_screen is_hidden" id="screen_ghost_setup">
+                <div class="battle_card ghost_setup_card">
+                    <div class="ghost_setup_head">
+                        <div>
+                            <h2 class="battle_card_title">建立幽靈挑戰</h2>
+                            <p class="battle_card_desc">設定難度、題目與嗆聲，打完後即可產生專屬挑戰連結。</p>
+                        </div>
+                        <button type="button" class="battle_ghost_btn" id="btn_ghost_setup_back">返回大廳</button>
+                    </div>
+
+                    <div class="battle_options_horizontal ghost_setup_options">
+                        <div class="battle_option_row">
+                            <span class="battle_option_label">難度與限時</span>
+                            <div class="battle_pill_row" id="ghost_setup_diff_pills">
+                                <button type="button" class="battle_pill active" data-diff="easy">初級 · 60秒</button>
+                                <button type="button" class="battle_pill" data-diff="medium">中級 · 90秒</button>
+                                <button type="button" class="battle_pill" data-diff="hard">高級 · 120秒</button>
+                            </div>
+                        </div>
+
+                        <div class="battle_option_row">
+                            <span class="battle_option_label">題目來源</span>
+                            <div class="battle_pill_row" id="ghost_setup_type_pills">
+                                <button type="button" class="battle_pill active" data-type="article">精選短文</button>
+                                <button type="button" class="battle_pill" data-type="word">詞彙衝刺</button>
+                                <button type="button" class="battle_pill" data-type="custom">自訂題目</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 隨機題目預覽 -->
+                    <div class="ghost_setup_preview_box" id="ghost_setup_preview_box">
+                        <div class="ghost_setup_preview_head">
+                            <span class="ghost_setup_preview_label">本局題目預覽 · <strong id="ghost_setup_char_count">-- 字</strong></span>
+                            <button type="button" class="battle_mini_btn" id="btn_ghost_reroll">換一題</button>
+                        </div>
+                        <p class="ghost_setup_preview_text" id="ghost_setup_preview_text">...</p>
+                    </div>
+
+                    <!-- 自訂題目輸入 -->
+                    <div class="ghost_setup_custom_box is_hidden" id="ghost_setup_custom_box">
+                        <label class="ghost_setup_preview_label" for="ghost_setup_custom_input">輸入自訂題目（繁體中文 20～300 字）</label>
+                        <textarea
+                            id="ghost_setup_custom_input"
+                            class="ghost_setup_custom_textarea"
+                            rows="4"
+                            maxlength="400"
+                            placeholder="貼上或輸入你想讓朋友挑戰的繁體中文文章（會自動過濾英文、數字與特殊符號）..."
+                        ></textarea>
+                        <div class="ghost_setup_custom_hint" id="ghost_setup_custom_hint">0 字（需 20～300 字）</div>
+                    </div>
+
+                    <!-- 預先設定落敗嗆聲（選填） -->
+                    <div class="ghost_setup_taunt_block">
+                        <label class="ghost_setup_preview_label" for="ghost_setup_taunt_input">落敗嗆聲（選填，對方打輸你時顯示）</label>
+                        <div class="ghost_taunt_input_row">
+                            <input type="text" id="ghost_setup_taunt_input" class="ghost_taunt_input" maxlength="40" placeholder="留一句嗆聲（例如：這手速你追得上嗎？）" autocomplete="off">
+                            <button type="button" class="battle_mini_btn" id="btn_ghost_setup_random_taunt">隨機一句</button>
+                        </div>
+                    </div>
+
+                    <div class="ghost_setup_footer">
+                        <button type="button" class="battle_primary_btn battle_wide_cta ghost_cta_btn" id="btn_ghost_setup_start">開始錄製幽靈</button>
                     </div>
                 </div>
             </section>
@@ -510,7 +569,7 @@
     <script src="TCTC2-0-typing_sound.js"></script>
     <script src="TCTC2-0-share_card.js"></script>
     <script src="TCTC2-0-bot_names.js"></script>
-    <script src="TCTC2-0-battle.js?v=7"></script>
+    <script src="TCTC2-0-battle.js?v=9"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>
 </body>
 </html>

@@ -7393,6 +7393,86 @@ html[data-theme="dark"] {
     border-top: 1px dashed var(--border-hairline);
 }
 
+/* 幽靈挑戰準備室 */
+.ghost_setup_card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.ghost_setup_head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.ghost_setup_options {
+    margin-top: 0;
+}
+.ghost_setup_preview_box,
+.ghost_setup_custom_box {
+    padding: 16px 18px;
+    border-radius: 12px;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+}
+.ghost_setup_preview_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.ghost_setup_preview_label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    letter-spacing: 0.03em;
+}
+.ghost_setup_preview_label strong {
+    color: var(--ink-primary);
+}
+.ghost_setup_preview_text {
+    margin: 0;
+    font-size: 0.98rem;
+    line-height: 1.75;
+    color: var(--ink-primary);
+}
+.ghost_setup_custom_textarea {
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.94rem;
+    line-height: 1.65;
+    resize: vertical;
+    box-sizing: border-box;
+}
+.ghost_setup_custom_textarea:focus {
+    outline: none;
+    border-color: var(--ghost-accent);
+}
+.ghost_setup_custom_hint {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+.ghost_setup_taunt_block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.ghost_setup_footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 6px;
+}
+
 @media (max-width: 600px) {
     .ghost_race_banner {
         flex-direction: column;
