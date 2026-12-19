@@ -363,6 +363,7 @@
         renderBattleProgressChart();
         maybeRenderFriendChallengeBanner();
         maybeLoadGhostChallengeBanner();
+        renderMyGhostChallengesList();
 
         if (typeof tctc_db !== "undefined") {
             tctc_db.ref(".info/serverTimeOffset").on("value", (snap) => {
@@ -1312,15 +1313,20 @@
         for (let i = 0; i < targetLen; i++) {
             const span = charSpans[i];
             const st = alignment.status[i];
+            let nextCls = "b_char";
             if (st === "correct") {
-                span.className = "b_char is_correct";
+                nextCls = "b_char is_correct";
                 correctCount++;
             } else if (st === "wrong" || st === "missed") {
-                span.className = "b_char is_wrong";
+                nextCls = "b_char is_wrong";
             } else if (st === "current") {
-                span.className = "b_char is_current";
-            } else {
-                span.className = "b_char";
+                nextCls = "b_char is_current";
+            }
+            if (ghostMode === "race" && i === lastGhostCursorIdx) {
+                nextCls += " is_ghost_cursor";
+            }
+            if (span.className !== nextCls) {
+                span.className = nextCls;
             }
         }
 
@@ -2970,11 +2976,17 @@
     const ghostLaneMeFill = $("ghost_lane_me_fill");
     const ghostLaneMePct = $("ghost_lane_me_pct");
     const ghostLaneOppName = $("ghost_lane_opp_name");
+    const ghostLaneOppLabel = $("ghost_lane_opp_label");
+    const ghostCaretOverlay = $("ghost_caret_overlay");
+    const GHOST_SVG_INLINE = `<svg class="ghost_svg_icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8v10.5c0 .7.8 1.1 1.3.7l2.4-1.8a1 1 0 0 1 1.2 0l2.5 1.8a1 1 0 0 0 1.2 0l2.5-1.8a1 1 0 0 1 1.2 0l2.4 1.8c.5.4 1.3 0 1.3-.7V10a8 8 0 0 0-8-8Z"/><circle cx="9.2" cy="10.2" r="1.4" fill="var(--bg-surface,#fff)"/><circle cx="14.8" cy="10.2" r="1.4" fill="var(--bg-surface,#fff)"/></svg>`;
     const ghostLaneOppFill = $("ghost_lane_opp_fill");
     const ghostLaneOppPct = $("ghost_lane_opp_pct");
     const ghostDiffBadge = $("ghost_diff_badge");
 
     const ghostResultPanel = $("ghost_result_panel");
+    const ghostCreatorTauntBox = $("ghost_creator_taunt_box");
+    const ghostCreatorTauntLabel = $("ghost_creator_taunt_label");
+    const ghostCreatorTauntText = $("ghost_creator_taunt_text");
     const ghostResultPanelTitle = $("ghost_result_panel_title");
     const ghostTauntInput = $("ghost_taunt_input");
     const btnGhostRandomTaunt = $("btn_ghost_random_taunt");
@@ -3035,10 +3047,23 @@
         clearInterval(ghostReplayTimerId);
         ghostSampleTimerId = null;
         ghostReplayTimerId = null;
+        if (ghostCaretOverlay) ghostCaretOverlay.classList.add("is_hidden");
         if (lastGhostCursorIdx >= 0 && charSpans[lastGhostCursorIdx]) {
             charSpans[lastGhostCursorIdx].classList.remove("is_ghost_cursor");
         }
         lastGhostCursorIdx = -1;
+    }
+
+    function positionGhostCaret(span) {
+        if (!ghostCaretOverlay || !span || !arenaTextStage) return;
+        const stageRect = arenaTextStage.getBoundingClientRect();
+        const spanRect = span.getBoundingClientRect();
+        const left = spanRect.left - stageRect.left + arenaTextStage.scrollLeft;
+        const top = spanRect.top - stageRect.top + arenaTextStage.scrollTop;
+        const lineH = Math.max(20, spanRect.height);
+        ghostCaretOverlay.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
+        ghostCaretOverlay.style.height = `${lineH.toFixed(1)}px`;
+        ghostCaretOverlay.classList.remove("is_hidden");
     }
 
     function updateGhostRaceVisuals(myChars, ghostChars) {
@@ -3067,16 +3092,20 @@
             }
         }
 
-        // 在文章文字中直接移動發光紫色幽靈游標（超明顯！）
+        // 平滑滑動的幽靈游標覆蓋層 + 穩定的字元底色高亮（不再被重繪清掉閃爍）
         const cursorIdx = Math.min(total - 1, gCharsClamped);
         if (cursorIdx !== lastGhostCursorIdx) {
             if (lastGhostCursorIdx >= 0 && charSpans[lastGhostCursorIdx]) {
                 charSpans[lastGhostCursorIdx].classList.remove("is_ghost_cursor");
             }
-            if (charSpans[cursorIdx]) {
-                charSpans[cursorIdx].classList.add("is_ghost_cursor");
-            }
             lastGhostCursorIdx = cursorIdx;
+        }
+        const activeGhostSpan = charSpans[cursorIdx];
+        if (activeGhostSpan) {
+            if (!activeGhostSpan.classList.contains("is_ghost_cursor")) {
+                activeGhostSpan.classList.add("is_ghost_cursor");
+            }
+            positionGhostCaret(activeGhostSpan);
         }
     }
 
@@ -3092,8 +3121,11 @@
         ghostCurrentChars = 0;
 
         if (ghostRaceBanner) ghostRaceBanner.classList.remove("is_hidden");
-        if (ghostLaneOppName) {
-            ghostLaneOppName.textContent = `👻 ${String(activeGhostRecord.name || "好友").slice(0, 8)}`;
+        const oppShortName = String(activeGhostRecord.name || "好友").slice(0, 8);
+        if (ghostLaneOppLabel) {
+            ghostLaneOppLabel.textContent = oppShortName;
+        } else if (ghostLaneOppName) {
+            ghostLaneOppName.innerHTML = `${GHOST_SVG_INLINE}<span>${escapeHtml(oppShortName)}</span>`;
         }
         updateGhostRaceVisuals(0, 0);
 
@@ -3210,7 +3242,7 @@
                 [myPlayerId]: Object.assign(createPlayerPayload("host"), { ready: true }),
                 [botId]: {
                     id: botId,
-                    name: `👻 ${String(record.name || "好友").slice(0, 12)}`,
+                    name: `${String(record.name || "好友").slice(0, 12)}（幽靈）`,
                     role: "guest",
                     ready: true,
                     online: true,
@@ -3228,15 +3260,88 @@
         handleRoomSnapshot(currentRoomData);
     }
 
-    function renderGhostRepliesList(replies) {
-        if (!ghostRepliesBox || !ghostRepliesList) return;
-        const arr = Array.isArray(replies) ? replies : [];
-        if (arr.length === 0) {
-            ghostRepliesBox.classList.add("is_hidden");
-            return;
+    const MY_GHOSTS_STORAGE_KEY = "tctc_my_ghost_ids";
+    const GHOST_RTDB_BASE = "https://tctc-official-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const ghostMyListWrap = $("ghost_my_list_wrap");
+
+    function getMyGhostEntries() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(MY_GHOSTS_STORAGE_KEY) || "[]");
+            if (!Array.isArray(raw)) return [];
+            return raw
+                .map((item) => {
+                    if (typeof item === "string") return { id: item.toUpperCase(), seenCount: 0 };
+                    if (item && typeof item.id === "string") {
+                        return { id: item.id.toUpperCase(), seenCount: Math.max(0, Number(item.seenCount) || 0) };
+                    }
+                    return null;
+                })
+                .filter((x) => x && /^[A-Z0-9]{4,12}$/.test(x.id))
+                .slice(0, 5);
+        } catch (e) {
+            return [];
         }
-        ghostRepliesBox.classList.remove("is_hidden");
-        ghostRepliesList.innerHTML = arr.slice().reverse().map((r) => {
+    }
+
+    function setMyGhostEntries(entries) {
+        try {
+            localStorage.setItem(MY_GHOSTS_STORAGE_KEY, JSON.stringify(entries.slice(0, 5)));
+        } catch (e) {}
+    }
+
+    function saveMyGhostId(id) {
+        const cleanId = String(id || "").trim().toUpperCase();
+        if (!/^[A-Z0-9]{4,12}$/.test(cleanId)) return;
+        const list = getMyGhostEntries().filter((e) => e.id !== cleanId);
+        list.unshift({ id: cleanId, seenCount: 0 });
+        setMyGhostEntries(list);
+    }
+
+    function markMyGhostSeen(id, count) {
+        const cleanId = String(id || "").trim().toUpperCase();
+        const list = getMyGhostEntries();
+        let changed = false;
+        list.forEach((e) => {
+            if (e.id === cleanId && count > e.seenCount) {
+                e.seenCount = count;
+                changed = true;
+            }
+        });
+        if (changed) setMyGhostEntries(list);
+    }
+
+    function removeMyGhostId(id) {
+        const cleanId = String(id || "").trim().toUpperCase();
+        const list = getMyGhostEntries().filter((e) => e.id !== cleanId);
+        setMyGhostEntries(list);
+        renderMyGhostChallengesList();
+    }
+
+    function copyTextToClipboard(text, fallbackInput, toastMsg) {
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text)
+                .then(() => { if (toastMsg) showToast(toastMsg); })
+                .catch(() => {
+                    if (fallbackInput) {
+                        fallbackInput.select();
+                        try { document.execCommand("copy"); } catch (e) {}
+                    }
+                    if (toastMsg) showToast(toastMsg);
+                });
+        } else {
+            if (fallbackInput) {
+                fallbackInput.select();
+                try { document.execCommand("copy"); } catch (e) {}
+            }
+            if (toastMsg) showToast(toastMsg);
+        }
+    }
+
+    function buildRepliesItemsHtml(replies, limit) {
+        const arr = Array.isArray(replies) ? replies : [];
+        if (arr.length === 0) return "";
+        return arr.slice().reverse().slice(0, limit || 10).map((r) => {
             const safeN = escapeHtml(String(r.name || "訪客").slice(0, 16));
             const safeMsg = escapeHtml(String(r.message || "").slice(0, 40));
             const badge = r.didWin ? `<span class="ghost_reply_win">勝</span>` : `<span class="ghost_reply_lose">敗</span>`;
@@ -3251,6 +3356,115 @@
                 </div>
             `;
         }).join("");
+    }
+
+    function renderMyGhostChallengesList() {
+        if (!ghostMyListWrap) return;
+        const entries = getMyGhostEntries();
+        if (entries.length === 0) {
+            ghostMyListWrap.classList.add("is_hidden");
+            ghostMyListWrap.innerHTML = "";
+            return;
+        }
+
+        Promise.all(
+            entries.map((entry) =>
+                fetch(`${GHOST_RTDB_BASE}/ghost_challenges/${entry.id}.json`)
+                    .then((r) => (r.ok ? r.json() : null))
+                    .then((rec) => (rec && rec.text ? { entry, record: rec } : null))
+                    .catch(() => null)
+            )
+        ).then((results) => {
+            const valid = results.filter(Boolean);
+            if (valid.length === 0) {
+                ghostMyListWrap.classList.add("is_hidden");
+                ghostMyListWrap.innerHTML = "";
+                return;
+            }
+
+            let html = `
+                <div class="ghost_my_header">
+                    <span class="ghost_my_heading">${GHOST_SVG_INLINE}我發起的幽靈戰帖</span>
+                    <button type="button" class="battle_mini_btn" id="btn_refresh_my_ghosts">重新整理</button>
+                </div>
+                <div class="ghost_my_items">
+            `;
+
+            valid.forEach(({ entry, record }) => {
+                const replies = Array.isArray(record.replies) ? record.replies : [];
+                const winCount = replies.filter((r) => r.didWin).length;
+                const loseCount = replies.length - winCount;
+                const unread = Math.max(0, replies.length - entry.seenCount);
+                const safeDiff = DIFF_LABELS[record.difficulty] || "初級";
+                const safeTaunt = escapeHtml(String(record.taunt || "").slice(0, 40));
+                const summaryText = replies.length > 0
+                    ? `已有 ${replies.length} 人挑戰（${winCount} 贏 / ${loseCount} 輸）`
+                    : "尚無朋友挑戰，快把連結傳出去！";
+
+                html += `
+                    <div class="ghost_my_item ${unread > 0 ? "has_unread" : ""}" data-ghost-id="${entry.id}">
+                        <div class="ghost_my_item_head">
+                            <div class="ghost_my_item_info">
+                                <span class="ghost_my_id">#${entry.id}</span>
+                                <span class="ghost_my_meta">${safeDiff} · <strong>${Math.round(Number(record.wpm) || 0)} WPM</strong></span>
+                                ${unread > 0 ? `<span class="ghost_new_badge">NEW +${unread}</span>` : ""}
+                            </div>
+                            <div class="ghost_my_actions">
+                                ${unread > 0 ? `<button type="button" class="battle_mini_btn btn_ghost_mark_read" data-id="${entry.id}" data-count="${replies.length}">標為已讀</button>` : ""}
+                                <button type="button" class="battle_mini_btn btn_ghost_copy_item" data-id="${entry.id}">複製連結</button>
+                                <button type="button" class="battle_mini_btn btn_ghost_remove_item" data-id="${entry.id}">移除</button>
+                            </div>
+                        </div>
+                        <div class="ghost_my_subrow">
+                            ${safeTaunt ? `<span class="ghost_my_taunt">原話：「${safeTaunt}」</span>` : ""}
+                            <span class="ghost_my_summary">${summaryText}</span>
+                        </div>
+                        ${replies.length > 0 ? `<div class="ghost_my_replies">${buildRepliesItemsHtml(replies, 5)}</div>` : ""}
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+            ghostMyListWrap.innerHTML = html;
+            ghostMyListWrap.classList.remove("is_hidden");
+
+            const refreshBtn = document.getElementById("btn_refresh_my_ghosts");
+            if (refreshBtn) {
+                refreshBtn.addEventListener("click", () => {
+                    renderMyGhostChallengesList();
+                    showToast("已更新戰帖最新戰況");
+                });
+            }
+            ghostMyListWrap.querySelectorAll(".btn_ghost_copy_item").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const id = btn.dataset.id;
+                    copyTextToClipboard(buildGhostShareUrl(id), null, "已複製幽靈戰帖連結！");
+                });
+            });
+            ghostMyListWrap.querySelectorAll(".btn_ghost_mark_read").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    markMyGhostSeen(btn.dataset.id, Number(btn.dataset.count) || 0);
+                    renderMyGhostChallengesList();
+                });
+            });
+            ghostMyListWrap.querySelectorAll(".btn_ghost_remove_item").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    removeMyGhostId(btn.dataset.id);
+                    showToast("已從本機清單移除此戰帖");
+                });
+            });
+        });
+    }
+
+    function renderGhostRepliesList(replies) {
+        if (!ghostRepliesBox || !ghostRepliesList) return;
+        const arr = Array.isArray(replies) ? replies : [];
+        if (arr.length === 0) {
+            ghostRepliesBox.classList.add("is_hidden");
+            return;
+        }
+        ghostRepliesBox.classList.remove("is_hidden");
+        ghostRepliesList.innerHTML = buildRepliesItemsHtml(arr, 15);
     }
 
     function buildGhostShareUrl(ghostId) {
@@ -3272,6 +3486,7 @@
         const myName = getMyNickname();
 
         if (ghostMode === "create") {
+            if (ghostCreatorTauntBox) ghostCreatorTauntBox.classList.add("is_hidden");
             if (ghostResultPanelTitle) ghostResultPanelTitle.textContent = "幽靈紀錄已就緒！留一句嗆聲產生連結";
             if (btnGhostSubmitTaunt) {
                 btnGhostSubmitTaunt.textContent = "產生挑戰連結";
@@ -3295,14 +3510,13 @@
                     };
 
                     const handleCreated = (gid) => {
+                        saveMyGhostId(gid);
+                        renderMyGhostChallengesList();
                         const url = buildGhostShareUrl(gid);
                         if (ghostShareUrlInput) ghostShareUrlInput.value = url;
                         if (ghostShareBox) ghostShareBox.classList.remove("is_hidden");
                         btnGhostSubmitTaunt.textContent = "已產生連結";
-                        if (navigator.clipboard && navigator.clipboard.writeText) {
-                            navigator.clipboard.writeText(url).catch(() => {});
-                        }
-                        showToast("幽靈挑戰連結已產生並複製！");
+                        copyTextToClipboard(url, ghostShareUrlInput, "幽靈挑戰連結已產生並複製！");
                     };
 
                     if (typeof _Call_TCTC_Server_Api === "function") {
@@ -3323,10 +3537,24 @@
         }
 
         // ghostMode === "race"
+        if (ghostCreatorTauntBox && ghostCreatorTauntLabel && ghostCreatorTauntText && activeGhostRecord) {
+            const creatorName = String(activeGhostRecord.name || "好友").slice(0, 16);
+            const creatorTaunt = String(activeGhostRecord.taunt || "").trim();
+            if (creatorTaunt) {
+                ghostCreatorTauntBox.classList.remove("is_hidden", "is_defeat", "is_victory");
+                ghostCreatorTauntBox.classList.add(iWon ? "is_victory" : "is_defeat");
+                ghostCreatorTauntLabel.innerHTML = iWon
+                    ? `${GHOST_SVG_INLINE}「${escapeHtml(creatorName)}」原本放話`
+                    : `${GHOST_SVG_INLINE}「${escapeHtml(creatorName)}」給你的嗆聲`;
+                ghostCreatorTauntText.textContent = `「${creatorTaunt}」`;
+            } else {
+                ghostCreatorTauntBox.classList.add("is_hidden");
+            }
+        }
         if (ghostResultPanelTitle) {
             ghostResultPanelTitle.textContent = iWon
                 ? "你贏了！留句話回去嗆他"
-                : "差一點！留句話或再挑戰一次";
+                : "輸掉了…留句話或按下方再來一次復仇";
         }
         renderGhostRepliesList(activeGhostRecord && activeGhostRecord.replies);
         if (ghostShareUrlInput && activeGhostRecord && activeGhostRecord.id) {
@@ -3334,7 +3562,7 @@
             if (ghostShareBox) ghostShareBox.classList.remove("is_hidden");
         }
         if (btnGhostSubmitTaunt && activeGhostRecord && activeGhostRecord.id) {
-            btnGhostSubmitTaunt.textContent = "送出嗆聲";
+            btnGhostSubmitTaunt.textContent = "送出並複製反嗆戰報";
             btnGhostSubmitTaunt.disabled = false;
             btnGhostSubmitTaunt.onclick = () => {
                 const msg = (ghostTauntInput && ghostTauntInput.value.trim()) || "";
@@ -3358,12 +3586,17 @@
                             activeGhostRecord.replies = res.data.replies;
                             renderGhostRepliesList(res.data.replies);
                             if (ghostTauntInput) ghostTauntInput.value = "";
-                            btnGhostSubmitTaunt.textContent = "已送出";
-                            showToast("嗆聲已送出！");
+                            btnGhostSubmitTaunt.textContent = "已送出並複製戰報";
+
+                            const shareUrl = buildGhostShareUrl(activeGhostRecord.id);
+                            const reportText = iWon
+                                ? `我剛在 TCTC 以 ${myWpm} 字/分（正確率 ${myAcc}%）贏過你的幽靈了！「${msg}」\n${shareUrl}`
+                                : `我剛挑戰你的 TCTC 幽靈打了 ${myWpm} 字/分（正確率 ${myAcc}%），「${msg}」\n${shareUrl}`;
+                            copyTextToClipboard(reportText, null, "嗆聲已送出並複製戰報，快貼回給朋友！");
                             return;
                         }
                         btnGhostSubmitTaunt.disabled = false;
-                        btnGhostSubmitTaunt.textContent = "送出嗆聲";
+                        btnGhostSubmitTaunt.textContent = "送出並複製反嗆戰報";
                         showToast(res && res.fallback ? "請於正式站送出留言" : "送出失敗，請稍後再試");
                     });
                 }
@@ -3376,8 +3609,7 @@
         const ghostId = (params.get("ghost") || "").trim().toUpperCase();
         if (!ghostId || !/^[A-Z0-9]{4,12}$/.test(ghostId) || !screenLobby) return;
 
-        const dbBase = "https://tctc-official-default-rtdb.asia-southeast1.firebasedatabase.app";
-        fetch(`${dbBase}/ghost_challenges/${ghostId}.json`)
+        fetch(`${GHOST_RTDB_BASE}/ghost_challenges/${ghostId}.json`)
             .then((r) => (r.ok ? r.json() : null))
             .then((record) => {
                 if (!record || !record.text) {
@@ -3391,26 +3623,65 @@
                 const safeTaunt = escapeHtml(String(record.taunt || "敢不敢來贏我？").slice(0, 40));
                 const safeDiff = DIFF_LABELS[record.difficulty] || "初級";
                 const replies = Array.isArray(record.replies) ? record.replies : [];
+                const winCount = replies.filter((r) => r.didWin).length;
+                const loseCount = replies.length - winCount;
+                const myAnonId = (typeof Get_Anon_Id === "function") ? Get_Anon_Id() : "";
+                const isCreator = Boolean(myAnonId && record.creatorId && record.creatorId === myAnonId);
+
+                if (isCreator) {
+                    saveMyGhostId(record.id || ghostId);
+                    markMyGhostSeen(record.id || ghostId, replies.length);
+                    renderMyGhostChallengesList();
+                }
+
+                const repliesBlockHtml = replies.length > 0
+                    ? `
+                        <div class="ghost_invite_replies_wrap">
+                            <div class="ghost_invite_replies_label">最新交手戰況（${replies.length} 人挑戰 · ${winCount} 贏 / ${loseCount} 輸）</div>
+                            <div class="ghost_invite_replies_list">${buildRepliesItemsHtml(replies, 5)}</div>
+                        </div>
+                    `
+                    : "";
 
                 const banner = document.createElement("div");
                 banner.id = "ghost_invite_banner";
                 banner.className = "ghost_invite_banner";
-                banner.innerHTML = `
-                    <div class="ghost_invite_main">
-                        <div class="ghost_invite_eyebrow">👻 幽靈挑戰戰帖 · ${safeDiff}</div>
-                        <div class="ghost_invite_title">「${safeName}」打出 <strong>${Math.round(Number(record.wpm) || 0)} WPM</strong>（正確率 ${Math.round(Number(record.acc) || 0)}%）</div>
-                        <div class="ghost_invite_taunt">「${safeTaunt}」</div>
-                        ${replies.length > 0 ? `<div class="ghost_invite_replies_hint">已有 ${replies.length} 則交手嗆聲</div>` : ""}
-                    </div>
-                    <div class="ghost_invite_actions">
-                        <button type="button" class="battle_primary_btn ghost_cta_btn" id="btn_accept_ghost_invite">接受幽靈挑戰</button>
-                        <button type="button" class="battle_ghost_btn" id="btn_dismiss_ghost_invite">收起</button>
-                    </div>
-                `;
+                banner.innerHTML = isCreator
+                    ? `
+                        <div class="ghost_invite_main">
+                            <div class="ghost_invite_eyebrow">${GHOST_SVG_INLINE}這是你發起的幽靈戰帖 · ${safeDiff} · #${escapeHtml(record.id || ghostId)}</div>
+                            <div class="ghost_invite_title">你的紀錄 <strong>${Math.round(Number(record.wpm) || 0)} WPM</strong>（正確率 ${Math.round(Number(record.acc) || 0)}%）</div>
+                            <div class="ghost_invite_taunt">原話：「${safeTaunt}」</div>
+                            ${repliesBlockHtml}
+                        </div>
+                        <div class="ghost_invite_actions">
+                            <button type="button" class="battle_primary_btn ghost_cta_btn" id="btn_copy_own_ghost_invite">複製戰帖連結</button>
+                            <button type="button" class="battle_secondary_btn" id="btn_accept_ghost_invite">自己再打一次</button>
+                            <button type="button" class="battle_ghost_btn" id="btn_dismiss_ghost_invite">收起</button>
+                        </div>
+                    `
+                    : `
+                        <div class="ghost_invite_main">
+                            <div class="ghost_invite_eyebrow">${GHOST_SVG_INLINE}幽靈挑戰戰帖 · ${safeDiff}</div>
+                            <div class="ghost_invite_title">「${safeName}」打出 <strong>${Math.round(Number(record.wpm) || 0)} WPM</strong>（正確率 ${Math.round(Number(record.acc) || 0)}%）</div>
+                            <div class="ghost_invite_taunt">「${safeTaunt}」</div>
+                            ${repliesBlockHtml}
+                        </div>
+                        <div class="ghost_invite_actions">
+                            <button type="button" class="battle_primary_btn ghost_cta_btn" id="btn_accept_ghost_invite">接受幽靈挑戰</button>
+                            <button type="button" class="battle_ghost_btn" id="btn_dismiss_ghost_invite">收起</button>
+                        </div>
+                    `;
                 screenLobby.insertBefore(banner, screenLobby.firstChild);
 
+                const copyOwnBtn = document.getElementById("btn_copy_own_ghost_invite");
                 const acceptBtn = document.getElementById("btn_accept_ghost_invite");
                 const dismissBtn = document.getElementById("btn_dismiss_ghost_invite");
+                if (copyOwnBtn) {
+                    copyOwnBtn.addEventListener("click", () => {
+                        copyTextToClipboard(buildGhostShareUrl(record.id || ghostId), null, "已複製幽靈戰帖連結！");
+                    });
+                }
                 if (acceptBtn) {
                     acceptBtn.addEventListener("click", () => {
                         banner.remove();
