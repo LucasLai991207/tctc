@@ -15,6 +15,53 @@ const tctc_db = firebase.database()
 
 let _tctc_current_auth_user = null
 let _tctc_auth_ready_waiters = []
+let _tctc_auth_flow_in_progress = false
+
+const AUTH_ACCOUNT_UID_KEY = "tctc2.0-account_uid"
+const AUTH_ACCOUNT_DISPLAY_KEY = "tctc2.0-account_display"
+const AUTH_GUEST_BACKUP_KEY = "tctc2.0-guest_backup_anon_id"
+const AUTH_REDIRECT_PENDING_KEY = "tctc2.0-auth_redirect_pending"
+const AUTH_REDIRECT_INHERIT_KEY = "tctc2.0-auth_redirect_inherit"
+
+function _Dispatch_Auth_State_Changed() {
+    try { window.dispatchEvent(new CustomEvent("tctc:auth-state-changed")) } catch (e) {}
+}
+
+function _Sync_Auth_Local_State(user) {
+    if (_tctc_auth_flow_in_progress) return
+
+    if (user && !user.isAnonymous) {
+        tctc_db.ref(`accounts/${user.uid}/anon_id`).once("value").then(function (snapshot) {
+            if (_tctc_auth_flow_in_progress) return
+            const account_anon_id = snapshot.val()
+            if (account_anon_id) {
+                localStorage.setItem(AUTH_ACCOUNT_UID_KEY, user.uid)
+                localStorage.setItem(AUTH_ACCOUNT_DISPLAY_KEY, user.displayName || user.email || "已登入玩家")
+                if (localStorage.getItem("tctc_anon_id") !== account_anon_id) {
+                    Switch_Active_Identity(account_anon_id, _Dispatch_Auth_State_Changed)
+                } else {
+                    _Dispatch_Auth_State_Changed()
+                }
+                return
+            }
+
+            // 舊版半登入殘留狀態：自動補建 accounts/{uid} 對照表避免死路
+            const is_google = !!(user.providerData && user.providerData[0] && user.providerData[0].providerId === "google.com")
+            _Finish_Account_Write(user, is_google ? "google" : "email", _Generate_New_Anon_Id(), function () {
+                _Dispatch_Auth_State_Changed()
+            })
+        }).catch(function (error) {
+            console.log("[auth] 同步登入狀態失敗：", error && error.message)
+        })
+        return
+    }
+
+    if (localStorage.getItem(AUTH_ACCOUNT_UID_KEY)) {
+        localStorage.removeItem(AUTH_ACCOUNT_UID_KEY)
+        localStorage.removeItem(AUTH_ACCOUNT_DISPLAY_KEY)
+        _Dispatch_Auth_State_Changed()
+    }
+}
 
 function _Tctc_Notify_Auth_Waiters(user) {
     _tctc_current_auth_user = user
@@ -53,13 +100,49 @@ function _Tctc_Try_Anonymous_Signin() {
 }
 
 if (typeof firebase.auth === "function") {
+    try {
+        if (sessionStorage.getItem(AUTH_REDIRECT_PENDING_KEY) === "1") {
+            _tctc_auth_flow_in_progress = true
+            const redirect_should_inherit = (sessionStorage.getItem(AUTH_REDIRECT_INHERIT_KEY) === "1")
+            sessionStorage.removeItem(AUTH_REDIRECT_PENDING_KEY)
+            sessionStorage.removeItem(AUTH_REDIRECT_INHERIT_KEY)
+
+            firebase.auth().getRedirectResult().then(function (result) {
+                if (result && result.user) {
+                    _Handle_Google_SignIn_User(result.user, redirect_should_inherit, function (ok) {
+                        _tctc_auth_flow_in_progress = false
+                        if (ok) {
+                            const dn = localStorage.getItem("username") || localStorage.getItem(AUTH_ACCOUNT_DISPLAY_KEY) || "已登入玩家"
+                            sessionStorage.setItem("tctc2.0-auth_toast_pending", "已登入：" + dn)
+                            window.location.reload()
+                        } else {
+                            _Dispatch_Auth_State_Changed()
+                        }
+                    })
+                } else {
+                    _tctc_auth_flow_in_progress = false
+                    _Sync_Auth_Local_State(firebase.auth().currentUser)
+                }
+            }).catch(function (error) {
+                _tctc_auth_flow_in_progress = false
+                console.log("[auth] Redirect 登入結果失敗：", error && error.code, error && error.message)
+                _Sync_Auth_Local_State(firebase.auth().currentUser)
+            })
+        }
+    } catch (e) {
+        _tctc_auth_flow_in_progress = false
+        console.log("[auth] 檢查 Redirect 登入狀態失敗：", e)
+    }
+
     firebase.auth().onAuthStateChanged(function (user) {
         if (user) {
             _Tctc_Notify_Auth_Waiters(user)
+            _Sync_Auth_Local_State(user)
             return
         }
 
         _tctc_current_auth_user = null
+        _Sync_Auth_Local_State(null)
         _Tctc_Try_Anonymous_Signin()
     })
 } else {
@@ -1739,10 +1822,6 @@ function Delete_All_Player_Data(callback) {
     }
 }
 
-const AUTH_ACCOUNT_UID_KEY = "tctc2.0-account_uid"
-const AUTH_ACCOUNT_DISPLAY_KEY = "tctc2.0-account_display"
-const AUTH_GUEST_BACKUP_KEY = "tctc2.0-guest_backup_anon_id"
-
 function Get_Current_Account_Uid() {
     return localStorage.getItem(AUTH_ACCOUNT_UID_KEY)
 }
@@ -1812,13 +1891,21 @@ function _Translate_Auth_Error(error) {
     const MESSAGE_MAP = {
         "auth/email-already-in-use": "這個 Email 已經被註冊過了，直接登入看看？",
         "auth/invalid-email": "Email 格式不正確",
+        "auth/missing-email": "請輸入 Email",
         "auth/weak-password": "密碼強度不夠，至少需要 6 個字元",
         "auth/wrong-password": "密碼錯誤",
         "auth/user-not-found": "找不到這個帳號",
+        "auth/user-disabled": "這個帳號已被停用，請聯絡管理員",
         "auth/invalid-credential": "帳號或密碼錯誤",
+        "auth/invalid-login-credentials": "帳號或密碼錯誤",
         "auth/popup-closed-by-user": "登入視窗被關閉了，請再試一次",
-        "auth/popup-blocked": "瀏覽器擋下了登入彈窗，請允許彈出視窗後再試一次",
-        "auth/credential-already-in-use": "這個 Google 帳號已經被其他帳號綁定過了",
+        "auth/popup-blocked": "瀏覽器擋下了登入彈窗，正在為你切換跳轉登入",
+        "auth/cancelled-popup-request": "已取消重複的登入請求，請再點一次",
+        "auth/unauthorized-domain": "目前網址未在 Firebase 授權網域中，請從正式網址 tctc-typing.com 開啟",
+        "auth/operation-not-allowed": "目前未啟用此登入方式，請聯絡管理員",
+        "auth/operation-not-supported-in-this-environment": "目前瀏覽器環境不支援彈窗登入，請改用 Safari / Chrome 開啟",
+        "auth/account-exists-with-different-credential": "這個 Email 已使用其他方式註冊過，請改用原本的方式登入",
+        "auth/credential-already-in-use": "這個 Google 帳號已經綁定既有帳號，正在為你登入",
         "auth/network-request-failed": "網路連線發生問題，請檢查網路後再試一次",
         "auth/too-many-requests": "嘗試次數過多，請稍後再試"
     }
@@ -1839,50 +1926,158 @@ function Should_Prompt_Guest_Inherit(stats) {
     return !!(
         (stats.wpm_count && stats.wpm_count > 0) ||
         (stats.acc_count && stats.acc_count > 0) ||
-        (stats.total_points && stats.total_points > 0) ||
+        (stats.xp && stats.xp > 0) ||
+        (stats.total_chars_typed && stats.total_chars_typed > 0) ||
+        (stats.total_zhuyin_keys_typed && stats.total_zhuyin_keys_typed > 0) ||
         (stats.online_seconds && stats.online_seconds > 0)
     )
 }
 
+function _Create_Google_Provider() {
+    const provider = new firebase.auth.GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: "select_account" })
+    return provider
+}
+
+function _Should_Fallback_To_Redirect(error) {
+    const code = error && error.code
+    return code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment"
+}
+
+function _Start_Google_Redirect(should_inherit_if_new, callback) {
+    try {
+        sessionStorage.setItem(AUTH_REDIRECT_PENDING_KEY, "1")
+        sessionStorage.setItem(AUTH_REDIRECT_INHERIT_KEY, should_inherit_if_new ? "1" : "0")
+    } catch (e) {}
+    firebase.auth().signInWithRedirect(_Create_Google_Provider()).catch(function (err) {
+        try {
+            sessionStorage.removeItem(AUTH_REDIRECT_PENDING_KEY)
+            sessionStorage.removeItem(AUTH_REDIRECT_INHERIT_KEY)
+        } catch (e) {}
+        _tctc_auth_flow_in_progress = false
+        callback(false, _Translate_Auth_Error(err))
+    })
+}
+
+function _Finish_Login_With_Anon_Id(user, account_anon_id, callback) {
+    if (!Get_Current_Account_Uid()) {
+        localStorage.setItem(AUTH_GUEST_BACKUP_KEY, Get_Anon_Id())
+    }
+
+    Switch_Active_Identity(account_anon_id, function () {
+        localStorage.setItem(AUTH_ACCOUNT_UID_KEY, user.uid)
+        localStorage.setItem(AUTH_ACCOUNT_DISPLAY_KEY, user.displayName || user.email || "已登入玩家")
+        _Dispatch_Auth_State_Changed()
+        callback(true)
+    })
+}
+
+function _Handle_Google_SignIn_User(user, should_inherit_if_new, callback) {
+    tctc_db.ref(`accounts/${user.uid}/anon_id`).once("value").then(function (snapshot) {
+        const existing_anon_id = snapshot.val()
+        if (existing_anon_id) {
+            // 既有帳號一律走登入流程，絕不覆蓋原有進度
+            _Finish_Login_With_Anon_Id(user, existing_anon_id, callback)
+            return
+        }
+
+        const final_anon_id = should_inherit_if_new ? Get_Anon_Id() : _Generate_New_Anon_Id()
+        _Finish_Account_Write(user, "google", final_anon_id, callback)
+    }).catch(function (error) {
+        console.log("[auth] 查詢 Google 帳號對照表失敗：", error)
+        callback(false, "登入時發生錯誤，請稍後再試一次")
+    })
+}
+
+function Continue_With_Google(should_inherit_if_new, callback) {
+    _tctc_auth_flow_in_progress = true
+    firebase.auth().signInWithPopup(_Create_Google_Provider()).then(function (result) {
+        _Handle_Google_SignIn_User(result.user, !!should_inherit_if_new, function (ok, err) {
+            _tctc_auth_flow_in_progress = false
+            callback(ok, err)
+        })
+    }).catch(function (error) {
+        if (_Should_Fallback_To_Redirect(error)) {
+            _Start_Google_Redirect(!!should_inherit_if_new, callback)
+            return
+        }
+        _tctc_auth_flow_in_progress = false
+        callback(false, _Translate_Auth_Error(error))
+    })
+}
+
 function Register_With_Email_Inherit(email, password, callback) {
     const user = firebase.auth().currentUser
-    if (!user) {
+    if (!user || !user.isAnonymous) {
         callback(false, "匿名登入尚未完成，請重新整理頁面再試一次")
         return
     }
+    _tctc_auth_flow_in_progress = true
     const credential = firebase.auth.EmailAuthProvider.credential(email, password)
     user.linkWithCredential(credential).then(function (result) {
-        _Finish_Account_Write(result.user, "email", Get_Anon_Id(), callback)
+        _Finish_Account_Write(result.user, "email", Get_Anon_Id(), function (ok, err) {
+            _tctc_auth_flow_in_progress = false
+            callback(ok, err)
+        })
     }).catch(function (error) {
+        _tctc_auth_flow_in_progress = false
         callback(false, _Translate_Auth_Error(error))
     })
 }
 function Register_With_Google_Inherit(callback) {
     const user = firebase.auth().currentUser
-    if (!user) {
-        callback(false, "匿名登入尚未完成，請重新整理頁面再試一次")
+    if (!user || !user.isAnonymous) {
+        Continue_With_Google(true, callback)
         return
     }
-    user.linkWithPopup(new firebase.auth.GoogleAuthProvider()).then(function (result) {
-        _Finish_Account_Write(result.user, "google", Get_Anon_Id(), callback)
+    _tctc_auth_flow_in_progress = true
+    user.linkWithPopup(_Create_Google_Provider()).then(function (result) {
+        _Handle_Google_SignIn_User(result.user, true, function (ok, err) {
+            _tctc_auth_flow_in_progress = false
+            callback(ok, err)
+        })
     }).catch(function (error) {
+        const code = error && error.code
+        if (code === "auth/credential-already-in-use" || code === "auth/provider-already-linked") {
+            if (error.credential) {
+                firebase.auth().signInWithCredential(error.credential).then(function (res) {
+                    _Handle_Google_SignIn_User(res.user, false, function (ok, err) {
+                        _tctc_auth_flow_in_progress = false
+                        callback(ok, err)
+                    })
+                }).catch(function (signInErr) {
+                    _tctc_auth_flow_in_progress = false
+                    callback(false, _Translate_Auth_Error(signInErr))
+                })
+                return
+            }
+            _tctc_auth_flow_in_progress = false
+            Continue_With_Google(false, callback)
+            return
+        }
+        if (_Should_Fallback_To_Redirect(error)) {
+            _Start_Google_Redirect(true, callback)
+            return
+        }
+        _tctc_auth_flow_in_progress = false
         callback(false, _Translate_Auth_Error(error))
     })
 }
 
 function Register_With_Email_Fresh(email, password, callback) {
+    _tctc_auth_flow_in_progress = true
     firebase.auth().createUserWithEmailAndPassword(email, password).then(function (result) {
-        _Finish_Account_Write(result.user, "email", _Generate_New_Anon_Id(), callback)
+        _Finish_Account_Write(result.user, "email", _Generate_New_Anon_Id(), function (ok, err) {
+            _tctc_auth_flow_in_progress = false
+            callback(ok, err)
+        })
     }).catch(function (error) {
+        _tctc_auth_flow_in_progress = false
         callback(false, _Translate_Auth_Error(error))
     })
 }
 function Register_With_Google_Fresh(callback) {
-    firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(function (result) {
-        _Finish_Account_Write(result.user, "google", _Generate_New_Anon_Id(), callback)
-    }).catch(function (error) {
-        callback(false, _Translate_Auth_Error(error))
-    })
+    Continue_With_Google(false, callback)
 }
 
 function _Finish_Account_Write(user, provider, final_anon_id, callback) {
@@ -1895,6 +2090,7 @@ function _Finish_Account_Write(user, provider, final_anon_id, callback) {
         }).then(function () {
             localStorage.setItem(AUTH_ACCOUNT_UID_KEY, user.uid)
             localStorage.setItem(AUTH_ACCOUNT_DISPLAY_KEY, user.displayName || user.email || "已登入玩家")
+            _Dispatch_Auth_State_Changed()
 
             if (provider === "email" && user.emailVerified === false && typeof user.sendEmailVerification === "function") {
                 user.sendEmailVerification().catch(function (error) {
@@ -1910,40 +2106,44 @@ function _Finish_Account_Write(user, provider, final_anon_id, callback) {
 }
 
 function Login_With_Email(email, password, callback) {
+    _tctc_auth_flow_in_progress = true
     firebase.auth().signInWithEmailAndPassword(email, password).then(function (result) {
-        _Finish_Login(result.user, callback)
+        _Finish_Login(result.user, function (ok, err) {
+            _tctc_auth_flow_in_progress = false
+            callback(ok, err)
+        })
     }).catch(function (error) {
+        _tctc_auth_flow_in_progress = false
         callback(false, _Translate_Auth_Error(error))
     })
 }
 function Login_With_Google(callback) {
-    firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(function (result) {
-        _Finish_Login(result.user, callback)
-    }).catch(function (error) {
-        callback(false, _Translate_Auth_Error(error))
-    })
+    Continue_With_Google(false, callback)
 }
 function _Finish_Login(user, callback) {
     tctc_db.ref(`accounts/${user.uid}/anon_id`).once("value").then(function (snapshot) {
         const account_anon_id = snapshot.val()
         if (!account_anon_id) {
-
-            callback(false, "找不到這個帳號對應的資料，請聯絡我們回報這個問題")
+            // 自癒：補建對照表，避免 Firebase Auth 已有帳號卻被永久鎖在門外
+            _Finish_Account_Write(user, "email", _Generate_New_Anon_Id(), callback)
             return
         }
 
-        if (!Get_Current_Account_Uid()) {
-            localStorage.setItem(AUTH_GUEST_BACKUP_KEY, Get_Anon_Id())
-        }
-
-        Switch_Active_Identity(account_anon_id, function () {
-            localStorage.setItem(AUTH_ACCOUNT_UID_KEY, user.uid)
-            localStorage.setItem(AUTH_ACCOUNT_DISPLAY_KEY, user.displayName || user.email || "已登入玩家")
-            callback(true)
-        })
+        _Finish_Login_With_Anon_Id(user, account_anon_id, callback)
     }).catch(function (error) {
         console.log("[auth] 讀取帳號對照表失敗：", error)
         callback(false, "登入時發生錯誤，請稍後再試一次")
+    })
+}
+
+function Send_Password_Reset_Email(email, callback) {
+    try {
+        firebase.auth().languageCode = "zh-TW"
+    } catch (e) {}
+    firebase.auth().sendPasswordResetEmail(email).then(function () {
+        callback(true)
+    }).catch(function (error) {
+        callback(false, _Translate_Auth_Error(error))
     })
 }
 
