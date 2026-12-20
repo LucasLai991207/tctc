@@ -45,47 +45,67 @@ function _CLS_Create_Classroom_After_Auth_Ready(user, name, callback){
 
     const uid = user.uid
     const classroom_id = tctc_db.ref("classrooms").push().key
+    const safeName = String(name || "").trim().slice(0, 40)
+    const safeTeacherName = String(user.displayName || user.email || "老師").trim().slice(0, 40)
 
-    function try_claim_code(attempt){
+    function cleanup_classroom(){
+        const cleanup = {}
+        cleanup[`classrooms/${classroom_id}`] = null
+        cleanup[`teacher_classrooms/${uid}/${classroom_id}`] = null
+        return tctc_db.ref().update(cleanup).catch(function(){})
+    }
+
+    function try_claim_code(code, attempt){
         if(attempt >= 5){
-            callback({ error: "code_generation_failed" })
+            cleanup_classroom().then(function(){
+                callback({ error: "code_generation_failed" })
+            })
             return
         }
-
-        const code = CLS_Generate_Join_Code()
 
         tctc_db.ref(`classroom_codes/${code}`).transaction(function(current){
             return current === null ? classroom_id : undefined
         }).then(function(result){
             if(!result.committed){
-                try_claim_code(attempt + 1)
+                const nextCode = CLS_Generate_Join_Code()
+                tctc_db.ref(`classrooms/${classroom_id}/join_code`).set(nextCode).then(function(){
+                    try_claim_code(nextCode, attempt + 1)
+                }).catch(function(error){
+                    console.warn("[classroom] 更新邀請代碼失敗：", error.message)
+                    cleanup_classroom().then(function(){
+                        callback({ error: "write_failed" })
+                    })
+                })
                 return
             }
 
-            const updates = {}
-            updates[`classrooms/${classroom_id}`] = {
-                name: name,
-                teacher_uid: uid,
-                teacher_name: user.displayName || user.email || "老師",
-                join_code: code,
-                created_at: firebase.database.ServerValue.TIMESTAMP,
-                student_count: 0
-            }
-            updates[`teacher_classrooms/${uid}/${classroom_id}`] = true
-
-            tctc_db.ref().update(updates).then(function(){
-                callback({ classroom_id: classroom_id, join_code: code })
-            }).catch(function(error){
-                console.warn("[classroom] 建立教室失敗：", error.message)
-                callback({ error: "write_failed" })
-            })
+            callback({ classroom_id: classroom_id, join_code: code })
         }).catch(function(error){
             console.warn("[classroom] 搶占邀請代碼失敗：", error.message)
-            callback({ error: "write_failed" })
+            cleanup_classroom().then(function(){
+                callback({ error: "write_failed" })
+            })
         })
     }
 
-    try_claim_code(0)
+    const initialCode = CLS_Generate_Join_Code()
+    const updates = {}
+    updates[`classrooms/${classroom_id}`] = {
+        name: safeName,
+        teacher_uid: uid,
+        teacher_name: safeTeacherName,
+        join_code: initialCode,
+        created_at: firebase.database.ServerValue.TIMESTAMP,
+        student_count: 0
+    }
+    updates[`teacher_classrooms/${uid}/${classroom_id}`] = true
+
+    tctc_db.ref().update(updates).then(function(){
+        try_claim_code(initialCode, 0)
+    }).catch(function(error){
+        console.warn("[classroom] 建立教室失敗：", error.message)
+        callback({ error: "write_failed" })
+    })
 }
 
 
