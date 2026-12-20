@@ -7483,3 +7483,126 @@ html[data-theme="dark"] {
         text-align: center;
     }
 }
+
+/* ============================================================
+   多人開房卡片：精簡分段控制器＋獨立自訂限時與自訂文章區
+   ============================================================ */
+.room_builder_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-hairline);
+}
+.room_builder_field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+.room_builder_field.is_full {
+    grid-column: 1 / -1;
+}
+.room_builder_label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    letter-spacing: 0.05em;
+}
+.room_seg_group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 11px;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+}
+.room_seg_btn {
+    flex: 1 1 0;
+    height: 34px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+.room_seg_btn:hover {
+    color: var(--ink-primary);
+}
+.room_seg_btn.active {
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.room_custom_time_row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+}
+.room_custom_time_input {
+    width: 88px;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    box-sizing: border-box;
+}
+.room_custom_time_input:focus {
+    outline: none;
+    border-color: var(--accent-gold);
+}
+.room_custom_time_unit {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+.room_custom_text_area {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+}
+.room_custom_textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    resize: vertical;
+    box-sizing: border-box;
+}
+.room_custom_textarea:focus {
+    outline: none;
+    border-color: var(--accent-gold);
+}
+.room_custom_text_hint {
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+}
+
+@media (max-width: 680px) {
+    .room_builder_grid {
+        grid-template-columns: 1fr;
+    }
+    .room_seg_btn {
+        font-size: 0.8rem;
+        padding: 0 5px;
+    }
+}

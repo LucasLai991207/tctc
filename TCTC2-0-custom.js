@@ -304,8 +304,8 @@ function cus_update_live_stats(){
     const elapsedMin = cus_start_time ? Math.max((Date.now() - cus_start_time) / 60000, 1/60) : 1/60
 
     const wpm = Math.round(correct / elapsedMin)
-    const acc_attempts = typed + cus_correction_count
-    const acc = acc_attempts > 0 ? Math.round((correct / acc_attempts) * 100) : 100
+    const acc_attempts = typed
+    const acc = acc_attempts > 0 ? Math.min(100, Math.round((correct / acc_attempts) * 100)) : 100
 
     cus_live_wpm_el.textContent = wpm
     cus_live_acc_el.textContent = acc + "%"
@@ -412,8 +412,8 @@ function cus_finish(){
     const elapsedMin = Math.max(elapsedSeconds / 60, 1/60)
     const finalWpm = Math.round(correct / elapsedMin)
 
-    const acc_attempts = typed + cus_correction_count
-    const finalAcc = acc_attempts > 0 ? Math.round((correct / acc_attempts) * 100) : 0
+    const acc_attempts = typed
+    const finalAcc = acc_attempts > 0 ? Math.min(100, Math.round((correct / acc_attempts) * 100)) : 0
 
     if(finalAcc >= 90 && typeof Play_Complete_Sound === "function") Play_Complete_Sound()
     if(finalWpm > cus_highest_cpm) cus_highest_cpm = finalWpm

@@ -38,7 +38,10 @@
 
     let selectedMaxPlayers = 2;
     let selectedDiff = "easy";
-    let selectedType = "article";
+    let selectedType = "article"; // "article" | "word" | "custom"
+    let selectedTimeSec = 60;
+    let isCustomTimeSelected = false;
+    let selectedEndMode = "finish"; // "finish" | "time"
     let quickMatchDiff = "easy";
 
     let currentRoomCode = null;
@@ -78,6 +81,10 @@
 
     // 對戰進行中狀態
     let targetText = "";
+    let arenaSetupForRoomText = "";
+    let enduranceRoundIdx = 0;
+    let enduranceBaseCorrect = 0;
+    let enduranceBaseTyped = 0;
     let charSpans = [];
     let isComposing = false;
     let matchStarted = false;
@@ -270,13 +277,54 @@
 
     function getRoomMaxPlayers(room) {
         if (room && typeof room.guestId === "string") {
-            const m = room.guestId.match(/^MAX_(\d+)$/);
+            const m = room.guestId.match(/^MAX_(\d+)(?:_T(\d+))?(?:_C)?(?:_E)?$/);
             if (m) {
                 const n = Number(m[1]);
                 if (n >= 2 && n <= 6) return n;
             }
         }
         return 2;
+    }
+
+    function getRoomTimeLimitSec(room) {
+        if (room && typeof room.guestId === "string") {
+            const m = room.guestId.match(/_T(\d+)/);
+            if (m) {
+                const sec = Number(m[1]);
+                if (sec >= 15 && sec <= 600) return sec;
+            }
+        }
+        return DIFF_TIME_LIMITS[(room && room.difficulty) || "easy"] || 60;
+    }
+
+    function isRoomCustomText(room) {
+        return Boolean(room && typeof room.guestId === "string" && /_C(?:_E)?$/.test(room.guestId));
+    }
+
+    function isRoomEnduranceMode(room) {
+        return Boolean(room && typeof room.guestId === "string" && /_E$/.test(room.guestId));
+    }
+
+    function pickDeterministicPassage(diff, type, seedStr) {
+        let pool = [];
+        if (typeof Challenge_Data !== "undefined" && Challenge_Data[diff] && Array.isArray(Challenge_Data[diff][type])) {
+            pool = Challenge_Data[diff][type]
+                .map((s) => (s || "").replace(/↵/g, " ").replace(/\s+/g, " ").trim())
+                .filter((s) => s.length >= 20);
+        }
+        if (pool.length === 0) pool = FALLBACK_TEXTS;
+        let hash = 2166136261;
+        const s = String(seedStr || "");
+        for (let i = 0; i < s.length; i++) {
+            hash ^= s.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+        }
+        let chosen = pool[(hash >>> 0) % pool.length];
+        if (chosen.length > 140) {
+            const cutIdx = chosen.indexOf("。", 95);
+            chosen = (cutIdx !== -1 && cutIdx <= 170) ? chosen.slice(0, cutIdx + 1) : chosen.slice(0, 140);
+        }
+        return chosen;
     }
 
     function getAllPlayers(room) {
@@ -471,29 +519,78 @@
         });
     }
 
-    document.querySelectorAll("#create_players_pills .battle_pill").forEach((btn) => {
+    const createCustomTimeRow = $("create_custom_time_row");
+    const createCustomTimeInput = $("create_custom_time_input");
+    const createDiffField = $("create_diff_field");
+    const createCustomTextArea = $("create_custom_text_area");
+    const createCustomTextInput = $("create_custom_text_input");
+    const createCustomTextHint = $("create_custom_text_hint");
+
+    document.querySelectorAll("#create_players_pills .room_seg_btn, #create_players_pills .battle_pill").forEach((btn) => {
         btn.addEventListener("click", () => {
-            document.querySelectorAll("#create_players_pills .battle_pill").forEach((b) => b.classList.remove("active"));
+            document.querySelectorAll("#create_players_pills .room_seg_btn, #create_players_pills .battle_pill").forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
             selectedMaxPlayers = Number(btn.dataset.max) || 2;
         });
     });
 
-    document.querySelectorAll("#create_diff_pills .battle_pill").forEach((btn) => {
+    document.querySelectorAll("#create_time_pills .room_seg_btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-            document.querySelectorAll("#create_diff_pills .battle_pill").forEach((b) => b.classList.remove("active"));
+            document.querySelectorAll("#create_time_pills .room_seg_btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            if (btn.dataset.sec === "custom") {
+                isCustomTimeSelected = true;
+                if (createCustomTimeRow) createCustomTimeRow.classList.remove("is_hidden");
+                if (createCustomTimeInput) createCustomTimeInput.focus();
+            } else {
+                isCustomTimeSelected = false;
+                selectedTimeSec = Math.max(15, Math.min(600, Number(btn.dataset.sec) || 60));
+                if (createCustomTimeRow) createCustomTimeRow.classList.add("is_hidden");
+            }
+        });
+    });
+
+    document.querySelectorAll("#create_end_mode_pills .room_seg_btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#create_end_mode_pills .room_seg_btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            selectedEndMode = btn.dataset.end === "time" ? "time" : "finish";
+        });
+    });
+
+    document.querySelectorAll("#create_diff_pills .room_seg_btn, #create_diff_pills .battle_pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#create_diff_pills .room_seg_btn, #create_diff_pills .battle_pill").forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
             selectedDiff = btn.dataset.diff;
         });
     });
 
-    document.querySelectorAll("#create_type_pills .battle_pill").forEach((btn) => {
+    function syncCreateRoomSourceUI() {
+        const isCustom = selectedType === "custom";
+        if (createDiffField) createDiffField.classList.toggle("is_hidden", isCustom);
+        if (createCustomTextArea) createCustomTextArea.classList.toggle("is_hidden", !isCustom);
+    }
+
+    document.querySelectorAll("#create_type_pills .room_seg_btn, #create_type_pills .battle_pill").forEach((btn) => {
         btn.addEventListener("click", () => {
-            document.querySelectorAll("#create_type_pills .battle_pill").forEach((b) => b.classList.remove("active"));
+            document.querySelectorAll("#create_type_pills .room_seg_btn, #create_type_pills .battle_pill").forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
-            selectedType = btn.dataset.type;
+            selectedType = btn.dataset.type || "article";
+            syncCreateRoomSourceUI();
         });
     });
+
+    if (createCustomTextInput && createCustomTextHint) {
+        createCustomTextInput.addEventListener("input", () => {
+            const raw = createCustomTextInput.value || "";
+            const cleaned = sanitizeCustomChineseText(raw);
+            const hadInvalid = raw.replace(/\s+/g, "").length > cleaned.length;
+            createCustomTextHint.textContent = hadInvalid
+                ? `過濾後 ${cleaned.length} 字（已自動剔除英數或特殊符號，需 20～300 字）`
+                : `${cleaned.length} 字（需 20～300 字）`;
+        });
+    }
 
     joinCodeInput.addEventListener("input", () => {
         joinCodeInput.value = joinCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -550,20 +647,44 @@
             showToast("正在連線至伺服器，請稍候...");
             return;
         }
+        let finalTimeSec = selectedTimeSec;
+        if (isCustomTimeSelected && createCustomTimeInput) {
+            const parsed = Math.round(Number(createCustomTimeInput.value) || 0);
+            if (parsed < 15 || parsed > 600) {
+                showToast("自訂限時請輸入 15～600 秒！");
+                createCustomTimeInput.focus();
+                return;
+            }
+            finalTimeSec = parsed;
+        }
+
+        const isCustomMode = selectedType === "custom";
+        let text = "";
+        if (isCustomMode) {
+            text = sanitizeCustomChineseText(createCustomTextInput ? createCustomTextInput.value : "");
+            if (text.length < 20) {
+                showToast("自訂文章有效繁體中文字數不足 20 字！");
+                if (createCustomTextInput) createCustomTextInput.focus();
+                return;
+            }
+        } else {
+            text = pickPassage(selectedDiff, selectedType);
+        }
+
         hideAlert();
         btnCreateRoom.disabled = true;
         btnCreateRoom.textContent = "建立中...";
 
         const code = generateRoomCode();
-        const text = pickPassage(selectedDiff, selectedType);
         const roomRef = tctc_db.ref(`battle_rooms/${code}`);
+        const encodedMeta = `MAX_${selectedMaxPlayers}_T${finalTimeSec}${isCustomMode ? "_C" : ""}${selectedEndMode === "time" ? "_E" : ""}`;
 
         const roomPayload = {
             code: code,
             hostId: myPlayerId,
-            guestId: `MAX_${selectedMaxPlayers}`,
+            guestId: encodedMeta,
             difficulty: selectedDiff,
-            type: selectedType,
+            type: isCustomMode ? "article" : selectedType,
             text: text,
             status: "waiting",
             startAt: null,
@@ -720,6 +841,12 @@
         winRecordedForCurrentRound = false;
         matchStarted = false;
         matchFinished = false;
+        targetText = "";
+        arenaSetupForRoomText = "";
+        enduranceRoundIdx = 0;
+        enduranceBaseCorrect = 0;
+        enduranceBaseTyped = 0;
+        charSpans = [];
         hasRecordedThisMatch = false;
         hasRecordedBattleHistoryThisMatch = false;
         hasAwardedBattleXpThisMatch = false;
@@ -784,7 +911,7 @@
             }
         } else if (room.status === "countdown" || room.status === "playing") {
             showScreen(screenArena);
-            if (targetText !== room.text || charSpans.length === 0) {
+            if (arenaSetupForRoomText !== room.text || charSpans.length === 0) {
                 setupArenaForNewMatch(room);
             }
             if (ghostMode === "create" || ghostMode === "race") {
@@ -844,10 +971,15 @@
 
     // ---------- 8. 等候室 UI 與互動（支援 2～6 人） ----------
     function renderWaitingRoom(room, onlinePlayers, maxPlayers, me) {
-        const limitSec = DIFF_TIME_LIMITS[room.difficulty] || 60;
+        const limitSec = getRoomTimeLimitSec(room);
+        const isCustom = isRoomCustomText(room);
+        const isEndurance = isRoomEnduranceMode(room);
+        const endLabel = isEndurance ? "時間到結束" : "打完即結束";
         waitingRoomCode.textContent = room.code;
         waitingCapacityBadge.textContent = `${onlinePlayers.length} / ${maxPlayers} 人`;
-        waitingModeBadge.textContent = `${DIFF_LABELS[room.difficulty] || "初級"} · ${TYPE_LABELS[room.type] || "精選短文"} · 限時 ${limitSec} 秒`;
+        waitingModeBadge.textContent = isCustom
+            ? `自訂文章 · 限時 ${limitSec} 秒 · ${endLabel}`
+            : `${DIFF_LABELS[room.difficulty] || "初級"} · ${TYPE_LABELS[room.type] || "精選短文"} · 限時 ${limitSec} 秒 · ${endLabel}`;
         waitingCharCount.textContent = `字數：${(room.text || "").length} 字`;
 
         const preview = (room.text || "").slice(0, 56);
@@ -1029,8 +1161,8 @@
     });
 
     // ---------- 9. 對戰區準備、倒數與打字引擎 ----------
-    function setupArenaForNewMatch(room) {
-        targetText = room.text || "";
+    function renderPassageIntoArena(newPassageText) {
+        targetText = newPassageText || "";
         arenaTextDisplay.innerHTML = "";
         charSpans = [];
 
@@ -1044,13 +1176,21 @@
         }
         arenaTextDisplay.appendChild(frag);
         arenaTextStage.scrollTop = 0;
+    }
+
+    function setupArenaForNewMatch(room) {
+        arenaSetupForRoomText = room.text || "";
+        enduranceRoundIdx = 0;
+        enduranceBaseCorrect = 0;
+        enduranceBaseTyped = 0;
+        renderPassageIntoArena(room.text || "");
 
         arenaInput.value = "";
         arenaInput.disabled = true;
         prevTypedLen = 0;
         lastValidInputValue = "";
         isComposing = false;
-        matchTimeLimitSec = DIFF_TIME_LIMITS[room.difficulty] || 60;
+        matchTimeLimitSec = getRoomTimeLimitSec(room);
         lastEndTickSec = null;
         arenaTimer.textContent = formatTimer(matchTimeLimitSec);
         arenaTimer.classList.remove("is_warn");
@@ -1103,7 +1243,7 @@
         matchStarted = true;
         matchFinished = false;
         matchStartLocalMs = Date.now();
-        matchTimeLimitSec = DIFF_TIME_LIMITS[(room && room.difficulty) || "easy"] || 60;
+        matchTimeLimitSec = getRoomTimeLimitSec(room);
         const startAnchorServer = (room && room.startAt) ? room.startAt : getServerNow();
         matchDeadlineServerMs = startAnchorServer + matchTimeLimitSec * 1000;
         lastEndTickSec = null;
@@ -1363,21 +1503,27 @@
             lastValidInputValue = typed;
         }
 
+        const isEndurance = isRoomEnduranceMode(currentRoomData);
+        const totalCorrect = enduranceBaseCorrect + correctCount;
+        const totalTyped = enduranceBaseTyped + typed.length;
+        const totalDenom = enduranceBaseTyped + Math.max(typed.length, alignment.targetPointer);
+
         const elapsedMs = Math.max(1000, Date.now() - matchStartLocalMs);
         const elapsedMin = elapsedMs / 60000;
-        const wpm = Math.min(299, Math.round(correctCount / elapsedMin));
-        const denom = Math.max(typed.length, alignment.targetPointer);
-        const acc = denom === 0 ? 100 : Math.min(100, Math.round((correctCount / denom) * 100));
+        const wpm = Math.min(299, Math.round(totalCorrect / elapsedMin));
+        const acc = totalDenom === 0 ? 100 : Math.min(100, Math.round((totalCorrect / totalDenom) * 100));
         const progress = targetLen === 0 ? 0 : Math.min(100, Math.round((correctCount / targetLen) * 100));
 
-        arenaCharProgress.textContent = `${correctCount} / ${targetLen}`;
+        arenaCharProgress.textContent = isEndurance
+            ? `第 ${enduranceRoundIdx + 1} 篇 · 累積 ${totalCorrect} 字`
+            : `${correctCount} / ${targetLen}`;
         arenaMeWpm.textContent = String(wpm);
         arenaMeAcc.textContent = `${acc}%`;
 
         latestStatsPayload = {
             progress: progress,
-            correctChars: correctCount,
-            typedChars: typed.length,
+            correctChars: Math.min(1000, totalCorrect),
+            typedChars: Math.min(5000, totalTyped),
             wpm: wpm,
             acc: acc
         };
@@ -1388,7 +1534,7 @@
             const fill = myRow.querySelector(".race_fill_slim");
             const meta = myRow.querySelector(".race_row_meta");
             if (fill) fill.style.width = `${progress}%`;
-            if (meta) meta.textContent = `${progress}% · ${wpm}字/分`;
+            if (meta) meta.textContent = isEndurance ? `${totalCorrect}字 · ${wpm}字/分` : `${progress}% · ${wpm}字/分`;
         }
 
         if (ghostMode === "race" && activeGhostRecord) {
@@ -1397,6 +1543,21 @@
 
         if (shouldPlaySoundAndCheckFinish && (alignment.targetPointer >= targetLen || typed.length >= targetLen)) {
             if (correctCount === targetLen) {
+                if (isEndurance && currentRoomData) {
+                    enduranceBaseCorrect += correctCount;
+                    enduranceBaseTyped += typed.length;
+                    enduranceRoundIdx++;
+                    const nextText = isRoomCustomText(currentRoomData)
+                        ? (currentRoomData.text || targetText)
+                        : pickDeterministicPassage(currentRoomData.difficulty || "easy", currentRoomData.type || "article", `${currentRoomData.code}_${enduranceRoundIdx}`);
+                    renderPassageIntoArena(nextText);
+                    arenaInput.value = "";
+                    prevTypedLen = 0;
+                    lastValidInputValue = "";
+                    showToast(`完成！已切換至第 ${enduranceRoundIdx + 1} 篇`);
+                    scheduleProgressSync();
+                    return;
+                }
                 completeMatchAsFinisher(elapsedMs);
                 return;
             } else {
@@ -1725,13 +1886,17 @@
             resultSubtext.textContent = "調整節奏，下一局一定能反超！";
         }
 
+        const isEnduranceRoom = isRoomEnduranceMode(room);
         let html = "";
         ranked.forEach((p, idx) => {
             const isMe = p.id === myPlayerId;
             const rankBadge = `NO.${idx + 1}`;
-            const timeOrPct = (p.finished && p.finishTimeMs)
-                ? `${(p.finishTimeMs / 1000).toFixed(1)}s`
-                : `${p.progress || 0}%`;
+            const timeOrPct = isEnduranceRoom
+                ? `${p.correctChars || 0} 字`
+                : ((p.finished && p.finishTimeMs)
+                    ? `${(p.finishTimeMs / 1000).toFixed(1)}s`
+                    : `${p.progress || 0}%`);
+            const thirdMetricLabel = isEnduranceRoom ? "總正確字數" : (p.finished ? "完賽耗時" : "完成進度");
 
             html += `
                 <div class="result_rank_row ${isMe ? "is_me" : ""} ${idx === 0 && !isDraw ? "is_first" : ""}">
@@ -1751,7 +1916,7 @@
                     </div>
                     <div class="result_metric_cell">
                         <span class="result_metric_val">${timeOrPct}</span>
-                        <span class="result_metric_lbl">${p.finished ? "完賽耗時" : "完成進度"}</span>
+                        <span class="result_metric_lbl">${thirdMetricLabel}</span>
                     </div>
                 </div>
             `;
@@ -1915,6 +2080,7 @@
             }
         });
         targetText = "";
+        arenaSetupForRoomText = "";
         charSpans = [];
         latestStatsPayload = null;
         winRecordedForCurrentRound = false;
@@ -2829,6 +2995,7 @@
         matchStarted = false;
         matchFinished = false;
         targetText = "";
+        arenaSetupForRoomText = "";
         charSpans = [];
         latestStatsPayload = null;
 
@@ -3335,6 +3502,7 @@
         matchStarted = false;
         matchFinished = false;
         targetText = "";
+        arenaSetupForRoomText = "";
         charSpans = [];
         ghostMode = "create";
         activeGhostRecord = null;
@@ -3372,6 +3540,7 @@
         matchStarted = false;
         matchFinished = false;
         targetText = "";
+        arenaSetupForRoomText = "";
         charSpans = [];
         ghostMode = "race";
         activeGhostRecord = record;

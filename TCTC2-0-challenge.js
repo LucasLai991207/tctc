@@ -458,13 +458,9 @@ function cg_update_live_stats(){
 
     const wpm = Math.round(correct / elapsedMin)
 
-    // ===== 【調整】正確率的分母加上 cg_correction_count（按過幾次 Backspace / Delete）=====
-    // 概念：玩家按下 Backspace，代表「剛剛打錯了、需要修正」，這本身就是一次錯誤的嘗試，
-    // 即使修正後最終畫面上看起來是對的（typed 裡不會留下錯誤字元），也應該算進正確率的計算，
-    // 不然「狂打錯又狂刪」的人跟「一次到位」的人，最後 acc 看起來會一樣，這樣不合理。
-    // 只調整 acc 這裡的分母，correct / typed / wpm 等其他統計數字維持原本算法，不受影響。
-    const acc_attempts = typed + cg_correction_count
-    const acc = acc_attempts > 0 ? Math.round((correct / acc_attempts) * 100) : 100
+    // 正確率單純依「最終輸入文章與目標文章的比對結果」計算，不因按 Backspace 修正而扣分（修正次數仍獨立顯示）
+    const acc_attempts = typed
+    const acc = acc_attempts > 0 ? Math.min(100, Math.round((correct / acc_attempts) * 100)) : 100
 
     cg_live_wpm_el.textContent = wpm
     cg_live_acc_el.textContent = acc + "%"
@@ -737,8 +733,8 @@ function cg_finish_challenge(){
     const elapsedMin = Math.max(elapsedSeconds / 60, 1/60)
     const finalWpm = Math.round(correct / elapsedMin)
 
-    const acc_attempts = typed + cg_correction_count
-    const finalAcc = acc_attempts > 0 ? Math.round((correct / acc_attempts) * 100) : 0
+    const acc_attempts = typed
+    const finalAcc = acc_attempts > 0 ? Math.min(100, Math.round((correct / acc_attempts) * 100)) : 0
 
     if(finalAcc >= 90){
         Play_Complete_Sound()

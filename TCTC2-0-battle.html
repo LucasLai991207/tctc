@@ -24,7 +24,7 @@
 
     <link rel="stylesheet" href="TCTC2-0-auth_ui.css">
     <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
-    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=2">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=3">
     <link rel="stylesheet" href="TCTC2-0-battle.css">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -157,40 +157,76 @@
                         <p class="battle_section_label">好友開房對戰</p>
                         <div class="battle_secondary_grid">
                             <!-- 建立對戰房間 -->
-                            <div class="battle_card">
+                            <div class="battle_card room_builder_card">
                                 <div class="battle_card_head">
                                     <div>
                                         <h2 class="battle_card_title">建立對戰房間</h2>
-                                        <p class="battle_card_desc">產生 6 碼房號與邀請連結，邀請好友同場即時競速。</p>
+                                        <p class="battle_card_desc">自由搭配人數、秒數與題目，產生 6 碼房號與好友即時競速。</p>
                                     </div>
                                     <button class="battle_primary_btn battle_wide_cta" id="btn_create_room">建立房間</button>
                                 </div>
 
-                                <div class="battle_options_horizontal">
-                                    <div class="battle_option_row">
-                                        <span class="battle_option_label">房間人數</span>
-                                        <div class="battle_pill_row" id="create_players_pills">
-                                            <button class="battle_pill active" data-max="2">雙人對決</button>
-                                            <button class="battle_pill" data-max="4">最多 4 人</button>
-                                            <button class="battle_pill" data-max="6">最多 6 人</button>
+                                <div class="room_builder_grid">
+                                    <div class="room_builder_field">
+                                        <span class="room_builder_label">房間人數</span>
+                                        <div class="room_seg_group" id="create_players_pills">
+                                            <button type="button" class="room_seg_btn active" data-max="2">2 人</button>
+                                            <button type="button" class="room_seg_btn" data-max="4">4 人</button>
+                                            <button type="button" class="room_seg_btn" data-max="6">6 人</button>
                                         </div>
                                     </div>
 
-                                    <div class="battle_option_row">
-                                        <span class="battle_option_label">難度與限時</span>
-                                        <div class="battle_pill_row" id="create_diff_pills">
-                                            <button class="battle_pill active" data-diff="easy">初級 · 60秒</button>
-                                            <button class="battle_pill" data-diff="medium">中級 · 90秒</button>
-                                            <button class="battle_pill" data-diff="hard">高級 · 120秒</button>
+                                    <div class="room_builder_field">
+                                        <span class="room_builder_label">對戰限時</span>
+                                        <div class="room_seg_group" id="create_time_pills">
+                                            <button type="button" class="room_seg_btn" data-sec="30">30秒</button>
+                                            <button type="button" class="room_seg_btn active" data-sec="60">60秒</button>
+                                            <button type="button" class="room_seg_btn" data-sec="90">90秒</button>
+                                            <button type="button" class="room_seg_btn" data-sec="120">120秒</button>
+                                            <button type="button" class="room_seg_btn" data-sec="custom">自訂</button>
+                                        </div>
+                                        <div class="room_custom_time_row is_hidden" id="create_custom_time_row">
+                                            <input type="number" id="create_custom_time_input" class="room_custom_time_input" min="15" max="600" step="5" value="60" inputmode="numeric">
+                                            <span class="room_custom_time_unit">秒（15～600 秒）</span>
                                         </div>
                                     </div>
 
-                                    <div class="battle_option_row">
-                                        <span class="battle_option_label">題目類型</span>
-                                        <div class="battle_pill_row" id="create_type_pills">
-                                            <button class="battle_pill active" data-type="article">精選短文</button>
-                                            <button class="battle_pill" data-type="word">詞彙衝刺</button>
+                                    <div class="room_builder_field is_full">
+                                        <span class="room_builder_label">結束條件</span>
+                                        <div class="room_seg_group" id="create_end_mode_pills">
+                                            <button type="button" class="room_seg_btn active" data-end="finish">打完即結束</button>
+                                            <button type="button" class="room_seg_btn" data-end="time">時間到結束（打完續篇）</button>
                                         </div>
+                                    </div>
+
+                                    <div class="room_builder_field is_full">
+                                        <span class="room_builder_label">題目來源</span>
+                                        <div class="room_seg_group" id="create_type_pills">
+                                            <button type="button" class="room_seg_btn active" data-type="article">精選短文</button>
+                                            <button type="button" class="room_seg_btn" data-type="word">詞彙衝刺</button>
+                                            <button type="button" class="room_seg_btn" data-type="custom">自訂文章</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="room_builder_field is_full" id="create_diff_field">
+                                        <span class="room_builder_label">文章難度</span>
+                                        <div class="room_seg_group" id="create_diff_pills">
+                                            <button type="button" class="room_seg_btn active" data-diff="easy">初級</button>
+                                            <button type="button" class="room_seg_btn" data-diff="medium">中級</button>
+                                            <button type="button" class="room_seg_btn" data-diff="hard">高級</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="room_builder_field is_full room_custom_text_area is_hidden" id="create_custom_text_area">
+                                        <span class="room_builder_label">自訂文章內容</span>
+                                        <textarea
+                                            id="create_custom_text_input"
+                                            class="room_custom_textarea"
+                                            rows="3"
+                                            maxlength="400"
+                                            placeholder="貼上或輸入你想對戰的繁體中文文章（20～300 字，自動過濾英數與特殊符號）..."
+                                        ></textarea>
+                                        <span class="room_custom_text_hint" id="create_custom_text_hint">0 字（需 20～300 字）</span>
                                     </div>
                                 </div>
                             </div>
@@ -582,7 +618,7 @@
     <script src="TCTC2-0-typing_sound.js"></script>
     <script src="TCTC2-0-share_card.js"></script>
     <script src="TCTC2-0-bot_names.js"></script>
-    <script src="TCTC2-0-battle.js?v=11"></script>
+    <script src="TCTC2-0-battle.js?v=13"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>
 </body>
 </html>
