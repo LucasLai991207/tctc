@@ -169,6 +169,8 @@ function CLS_Build_Student_Summary(stats, owner_uid){
         stages_completed_hard: stats.stages_completed_hard || 0,
         avg_wpm: stats.avg_wpm || 0,
         avg_acc: stats.avg_acc || 0,
+        wpm_count: stats.wpm_count || 0,
+        cg_wpm_count: stats.cg_wpm_count || 0,
         online_seconds: stats.online_seconds || 0,
         total_points: stats.total_points || 0,
         total_chars_typed: stats.total_chars_typed || 0,
@@ -547,22 +549,29 @@ function CLS_Compute_Completion_Percent(student){
                （見 CLS_Ensure_My_Task_Baselines）
    ------------------------------------------------------------ */
 
+const CLS_THRESHOLD_METRICS = {
+    avg_wpm: true,
+    avg_acc: true
+}
+
 const CLS_TASK_METRIC_LABELS = {
     total_chars_typed: "累積中文字數",
-    // 【新增】跟 total_chars_typed 是兩個獨立欄位（見 firebase.js 的
-    // Sync_Zhuyin_Keys_Typed），只會被逐字注音模式的關卡累加，直接輸入
-    // （IME）模式不會動到這個數字
-    total_zhuyin_keys_typed: "累積注音數（含空白、符號）",
+    total_zhuyin_keys_typed: "累積注音鍵數（含空白、符號）",
+    practice_sessions: "完成練習局數",
+    online_minutes: "累積練習時間",
+    avg_wpm: "平均速度達標",
+    avg_acc: "平均正確率達標",
+    // 舊任務相容顯示
     xp: "累積 XP",
     stage_completion_percent: "關卡完成度"
 }
 
-// ===== 依指標種類，從一份「學生摘要物件」算出這個指標「現在」的原始數值 =====
-// stage_completion_percent 沒有現成欄位存著，借用上面的 CLS_Compute_Completion_Percent()
-// 現場算——這樣「任務進度看到的百分比」跟「學生名單那條進度條」永遠是同一套公式算出來的，
-// 不會出現兩個地方顯示的關卡完成度對不上的情況。
 function CLS_Get_Metric_Value(summary, metric){
     if(!summary) return 0
+    if(metric === "practice_sessions") return (summary.wpm_count || 0) + (summary.cg_wpm_count || 0)
+    if(metric === "online_minutes") return Math.floor((summary.online_seconds || 0) / 60)
+    if(metric === "avg_wpm") return Math.round(summary.avg_wpm || 0)
+    if(metric === "avg_acc") return Math.round(summary.avg_acc || 0)
     if(metric === "stage_completion_percent") return CLS_Compute_Completion_Percent(summary)
     return summary[metric] || 0
 }
@@ -672,6 +681,9 @@ function CLS_Ensure_My_Task_Baselines(classroom_id, tasks, my_summary, callback)
 // 至少畫面不會顯示「貢獻 -30 字」這種荒謬的數字。
 function CLS_Get_Task_Contribution(task, anon_id, summary){
     if(!task.meta) return 0
+    if(CLS_THRESHOLD_METRICS[task.meta.metric]){
+        return CLS_Get_Metric_Value(summary, task.meta.metric)
+    }
     const baseline = (task.baselines && task.baselines[anon_id] !== undefined)
         ? task.baselines[anon_id]
         : CLS_Get_Metric_Value(summary, task.meta.metric)
@@ -705,7 +717,12 @@ function CLS_Format_Deadline(deadline){
 
 // ===== 依指標種類，把數值格式化成人看得懂的字串（百分比 vs 一般數字）=====
 function CLS_Format_Task_Value(metric, value){
-    if(metric === "stage_completion_percent") return `${Math.round(value)}%`
+    if(metric === "stage_completion_percent" || metric === "avg_acc") return `${Math.round(value)}%`
+    if(metric === "avg_wpm") return `${Math.round(value)} WPM`
+    if(metric === "online_minutes") return `${Math.round(value).toLocaleString("zh-TW")} 分鐘`
+    if(metric === "practice_sessions") return `${Math.round(value).toLocaleString("zh-TW")} 局`
+    if(metric === "total_chars_typed") return `${Math.round(value).toLocaleString("zh-TW")} 字`
+    if(metric === "total_zhuyin_keys_typed") return `${Math.round(value).toLocaleString("zh-TW")} 鍵`
     return Math.round(value).toLocaleString("zh-TW")
 }
 
@@ -1747,6 +1764,10 @@ document.addEventListener("DOMContentLoaded", function(){
                 if(taskMsgEl) taskMsgEl.textContent = "請輸入有效的目標數值"
                 return
             }
+            if(metric === "avg_acc" && target_value > 100){
+                if(taskMsgEl) taskMsgEl.textContent = "正確率目標不可超過 100%"
+                return
+            }
             if(!deadline_raw){
                 if(taskMsgEl) taskMsgEl.textContent = "請選擇截止日期"
                 return
@@ -1965,6 +1986,20 @@ document.addEventListener("DOMContentLoaded", function(){
         })
     }
 
+    const metricSelectEl = document.getElementById("cls_task_metric_select")
+    const goalSelectEl = document.getElementById("cls_task_goal_select")
+    const Sync_Goal_For_Metric = function(){
+        if(!metricSelectEl || !goalSelectEl) return
+        const isThreshold = !!CLS_THRESHOLD_METRICS[metricSelectEl.value]
+        const collectiveOpt = goalSelectEl.querySelector('option[value="collective"]')
+        if(collectiveOpt) collectiveOpt.disabled = isThreshold
+        if(isThreshold) goalSelectEl.value = "individual"
+    }
+    if(metricSelectEl){
+        metricSelectEl.addEventListener("change", Sync_Goal_For_Metric)
+        Sync_Goal_For_Metric()
+    }
+
     const presetsWrap = document.getElementById("cls_task_presets")
     if(presetsWrap){
         const formatDateOffset = function(days){
@@ -1974,7 +2009,9 @@ document.addEventListener("DOMContentLoaded", function(){
         }
         const presetMap = {
             chars_500: { title: "本週打字 500 字", metric: "total_chars_typed", goal: "individual", target: 500, days: 7 },
-            zhuyin_1500: { title: "本週注音 1,500 鍵", metric: "total_zhuyin_keys_typed", goal: "individual", target: 1500, days: 7 },
+            sessions_10: { title: "本週練習 10 局", metric: "practice_sessions", goal: "individual", target: 10, days: 7 },
+            minutes_30: { title: "本週練習 30 分鐘", metric: "online_minutes", goal: "individual", target: 30, days: 7 },
+            wpm_30: { title: "速度達標 30 WPM", metric: "avg_wpm", goal: "individual", target: 30, days: 14 },
             class_10000: { title: "全班合力 10,000 字", metric: "total_chars_typed", goal: "collective", target: 10000, days: 14 }
         }
         presetsWrap.addEventListener("click", function(e){
@@ -1990,6 +2027,7 @@ document.addEventListener("DOMContentLoaded", function(){
             if(titleEl) titleEl.value = cfg.title
             if(metricEl) metricEl.value = cfg.metric
             if(goalEl) goalEl.value = cfg.goal
+            Sync_Goal_For_Metric()
             if(targetEl) targetEl.value = String(cfg.target)
             if(deadlineEl) deadlineEl.value = formatDateOffset(cfg.days)
         })

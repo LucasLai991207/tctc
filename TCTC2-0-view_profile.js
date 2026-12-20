@@ -137,7 +137,7 @@ function VP_Init_Like_Button(raw, is_self){
         return
     }
 
-    const target_id = VP_Get_Target_Anon_Id()
+    const target_id = (raw && raw._real_anon_id) || VP_Get_Target_Anon_Id()
 
     btnEl.classList.remove("is_hidden")
     if(countEl) countEl.textContent = raw.like_count || 0
@@ -145,34 +145,35 @@ function VP_Init_Like_Button(raw, is_self){
     function Set_Liked_Visual(){
         btnEl.classList.add("vp_like_btn_liked")
         btnEl.disabled = true
+        btnEl.removeAttribute("title")
         if(iconEl) iconEl.textContent = "♥"
     }
 
     if(typeof Get_Own_Like_Status !== "function" || typeof Like_Player !== "function"){
-        // 找不到這兩個函式代表沒載入到新版 firebase.js，按鈕先關掉比顯示一顆
-        // 按了沒反應的死按鈕誠實
         btnEl.classList.add("is_hidden")
         return
     }
 
-    // 先問過「我是不是已經讚過這個人」，已經讚過就直接顯示已讚狀態，
-    // 不用等玩家點下去才發現自己讚過了
     Get_Own_Like_Status(target_id, function(already_liked){
         if(already_liked) Set_Liked_Visual()
     })
 
+    if(btnEl.dataset.likeBound === "1") return
+    btnEl.dataset.likeBound = "1"
+
     btnEl.addEventListener("click", function(){
         if(btnEl.disabled) return
-        btnEl.disabled = true   // 送出去之前先鎖住，避免手滑連點兩次同時發出兩個請求
+        btnEl.disabled = true
 
-        Like_Player(target_id, function(success){
+        Like_Player(target_id, function(success, info){
             if(success){
                 Set_Liked_Visual()
                 if(countEl) countEl.textContent = (raw.like_count || 0) + 1
-            } else {
-                // 失敗最常見的原因是「已經讚過了」（規則擋下重複寫入）——
-                // 直接當作已讚處理，不用另外跳錯誤訊息
+            } else if(info && info.already_liked){
                 Set_Liked_Visual()
+            } else {
+                btnEl.disabled = false
+                btnEl.title = "按讚失敗，請稍後再試"
             }
         })
     })
