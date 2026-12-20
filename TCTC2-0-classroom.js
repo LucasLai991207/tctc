@@ -1868,12 +1868,12 @@ document.addEventListener("DOMContentLoaded", function(){
     const introRegisterBtn = document.getElementById("cls_intro_register_btn")
     if(introLoginBtn){
         introLoginBtn.addEventListener("click", function(){
-            if(typeof window.TCTC_Open_Auth_Modal === "function") window.TCTC_Open_Auth_Modal("login")
+            if(typeof window.TCTC_Open_Auth_Modal === "function") window.TCTC_Open_Auth_Modal("auth_view_login")
         })
     }
     if(introRegisterBtn){
         introRegisterBtn.addEventListener("click", function(){
-            if(typeof window.TCTC_Open_Auth_Modal === "function") window.TCTC_Open_Auth_Modal("register")
+            if(typeof window.TCTC_Open_Auth_Modal === "function") window.TCTC_Open_Auth_Modal("auth_view_register")
         })
     }
 
