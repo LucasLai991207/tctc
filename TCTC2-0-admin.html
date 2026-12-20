@@ -9,191 +9,560 @@
     <link rel="apple-touch-icon" href="/favicon-192x192.png" sizes="192x192">
     <link rel="canonical" href="https://tctc-typing.com/TCTC2-0-admin.html">
     <meta property="og:site_name" content="TCTC 繁體中文打字練習中心">
-<title>管理員後台 - TCTC</title>
+    <title>管理員主控制台 - TCTC</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
 
-    <link rel="stylesheet" href="TCTC2-0-intro_lobby.css">
-    <link rel="stylesheet" href="TCTC2-0-main_lobby.css">
-    <link rel="stylesheet" href="TCTC2-0-profile.css">
-    <link rel="stylesheet" href="TCTC2-0-mobile.css">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=2">
     <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=2">
     <script src="TCTC2-0-theme.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@200;300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
 
     <style>
-        .adm_wrap{ max-width: 62rem; margin: 0 auto; padding: 0 1.2rem; }
-
-        .adm_tabs{
-            display: flex;
-            gap: 0.5rem;
-            margin: 0 0 1.4rem;
-            border-bottom: 1px solid rgba(var(--accent-rgb), 0.2);
+        .adm_page {
+            min-height: 100vh;
+            background-color: var(--bg-canvas, #F4F2EE);
+            color: var(--ink-primary, #141414);
+            font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            margin: 0;
         }
-        .adm_tab{
-            padding: 0.6rem 1.1rem;
-            color: rgba(var(--text-rgb), 0.55);
-            font-size: 0.9rem;
-            letter-spacing: 1px;
+        .adm_is_hidden, .is_hidden { display: none !important; }
+
+        /* 頂欄 */
+        .adm_topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background-color: var(--bg-surface, #FFFFFF);
+            border-bottom: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.1));
+        }
+        .adm_topbar_inner {
+            max-width: 72rem;
+            margin: 0 auto;
+            padding: 0 1.25rem;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .adm_brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
             cursor: pointer;
-            border-bottom: 2px solid transparent;
+            min-width: 0;
         }
-        .adm_tab.adm_tab_active{
-            color: var(--champagne-gold);
-            border-bottom-color: var(--champagne-gold);
+        .adm_brand img { height: 28px; width: auto; display: block; }
+        .adm_brand_title {
+            font-family: "Noto Serif TC", serif;
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: var(--ink-primary, #141414);
+            white-space: nowrap;
         }
-
-        .adm_item{
-            background-color: var(--dark-blue);
-            border: 1px solid rgba(var(--accent-rgb), 0.22);
-            border-radius: 6px;
-            padding: 1rem 1.1rem;
-            margin-bottom: 0.8rem;
+        .adm_brand_tag {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background-color: var(--accent-gold-bg, rgba(169, 131, 46, 0.14));
+            color: var(--accent-gold, #A9832E);
+            white-space: nowrap;
         }
-        .adm_item_head{
+        .adm_topbar_actions {
             display: flex;
-            align-items: baseline;
-            flex-wrap: wrap;
+            align-items: center;
             gap: 0.6rem;
-            margin-bottom: 0.5rem;
+            flex-wrap: nowrap;
         }
-        .adm_badge{
-            flex-shrink: 0;
-            padding: 0.1rem 0.5rem;
-            font-size: 0.72rem;
-            letter-spacing: 1px;
-            border-radius: 3px;
-            border: 1px solid rgba(var(--accent-rgb), 0.4);
-            color: var(--champagne-gold);
+        .adm_identity_pill {
+            font-size: 0.78rem;
+            color: var(--ink-secondary, #57534E);
+            background-color: var(--bg-canvas, #F4F2EE);
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.12));
+            padding: 5px 10px;
+            border-radius: 999px;
+            max-width: 14rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
-        .adm_badge_bug{ border-color: var(--error-red); color: var(--error-red); }
-        .adm_badge_resolved{ border-color: rgba(var(--text-rgb),0.3); color: rgba(var(--text-rgb),0.45); }
 
-        .adm_item_title{
-            flex: 1;
-            min-width: 12rem;
-            color: rgba(var(--text-rgb), 0.92);
-            font-size: 1rem;
-            letter-spacing: 0.5px;
+        /* 主容器 */
+        .adm_container {
+            max-width: 72rem;
+            margin: 0 auto;
+            padding: 2rem 1.25rem 4rem;
         }
-        .adm_item_meta{
-            color: rgba(var(--text-rgb), 0.4);
-            font-size: 0.75rem;
-            letter-spacing: 0.5px;
+        .adm_header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
         }
-        .adm_item_body{
-            color: rgba(var(--text-rgb), 0.72);
+        .adm_title {
+            margin: 0;
+            font-family: "Noto Serif TC", serif;
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: var(--ink-primary, #141414);
+        }
+        .adm_subtitle {
+            margin: 4px 0 0;
             font-size: 0.88rem;
+            color: var(--ink-secondary, #57534E);
+        }
+
+        /* 按鈕 */
+        .adm_btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 14px;
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 600;
+            border-radius: 9px;
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.16));
+            background-color: var(--bg-surface, #FFFFFF);
+            color: var(--ink-primary, #141414);
+            cursor: pointer;
+            transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+            white-space: nowrap;
+        }
+        .adm_btn:hover { border-color: var(--accent-gold, #A9832E); color: var(--accent-gold, #A9832E); }
+        .adm_btn:disabled { opacity: 0.55; cursor: default; }
+        .adm_btn_primary {
+            background-color: var(--btn-primary-bg, #141414);
+            border-color: var(--btn-primary-bg, #141414);
+            color: var(--btn-primary-ink, #F4F2EE);
+        }
+        .adm_btn_primary:hover { opacity: 0.9; color: var(--btn-primary-ink, #F4F2EE); }
+        .adm_btn_danger {
+            color: #B3321F;
+            border-color: rgba(179, 50, 31, 0.35);
+            background-color: transparent;
+        }
+        .adm_btn_danger:hover {
+            background-color: #B3321F;
+            border-color: #B3321F;
+            color: #FFFFFF;
+        }
+        html[data-theme="dark"] .adm_btn_danger { color: #F2988C; border-color: rgba(242, 152, 140, 0.4); }
+        html[data-theme="dark"] .adm_btn_danger:hover { background-color: #B3321F; color: #FFFFFF; }
+
+        /* 卡片與 KPI */
+        .adm_card {
+            background-color: var(--bg-surface, #FFFFFF);
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.1));
+            border-radius: 14px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+        .adm_kpi_grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+        .adm_kpi_card {
+            background-color: var(--bg-surface, #FFFFFF);
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.1));
+            border-radius: 14px;
+            padding: 1.1rem 1.2rem;
+        }
+        .adm_kpi_label {
+            margin: 0;
+            font-size: 0.78rem;
+            color: var(--ink-muted, #858078);
+            font-weight: 600;
+        }
+        .adm_kpi_value {
+            margin: 6px 0 0;
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--ink-primary, #141414);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+        }
+        .adm_kpi_value.is_alert { color: #B3321F; }
+        html[data-theme="dark"] .adm_kpi_value.is_alert { color: #F2988C; }
+
+        /* 分頁列 */
+        .adm_tabs {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+            padding: 5px;
+            margin-bottom: 1.25rem;
+            background-color: var(--bg-surface, #FFFFFF);
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.1));
+            border-radius: 12px;
+        }
+        .adm_tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--ink-secondary, #57534E);
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 140ms ease, color 140ms ease;
+        }
+        .adm_tab:hover { color: var(--ink-primary, #141414); }
+        .adm_tab.adm_tab_active {
+            background-color: var(--btn-primary-bg, #141414);
+            color: var(--btn-primary-ink, #F4F2EE);
+        }
+        .adm_tab_count {
+            font-size: 0.72rem;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background-color: var(--bg-canvas, #F4F2EE);
+            color: var(--ink-secondary, #57534E);
+            font-variant-numeric: tabular-nums;
+        }
+        .adm_tab.adm_tab_active .adm_tab_count {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: inherit;
+        }
+
+        /* 篩選膠囊 */
+        .adm_filter_row {
+            display: flex;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+        .adm_chip {
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.14));
+            background-color: var(--bg-surface, #FFFFFF);
+            color: var(--ink-secondary, #57534E);
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .adm_chip.is_active {
+            border-color: var(--accent-gold, #A9832E);
+            background-color: var(--accent-gold-bg, rgba(169, 131, 46, 0.14));
+            color: var(--accent-gold, #A9832E);
+        }
+
+        /* 清單項目 */
+        .adm_item {
+            background-color: var(--bg-surface, #FFFFFF);
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.1));
+            border-radius: 14px;
+            padding: 1.15rem 1.25rem;
+            margin-bottom: 0.85rem;
+        }
+        .adm_item_head {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+            margin-bottom: 0.55rem;
+        }
+        .adm_badge {
+            flex-shrink: 0;
+            padding: 2px 9px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            border-radius: 999px;
+            border: 1px solid var(--accent-gold, #A9832E);
+            color: var(--accent-gold, #A9832E);
+            background-color: var(--accent-gold-bg, rgba(169, 131, 46, 0.1));
+        }
+        .adm_badge_bug {
+            border-color: rgba(179, 50, 31, 0.4);
+            color: #B3321F;
+            background-color: rgba(179, 50, 31, 0.08);
+        }
+        html[data-theme="dark"] .adm_badge_bug { color: #F2988C; border-color: rgba(242, 152, 140, 0.4); }
+        .adm_badge_resolved {
+            border-color: rgba(46, 125, 79, 0.35);
+            color: #2E7D4F;
+            background-color: rgba(46, 125, 79, 0.1);
+        }
+        html[data-theme="dark"] .adm_badge_resolved { color: #7CCB9B; border-color: rgba(124, 203, 155, 0.35); }
+        .adm_item_title {
+            flex: 1;
+            min-width: 10rem;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--ink-primary, #141414);
+        }
+        .adm_item_meta {
+            font-size: 0.78rem;
+            color: var(--ink-muted, #858078);
+            font-variant-numeric: tabular-nums;
+        }
+        .adm_item_body {
+            color: var(--ink-primary, #141414);
+            opacity: 0.88;
+            font-size: 0.9rem;
             line-height: 1.7;
             white-space: pre-wrap;
             word-break: break-word;
-            margin: 0.4rem 0 0.7rem;
+            margin: 0.4rem 0 0.8rem;
+            padding: 0.75rem 0.9rem;
+            border-radius: 10px;
+            background-color: var(--bg-canvas, #F4F2EE);
         }
-        .adm_item_actions{
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-        }
-        .adm_btn{
-            padding: 0.35rem 0.8rem;
-            font-size: 0.8rem;
-            letter-spacing: 0.5px;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
-            background-color: transparent;
-            color: rgba(var(--text-rgb), 0.7);
-            border: 1px solid rgba(var(--text-rgb), 0.25);
-            border-radius: 3px;
-            cursor: pointer;
-            transition: all 150ms ease;
-        }
-        .adm_btn:hover{ border-color: var(--champagne-gold); color: var(--champagne-gold); }
-        .adm_btn_danger{ color: var(--error-red); border-color: rgba(var(--error-rgb), 0.5); }
-        .adm_btn_danger:hover{ background-color: var(--error-red); color: #fff; border-color: var(--error-red); }
-
-        .adm_empty{
-            color: rgba(var(--text-rgb), 0.4);
-            font-size: 0.9rem;
-            letter-spacing: 1px;
-            padding: 2rem 0;
-        }
-
-        .adm_kv{
+        .adm_kv {
             display: grid;
-            grid-template-columns: 10rem 1fr;
-            gap: 0.3rem 1rem;
+            grid-template-columns: 9.5rem 1fr;
+            gap: 0.4rem 1rem;
             font-size: 0.84rem;
             margin-top: 0.6rem;
         }
-        .adm_kv div:nth-child(odd){ color: rgba(var(--text-rgb), 0.45); letter-spacing: 0.5px; }
-        .adm_kv div:nth-child(even){ color: rgba(var(--text-rgb), 0.85); word-break: break-all; }
+        .adm_kv_key { color: var(--ink-muted, #858078); font-weight: 600; }
+        .adm_kv_val { color: var(--ink-primary, #141414); word-break: break-all; font-variant-numeric: tabular-nums; }
+        .adm_item_actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.95rem;
+        }
 
-        .adm_search_row{
+        /* 搜尋與輸入 */
+        .adm_search_row {
             display: flex;
             gap: 0.6rem;
-            margin-bottom: 1.2rem;
+            margin-bottom: 1rem;
             flex-wrap: wrap;
         }
-        .adm_search_row .profile_input{ flex: 1; min-width: 14rem; margin: 0; }
+        .adm_input {
+            flex: 1;
+            min-width: 14rem;
+            height: 42px;
+            padding: 0 14px;
+            box-sizing: border-box;
+            border-radius: 10px;
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.16));
+            background-color: var(--bg-surface, #FFFFFF);
+            color: var(--ink-primary, #141414);
+            font-family: inherit;
+            font-size: 0.92rem;
+        }
+        .adm_input:focus {
+            outline: none;
+            border-color: var(--accent-gold, #A9832E);
+            box-shadow: 0 0 0 3px var(--accent-gold-bg, rgba(169, 131, 46, 0.16));
+        }
+
+        .adm_empty {
+            color: var(--ink-muted, #858078);
+            font-size: 0.9rem;
+            padding: 2rem 0;
+            text-align: center;
+            margin: 0;
+        }
+
+        .adm_admin_row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.7rem 0;
+            border-bottom: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.08));
+            font-size: 0.88rem;
+            flex-wrap: wrap;
+        }
+        .adm_admin_row:last-child { border-bottom: none; }
+        .adm_code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.82rem;
+            background-color: var(--bg-canvas, #F4F2EE);
+            padding: 2px 7px;
+            border-radius: 6px;
+            word-break: break-all;
+        }
+
+        /* Toast */
+        .adm_toast {
+            position: fixed;
+            left: 50%;
+            bottom: 2rem;
+            transform: translateX(-50%) translateY(0.6rem);
+            z-index: 10020;
+            padding: 10px 18px;
+            border-radius: 12px;
+            background-color: var(--bg-surface, #FFFFFF);
+            color: var(--ink-primary, #141414);
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.14));
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+            font-size: 0.88rem;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 200ms ease, transform 200ms ease;
+        }
+        .adm_toast.is_show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .adm_toast.is_error { color: #B3321F; border-color: rgba(179, 50, 31, 0.4); }
+
+        @media (max-width: 768px) {
+            .adm_kpi_grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .adm_identity_pill { display: none; }
+            .adm_kv { grid-template-columns: 7.2rem 1fr; }
+        }
     </style>
 </head>
-<body>
-    <nav id="nav">
-        <img src="TCTC2.0 logo.png" class="logo_style" onclick="window.location.href='TCTC2-0-main.html'">
-        <div class="nav_css">
-            <div onclick="window.location.href='TCTC2-0-main.html'">回主畫面</div>
+<body class="paper_page adm_page">
+    <header class="adm_topbar">
+        <div class="adm_topbar_inner">
+            <div class="adm_brand" onclick="window.location.href='TCTC2-0-main.html'">
+                <img src="TCTC2.0 logo.png" alt="TCTC">
+                <span class="adm_brand_title">TCTC 管理員主控制台</span>
+                <span class="adm_brand_tag">ADMIN</span>
+            </div>
+            <div class="adm_topbar_actions">
+                <span class="adm_identity_pill is_hidden" id="adm_identity_pill">—</span>
+                <button type="button" class="adm_btn is_hidden" id="adm_refresh_btn">重新整理</button>
+                <button type="button" class="adm_btn" onclick="window.location.href='TCTC2-0-main.html'">回主畫面</button>
+            </div>
         </div>
-    </nav>
+    </header>
 
-    <main class="profile_main_style" style="justify-content: flex-start;">
-        <section class="profile_first_section">
-            <div class="profile_page_header" style="text-align:left; max-width:62rem; margin:3rem auto 2rem; padding:0 1.2rem;">
-                <h1 class="profile_page_title" style="margin-top:0; text-align:center;">管理員後台</h1>
-                <p class="profile_page_subtitle" id="adm_subtitle">驗證權限中…</p>
+    <main class="adm_container">
+        <div class="adm_header">
+            <div>
+                <h1 class="adm_title">管理員主控制台</h1>
+                <p class="adm_subtitle" id="adm_subtitle">驗證權限中…</p>
+            </div>
+        </div>
+
+        <!-- 無權限畫面 -->
+        <div class="adm_card is_hidden" id="adm_denied">
+            <p id="adm_denied_text" style="margin:0 0 1rem; color:var(--ink-secondary,#57534E); line-height:1.7;"></p>
+            <div id="adm_denied_uid_box" class="is_hidden" style="margin:0 0 1rem; font-size:0.86rem;">
+                目前登入：<span class="adm_code" id="adm_denied_email">—</span><br>
+                帳號 UID：<span class="adm_code" id="adm_denied_uid">—</span>
+                <button type="button" class="adm_btn" id="adm_copy_denied_uid_btn" style="margin-left:0.5rem;">複製 UID</button>
+            </div>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                <button type="button" class="adm_btn adm_btn_primary" id="adm_login_btn">登入管理員帳號</button>
+                <button type="button" class="adm_btn" onclick="window.location.href='TCTC2-0-main.html'">回主畫面</button>
+            </div>
+        </div>
+
+        <!-- 主控制台 -->
+        <div class="is_hidden" id="adm_panel">
+            <!-- KPI 總覽 -->
+            <section class="adm_kpi_grid" aria-label="系統總覽">
+                <div class="adm_kpi_card">
+                    <p class="adm_kpi_label">待處理意見回報</p>
+                    <p class="adm_kpi_value" id="adm_kpi_feedback_open">—</p>
+                </div>
+                <div class="adm_kpi_card">
+                    <p class="adm_kpi_label">待審玩家檢舉</p>
+                    <p class="adm_kpi_value" id="adm_kpi_reports_count">—</p>
+                </div>
+                <div class="adm_kpi_card">
+                    <p class="adm_kpi_label">全站總瀏覽次數</p>
+                    <p class="adm_kpi_value" id="adm_kpi_page_views">—</p>
+                </div>
+                <div class="adm_kpi_card">
+                    <p class="adm_kpi_label">全站累積打字鍵數</p>
+                    <p class="adm_kpi_value" id="adm_kpi_total_keys">—</p>
+                </div>
+            </section>
+
+            <!-- 分頁列 -->
+            <div class="adm_tabs" role="tablist">
+                <button type="button" class="adm_tab adm_tab_active" data-tab="feedback">
+                    意見回報 <span class="adm_tab_count" id="adm_tab_count_feedback">0</span>
+                </button>
+                <button type="button" class="adm_tab" data-tab="reports">
+                    玩家檢舉 <span class="adm_tab_count" id="adm_tab_count_reports">0</span>
+                </button>
+                <button type="button" class="adm_tab" data-tab="player">查詢玩家</button>
+                <button type="button" class="adm_tab" data-tab="admins">管理員權限</button>
             </div>
 
-            <div class="adm_wrap is_hidden" id="adm_denied">
-                <div class="profile_card">
-                    <p class="adm_empty" id="adm_denied_text" style="padding:1rem 0;"></p>
-                    <button class="profile_update_btn" onclick="window.location.href='TCTC2-0-main.html'">回主畫面</button>
+            <!-- 意見回報 -->
+            <section id="adm_tab_feedback">
+                <div class="adm_filter_row" id="adm_feedback_filters">
+                    <button type="button" class="adm_chip is_active" data-filter="all">全部</button>
+                    <button type="button" class="adm_chip" data-filter="new">未處理</button>
+                    <button type="button" class="adm_chip" data-filter="resolved">已處理</button>
+                    <button type="button" class="adm_chip" data-filter="bug">僅看錯誤回報</button>
                 </div>
-            </div>
+                <div id="adm_feedback_list"><p class="adm_empty">載入中…</p></div>
+            </section>
 
-            <div class="adm_wrap is_hidden" id="adm_panel">
-                <div class="adm_tabs">
-                    <div class="adm_tab adm_tab_active" data-tab="feedback" onclick="Adm_Switch_Tab('feedback')">意見回報</div>
-                    <div class="adm_tab" data-tab="reports" onclick="Adm_Switch_Tab('reports')">玩家檢舉</div>
-                    <div class="adm_tab" data-tab="player" onclick="Adm_Switch_Tab('player')">查詢玩家</div>
-                </div>
+            <!-- 玩家檢舉 -->
+            <section id="adm_tab_reports" class="is_hidden">
+                <div id="adm_reports_list"><p class="adm_empty">載入中…</p></div>
+            </section>
 
-                <div id="adm_tab_feedback">
-                    <div id="adm_feedback_list"><p class="adm_empty">載入中…</p></div>
-                </div>
-
-                <div id="adm_tab_reports" class="is_hidden">
-                    <div id="adm_reports_list"><p class="adm_empty">載入中…</p></div>
-                </div>
-
-                <div id="adm_tab_player" class="is_hidden">
-                    <div class="adm_search_row">
-                        <input type="text" class="profile_input" id="adm_player_search" placeholder="輸入玩家的 anon_id 或暱稱">
-                        <button class="profile_update_btn" onclick="Adm_Search_Player()">查詢</button>
+            <!-- 查詢玩家 -->
+            <section id="adm_tab_player" class="is_hidden">
+                <div class="adm_card">
+                    <div class="adm_search_row" style="margin-bottom:0;">
+                        <input type="text" class="adm_input" id="adm_player_search" placeholder="輸入玩家的 anon_id、public_id 或暱稱（按 Enter 查詢）">
+                        <button type="button" class="adm_btn adm_btn_primary" id="adm_player_search_btn">查詢玩家</button>
                     </div>
-                    <div id="adm_player_result"></div>
                 </div>
-            </div>
-        </section>
+                <div id="adm_player_result"></div>
+            </section>
+
+            <!-- 管理員權限 -->
+            <section id="adm_tab_admins" class="is_hidden">
+                <div class="adm_card">
+                    <p style="margin:0 0 0.7rem; font-weight:700;">目前登入身分與內建白名單</p>
+                    <div class="adm_kv">
+                        <div class="adm_kv_key">目前帳號 Email</div>
+                        <div class="adm_kv_val" id="adm_self_email">—</div>
+                        <div class="adm_kv_key">目前帳號 UID</div>
+                        <div class="adm_kv_val">
+                            <span class="adm_code" id="adm_self_uid">—</span>
+                            <button type="button" class="adm_btn" id="adm_copy_self_uid_btn" style="padding:3px 9px; font-size:0.76rem; margin-left:6px;">複製</button>
+                        </div>
+                        <div class="adm_kv_key">內建白名單 Email</div>
+                        <div class="adm_kv_val" id="adm_default_emails">—</div>
+                    </div>
+                </div>
+
+                <div class="adm_card">
+                    <p style="margin:0 0 0.7rem; font-weight:700;">新增 / 管理 Firebase <span class="adm_code">admins</span> 節點</p>
+                    <div class="adm_search_row">
+                        <input type="text" class="adm_input" id="adm_new_admin_uid" placeholder="貼上要授權的 Firebase Auth UID">
+                        <button type="button" class="adm_btn adm_btn_primary" id="adm_add_admin_btn">新增管理員</button>
+                    </div>
+                    <p style="margin:0 0 0.8rem; font-size:0.8rem; color:var(--ink-muted,#858078);">
+                        提示：白名單 Email 登入後可進入本後台，若 Firebase RTDB Rules 需要讀寫權限，請將其 UID 加入上方列表（或在 Rules 內同步加上該 Email）。
+                    </p>
+                    <div id="adm_admins_list"><p class="adm_empty">載入中…</p></div>
+                </div>
+            </section>
+        </div>
     </main>
 
-    <div id="adm_toast" class="profile_toast"></div>
+    <div id="adm_toast" class="adm_toast" role="status"></div>
 
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
-    <script src="TCTC2-0-firebase.js?v=12"></script>
+    <script src="TCTC2-0-firebase.js?v=14"></script>
     <script src="TCTC2-0-auth_ui.js?v=2"></script>
-    <script src="TCTC2-0-admin.js"></script>
+    <script src="TCTC2-0-xp_data.js"></script>
+    <script src="TCTC2-0-admin.js?v=2"></script>
 </body>
 </html>
