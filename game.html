@@ -2662,8 +2662,8 @@
             let wpm = Math.ceil((correct_count / 3) / elapsedMin)
             wpm = Math.ceil(wpm * 3)
 
-            const acc_attempts = Math.max(typed_text.length, alignment.targetPointer) + wrong_key_times
-            const acc = acc_attempts > 0 ? Math.round((correct_count / acc_attempts) * 100) : 100
+            const acc_attempts = Math.max(typed_text.length, alignment.targetPointer)
+            const acc = acc_attempts > 0 ? Math.min(100, Math.round((correct_count / acc_attempts) * 100)) : 100
 
             wpmEl.textContent = String(wpm)
             accEl.textContent = acc + "%"
@@ -3789,9 +3789,11 @@
 
             if(Is_Box_Input_Stage(stage)){
                 const target_text_for_acc = Clean_Target1_For_Typing(stage.target1).trim()
-                const acc_attempts = target_text_for_acc.length + wrong_key_times
+                const input_el_for_acc = document.getElementById("game_container_input_id")
+                const typed_len_for_acc = input_el_for_acc ? input_el_for_acc.value.length : 0
+                const acc_attempts = Math.max(target_text_for_acc.length, typed_len_for_acc)
                 acc = acc_attempts > 0
-                    ? Math.round((target_get / acc_attempts) * 100)
+                    ? Math.min(100, Math.round((target_get / acc_attempts) * 100))
                     : 0
             }
 
