@@ -7606,3 +7606,270 @@ html[data-theme="dark"] {
         padding: 0 5px;
     }
 }
+
+/* ============================================================
+   我的教室升級：老師介紹頁、投影邀請碼、任務範本、排序搜尋、CSV 匯出
+   （全面使用 Paper & Ink 語意化變數，支援淺／深色模式）
+   ============================================================ */
+body.paper_subpage .cls_intro_hero {
+    text-align: center;
+    padding: 36px 28px;
+}
+body.paper_subpage .cls_intro_eyebrow {
+    margin: 0 0 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent-gold);
+}
+body.paper_subpage .cls_intro_title {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    margin: 0 0 10px;
+    line-height: 1.4;
+}
+body.paper_subpage .cls_intro_desc {
+    max-width: 540px;
+    margin: 0 auto 24px;
+    color: var(--ink-secondary);
+    line-height: 1.7;
+}
+body.paper_subpage .cls_pending_join_notice {
+    display: inline-block;
+    margin: 0 auto 20px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--accent-gold);
+    color: var(--ink-primary);
+    font-size: 0.86rem;
+}
+body.paper_subpage .cls_pending_join_notice strong {
+    color: var(--accent-gold);
+    letter-spacing: 0.08em;
+}
+body.paper_subpage .cls_intro_grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 26px;
+    text-align: left;
+}
+body.paper_subpage .cls_intro_item {
+    padding: 16px;
+    border-radius: 12px;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+body.paper_subpage .cls_intro_item strong {
+    font-size: 0.92rem;
+    color: var(--ink-primary);
+}
+body.paper_subpage .cls_intro_item span {
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+}
+body.paper_subpage .cls_intro_actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+body.paper_subpage .cls_code_actions {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+body.paper_subpage .cls_project_btn {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+}
+body.paper_subpage .cls_project_btn:hover {
+    background-color: var(--accent-gold);
+    color: var(--btn-primary-ink);
+}
+
+/* 投影邀請碼全螢幕彈窗 */
+.cls_project_modal {
+    position: fixed;
+    inset: 0;
+    z-index: 30000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background-color: var(--overlay-backdrop, rgba(20, 20, 20, 0.72));
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-sizing: border-box;
+}
+.cls_project_modal.is_hidden {
+    display: none;
+}
+.cls_project_card {
+    max-width: 680px;
+    width: 100%;
+    padding: 48px 36px;
+    border-radius: 24px;
+    background-color: var(--bg-surface);
+    border: 1.5px solid var(--border-hairline);
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.28);
+    text-align: center;
+}
+.cls_project_eyebrow {
+    margin: 0 0 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--accent-gold);
+}
+.cls_project_name {
+    margin: 0 0 22px;
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+}
+.cls_project_code {
+    display: inline-block;
+    padding: 18px 36px;
+    margin-bottom: 24px;
+    border-radius: 18px;
+    background-color: var(--bg-canvas);
+    border: 2px dashed var(--accent-gold);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: clamp(2.8rem, 11vw, 5.2rem);
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    color: var(--ink-primary);
+    line-height: 1.1;
+}
+.cls_project_url {
+    margin: 0 0 28px;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--ink-secondary);
+}
+.cls_project_url strong {
+    color: var(--ink-primary);
+}
+.cls_project_close_btn {
+    min-width: 160px;
+}
+
+/* 任務快速範本 */
+body.paper_subpage .cls_task_presets_wrap {
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--border-hairline);
+}
+body.paper_subpage .cls_task_presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+}
+body.paper_subpage .cls_preset_btn {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-surface);
+    color: var(--ink-secondary);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+body.paper_subpage .cls_preset_btn:hover {
+    border-color: var(--accent-gold);
+    color: var(--ink-primary);
+}
+
+/* 學生名單標題列、匯出按鈕、搜尋與排序 */
+body.paper_subpage .cls_students_card_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+body.paper_subpage .cls_students_head_left {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+body.paper_subpage .cls_export_btn {
+    border-color: var(--border-hairline);
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-weight: 600;
+}
+body.paper_subpage .cls_export_btn:hover {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+}
+body.paper_subpage .cls_student_toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+body.paper_subpage .cls_search_input {
+    max-width: 240px;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 0.86rem;
+}
+body.paper_subpage .cls_sort_hint {
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+}
+body.paper_subpage .cls_sort_btn {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+body.paper_subpage .cls_sort_btn:hover,
+body.paper_subpage .cls_sort_btn.is_active {
+    color: var(--ink-primary);
+}
+body.paper_subpage .cls_sort_btn.is_active[data-dir="asc"]::after {
+    content: "▲";
+    font-size: 0.6rem;
+    color: var(--accent-gold);
+}
+body.paper_subpage .cls_sort_btn.is_active[data-dir="desc"]::after {
+    content: "▼";
+    font-size: 0.6rem;
+    color: var(--accent-gold);
+}
+
+@media (max-width: 720px) {
+    body.paper_subpage .cls_intro_grid {
+        grid-template-columns: 1fr;
+    }
+    body.paper_subpage .cls_search_input {
+        max-width: 100%;
+        width: 100%;
+    }
+}
