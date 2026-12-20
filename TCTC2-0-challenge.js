@@ -812,28 +812,38 @@ function cg_finish_challenge(){
         skip_count: cg_skip_count
     }
 
-    if(typeof TCTC_Integrity !== "undefined"){
-        Object.assign(raw_stats, TCTC_Integrity.getAttemptSnapshot())
+    const integrity_snap = (typeof TCTC_Integrity !== "undefined") ? TCTC_Integrity.getAttemptSnapshot() : null
+    if(integrity_snap){
+        Object.assign(raw_stats, integrity_snap)
     }
 
-    if(cg_meets_threshold && typeof Submit_Challenge_Score_To_Leaderboard === "function"){
+    const voice_suspect = typeof TCTC_Integrity !== "undefined"
+        && TCTC_Integrity.isVoiceOrNonKeyboardSuspect(correct, integrity_snap)
+
+    if(voice_suspect){
+        alert("偵測到非鍵盤／語音輸入 取消排行榜資格")
+    }
+
+    const cg_can_record = cg_meets_threshold && !voice_suspect
+
+    if(cg_can_record && typeof Submit_Challenge_Score_To_Leaderboard === "function"){
         const comboId = `${cg_difficulty}-${cg_stage}-${cg_duration_seconds}`
         cg_sync_promises.push(Submit_Challenge_Score_To_Leaderboard(comboId, finalWpm, finalAcc, raw_stats))
     }
 
-    if(cg_meets_threshold && typeof Sync_Player_Stats === "function"){
+    if(cg_can_record && typeof Sync_Player_Stats === "function"){
         cg_sync_promises.push(Sync_Player_Stats(finalWpm, finalAcc))
     }
 
-    if(cg_meets_threshold && typeof Sync_Challenge_Player_Stats === "function"){
+    if(cg_can_record && typeof Sync_Challenge_Player_Stats === "function"){
         cg_sync_promises.push(Sync_Challenge_Player_Stats(finalWpm, finalAcc))
     }
 
-    if(cg_meets_threshold && typeof Sync_Chars_Typed === "function"){
+    if(cg_can_record && typeof Sync_Chars_Typed === "function"){
         cg_sync_promises.push(Sync_Chars_Typed(correct))
     }
 
-    if(xpEarned > 0 && typeof Sync_XP === "function"){
+    if(!voice_suspect && xpEarned > 0 && typeof Sync_XP === "function"){
         cg_sync_promises.push(Sync_XP(xpEarned, {
             action: "challenge_complete",
             seconds: cg_duration_seconds,
@@ -844,7 +854,7 @@ function cg_finish_challenge(){
         }))
     }
 
-    if(cg_meets_threshold && typeof ACHV_Record_Secret_Unlock === "function"){
+    if(cg_can_record && typeof ACHV_Record_Secret_Unlock === "function"){
         const curHour = new Date().getHours()
         if(curHour >= 2 && curHour < 5) ACHV_Record_Secret_Unlock("secret_night_owl")
         if(cg_duration_seconds >= 300 && finalAcc >= 100){

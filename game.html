@@ -1505,7 +1505,7 @@
 
     <script src="TCTC2-0-online_time.js"></script>
 
-    <script src="TCTC2-0-integrity.js"></script>
+    <script src="TCTC2-0-integrity.js?v=2"></script>
 
     <script src="TCTC2-0-typing_sound.js"></script>
 
@@ -3805,7 +3805,16 @@
                 Play_Complete_Sound()
             }
 
-            if((stage.name === "章節驗收" || stage.name === "精熟度測試" || stage.type === "基礎輸入" || stage.type === "速度挑戰" || stage.type === "綜合練習") && (!Is_Box_Input_Stage(stage) || stage_is_passed)){
+            const integrity_snap = (typeof TCTC_Integrity !== "undefined") ? TCTC_Integrity.getAttemptSnapshot() : null
+            const voice_suspect = Is_Box_Input_Stage(stage)
+                && typeof TCTC_Integrity !== "undefined"
+                && TCTC_Integrity.isVoiceOrNonKeyboardSuspect(target_get, integrity_snap)
+
+            if(voice_suspect){
+                alert("偵測到非鍵盤／語音輸入（實體按鍵次數過低），本次成績不計入排行榜與統計。")
+            }
+
+            if(!voice_suspect && (stage.name === "章節驗收" || stage.name === "精熟度測試" || stage.type === "基礎輸入" || stage.type === "速度挑戰" || stage.type === "綜合練習") && (!Is_Box_Input_Stage(stage) || stage_is_passed)){
                 wpm_sum += wpm;
                 wpm_times += 1;
                 localStorage.setItem("wpm_sum", wpm_sum)
@@ -3820,7 +3829,7 @@
             let acc_sum = Number(localStorage.getItem("acc_sum")) || 0;
             let acc_times = Number(localStorage.getItem("acc_times")) || 0;
 
-            if(stage.name === "章節驗收" || stage.name === "精熟度測試" || stage.type === "基礎輸入" || stage.type === "速度挑戰" || stage.type === "綜合練習"){
+            if(!voice_suspect && (stage.name === "章節驗收" || stage.name === "精熟度測試" || stage.type === "基礎輸入" || stage.type === "速度挑戰" || stage.type === "綜合練習")){
 
                 if(!Is_Box_Input_Stage(stage) || stage_is_passed){
                     acc_sum += acc;
@@ -3836,10 +3845,10 @@
                 }
             }
 
-            const counts_for_leaderboard = (stage.name === "章節驗收" || stage.name === "精熟度測試" || stage.type === "基礎輸入" || stage.type === "速度挑戰" || stage.type === "綜合練習") && (!Is_Box_Input_Stage(stage) || stage_is_passed)
+            const counts_for_leaderboard = !voice_suspect && (stage.name === "章節驗收" || stage.name === "精熟度測試" || stage.type === "基礎輸入" || stage.type === "速度挑戰" || stage.type === "綜合練習") && (!Is_Box_Input_Stage(stage) || stage_is_passed)
 
                         const is_pure_tutorial_stage = (stage.type === "基本介紹" || stage.id === "1-8-1" || stage.id === "2-1-0")
-            const counts_for_accumulation = !is_pure_tutorial_stage && target_get > 0 && (!Is_Box_Input_Stage(stage) || stage_is_passed)
+            const counts_for_accumulation = !voice_suspect && !is_pure_tutorial_stage && target_get > 0 && (!Is_Box_Input_Stage(stage) || stage_is_passed)
 
             if(counts_for_leaderboard){
 
@@ -3847,8 +3856,8 @@
                     ? { correct: target_get, correction_count: wrong_key_times, duration_seconds: Math.round(timeUsed) }
                     : { correct: target_get, wrong: wrong_key_times, duration_seconds: Math.round(timeUsed) }
 
-                if(typeof TCTC_Integrity !== "undefined"){
-                    Object.assign(raw_stats, TCTC_Integrity.getAttemptSnapshot())
+                if(integrity_snap){
+                    Object.assign(raw_stats, integrity_snap)
                 }
 
                 if(typeof Submit_Score_To_Leaderboard === "function"){
