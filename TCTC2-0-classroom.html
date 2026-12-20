@@ -30,7 +30,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@200;300;400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=2">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=3">
 </head>
 <body class="paper_subpage">
     <header class="site_nav">
@@ -105,9 +105,31 @@
                      不管是想加入教室（學生）還是建立教室（老師），都需要先登入正式帳號——
                      訪客的匿名身份換瀏覽器/清資料就會消失，加入紀錄留在老師名單上會變成
                      一堆找不到真人的「幽靈學生」，所以這裡直接擋下來，不給任何輸入欄位。 -->
-                <div id="cls_login_required" class="is_hidden cls_status_card">
-                    <p class="cls_status_title">請先登入才能使用教室功能</p>
-                    <p class="cls_status_text">不管你是想「加入」還是「建立」教室，都需要先登入正式帳號（不能用訪客身份），這樣你的教室紀錄才不會因為換瀏覽器或清除資料而消失。請先到右上角登入或註冊，完成後重新整理這個頁面即可。</p>
+                <div id="cls_login_required" class="is_hidden cls_status_card cls_intro_hero">
+                    <p class="cls_intro_eyebrow">FREE FOR SCHOOLS</p>
+                    <p class="cls_status_title cls_intro_title">免費線上打字教室，專為資訊課與班級練習設計</p>
+                    <p class="cls_status_text cls_intro_desc">免安裝、免付費，一間帳號就能同時管理多個班級，追蹤每位學生的 WPM、正確率與作業達標進度。</p>
+                    <p class="cls_pending_join_notice is_hidden" id="cls_pending_join_notice">登入完成後，將自動帶入邀請代碼：<strong id="cls_pending_join_code">------</strong></p>
+
+                    <div class="cls_intro_grid">
+                        <div class="cls_intro_item">
+                            <strong>一鍵開班・投影代碼</strong>
+                            <span>產生 6 碼邀請碼與直連網址，支援全螢幕投影，全班 30 秒完成加入。</span>
+                        </div>
+                        <div class="cls_intro_item">
+                            <strong>任務追蹤・即時排名</strong>
+                            <span>指派個人或全班共同字數／注音鍵數目標，自動記錄基準線與達標名單。</span>
+                        </div>
+                        <div class="cls_intro_item">
+                            <strong>匯出 Excel 成績單</strong>
+                            <span>一鍵下載 UTF-8 CSV 成績表（含 WPM、正確率、完成度與各任務達標狀態）。</span>
+                        </div>
+                    </div>
+
+                    <div class="cls_intro_actions">
+                        <button type="button" class="cls_primary_btn" id="cls_intro_login_btn">立即登入 / 老師入口</button>
+                        <button type="button" class="cls_secondary_btn" id="cls_intro_register_btn">建立免費帳號</button>
+                    </div>
                 </div>
 
                 <!-- ===== 【新增】老師視角：教室列表（根目錄，一師多室）=====
@@ -146,9 +168,11 @@
                         </div>
                         <div class="cls_info_row">
                             <span class="cls_info_label">邀請代碼</span>
-                            <span class="cls_join_code_display">
+                            <span class="cls_join_code_display cls_code_actions">
                                 <span class="cls_info_value cls_join_code_text" id="cls_join_code">------</span>
-                                <button type="button" class="cls_copy_btn" id="cls_copy_code_btn">複製</button>
+                                <button type="button" class="cls_copy_btn" id="cls_copy_code_btn">複製代碼</button>
+                                <button type="button" class="cls_copy_btn" id="cls_copy_link_btn">複製加入連結</button>
+                                <button type="button" class="cls_copy_btn cls_project_btn" id="cls_project_code_btn">投影邀請碼</button>
                             </span>
                         </div>
                         <p class="cls_info_hint">把邀請代碼給學生，請他們到這個頁面輸入代碼即可加入。</p>
@@ -175,6 +199,15 @@
 
                         <!-- 新增任務表單：預設隱藏，點「指派新任務」才展開 -->
                         <div class="cls_task_form is_hidden" id="cls_task_form">
+                            <div class="cls_task_presets_wrap">
+                                <span class="cls_field_label">快速範本（點一下自動帶入）</span>
+                                <div class="cls_task_presets" id="cls_task_presets">
+                                    <button type="button" class="cls_preset_btn" data-preset="chars_500">本週打字 500 字</button>
+                                    <button type="button" class="cls_preset_btn" data-preset="zhuyin_1500">本週注音 1,500 鍵</button>
+                                    <button type="button" class="cls_preset_btn" data-preset="class_10000">全班合力 10,000 字</button>
+                                </div>
+                            </div>
+
                             <label class="cls_field_label">任務標題</label>
                             <input type="text" id="cls_task_title_input" class="cls_input" maxlength="40" placeholder="例如：累積打字挑戰">
 
@@ -221,17 +254,24 @@
                     </div>
 
                     <div class="cls_card">
-                        <p class="cls_card_title">
-                            學生名單
-                            <span class="cls_student_count" id="cls_student_count">0 位學生</span>
-                        </p>
+                        <div class="cls_card_title cls_students_card_head">
+                            <div class="cls_students_head_left">
+                                <span>學生名單</span>
+                                <span class="cls_student_count" id="cls_student_count">0 位學生</span>
+                            </div>
+                            <button type="button" class="cls_copy_btn cls_export_btn" id="cls_export_csv_btn">匯出成績 (CSV)</button>
+                        </div>
+                        <div class="cls_student_toolbar">
+                            <input type="text" id="cls_student_search" class="cls_input cls_search_input" placeholder="搜尋學生姓名..." autocomplete="off">
+                            <span class="cls_sort_hint">點表頭可切換排序</span>
+                        </div>
                         <div class="cls_table_scroll">
-                            <div class="cls_row cls_row_head">
-                                <span>名字</span>
-                                <span>等級</span>
-                                <span>WPM</span>
-                                <span>正確率</span>
-                                <span>關卡完成度</span>
+                            <div class="cls_row cls_row_head" id="cls_student_table_head">
+                                <button type="button" class="cls_sort_btn" data-sort="name">名字</button>
+                                <button type="button" class="cls_sort_btn" data-sort="level">等級</button>
+                                <button type="button" class="cls_sort_btn" data-sort="avg_wpm">WPM</button>
+                                <button type="button" class="cls_sort_btn" data-sort="avg_acc">正確率</button>
+                                <button type="button" class="cls_sort_btn" data-sort="completion">關卡完成度</button>
                                 <span>操作</span>
                             </div>
                             <div id="cls_student_list"></div>
@@ -366,7 +406,18 @@
          務必放在 classroom.js 之前載入 -->
     <script src="TCTC2-0-achv_notify.js"></script>
 
-    <script src="TCTC2-0-classroom.js?v=3"></script>
+    <!-- ===== 投影邀請碼全螢幕彈窗（老師課堂白板專用） ===== -->
+    <div class="cls_project_modal is_hidden" id="cls_project_modal" role="dialog" aria-modal="true" aria-labelledby="cls_project_title">
+        <div class="cls_project_card">
+            <p class="cls_project_eyebrow" id="cls_project_title">教室加入邀請碼</p>
+            <p class="cls_project_name" id="cls_project_class_name">—</p>
+            <div class="cls_project_code" id="cls_project_code_text">------</div>
+            <p class="cls_project_url">前往 <strong>tctc-typing.com/TCTC2-0-classroom.html</strong><br>登入後輸入上方 6 碼代碼即可加入教室</p>
+            <button type="button" class="cls_primary_btn cls_project_close_btn" id="cls_project_close_btn">關閉投影畫面</button>
+        </div>
+    </div>
+
+    <script src="TCTC2-0-classroom.js?v=4"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>
 </body>
 </html>

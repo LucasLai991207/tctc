@@ -1214,11 +1214,14 @@ function CLS_Build_Task_Student_Breakdown_HTML(task, studentsSnapshot){
 function CLS_Build_Student_Row_HTML(anon_id, student){
     const percent = CLS_Compute_Completion_Percent(student)
     const display_name = student.name || "（未命名）"
+    const public_id = (typeof _Hash_Anon_Id_To_Public_Id === "function")
+        ? _Hash_Anon_Id_To_Public_Id(anon_id)
+        : anon_id
 
     return `
         <div class="cls_row">
             <span class="cls_row_name">
-                <span class="rank_player_name_link" onclick="window.location.href='TCTC2-0-view_profile.html?id=${encodeURIComponent(anon_id)}'" title="查看個人資料">${CLS_Escape_Html(display_name)}</span>
+                <span class="rank_player_name_link" onclick="window.location.href='TCTC2-0-view_profile.html?id=${encodeURIComponent(public_id)}'" title="查看個人資料">${CLS_Escape_Html(display_name)}</span>
             </span>
             <span class="rank_level_badge cls_row_level">LV ${student.level || 0}</span>
             <span class="cls_row_metric">${Math.round(student.avg_wpm || 0)}</span>
@@ -1232,6 +1235,149 @@ function CLS_Build_Student_Row_HTML(anon_id, student){
             <button type="button" class="cls_kick_btn" data-anon-id="${encodeURIComponent(anon_id)}" data-name="${encodeURIComponent(display_name)}">踢出</button>
         </div>
     `
+}
+
+let CLS_Student_Search_Query = ""
+let CLS_Student_Sort_Key = "name"
+let CLS_Student_Sort_Dir = "asc"
+
+function CLS_Get_Pending_Join_Code(){
+    try {
+        const params = new URLSearchParams(window.location.search)
+        const fromUrl = (params.get("join") || "").trim().toUpperCase()
+        if(/^[A-Z0-9]{4,8}$/.test(fromUrl)){
+            sessionStorage.setItem("tctc_pending_join_code", fromUrl)
+            return fromUrl
+        }
+        const saved = (sessionStorage.getItem("tctc_pending_join_code") || "").trim().toUpperCase()
+        return /^[A-Z0-9]{4,8}$/.test(saved) ? saved : ""
+    } catch (e) {
+        return ""
+    }
+}
+
+function CLS_Clear_Pending_Join_Code(){
+    try { sessionStorage.removeItem("tctc_pending_join_code") } catch (e) {}
+}
+
+function CLS_Update_Sort_Headers(){
+    const headEl = document.getElementById("cls_student_table_head")
+    if(!headEl) return
+    headEl.querySelectorAll(".cls_sort_btn").forEach(function(btn){
+        const key = btn.dataset.sort
+        const isActive = key === CLS_Student_Sort_Key
+        btn.classList.toggle("is_active", isActive)
+        btn.dataset.dir = isActive ? CLS_Student_Sort_Dir : ""
+    })
+}
+
+function CLS_Render_Student_Table(){
+    const listEl = document.getElementById("cls_student_list")
+    if(!listEl || !CLS_Current_Teacher_Data) return
+
+    const q = CLS_Student_Search_Query.trim().toLowerCase()
+    let entries = Object.entries(CLS_Current_Teacher_Data.students || {})
+    if(q){
+        entries = entries.filter(function(pair){
+            return String((pair[1] && pair[1].name) || "").toLowerCase().indexOf(q) !== -1
+        })
+    }
+
+    const dir = CLS_Student_Sort_Dir === "desc" ? -1 : 1
+    entries.sort(function(a, b){
+        const sa = a[1] || {}
+        const sb = b[1] || {}
+        if(CLS_Student_Sort_Key === "name"){
+            return String(sa.name || "").localeCompare(String(sb.name || ""), "zh-Hant") * dir
+        }
+        if(CLS_Student_Sort_Key === "completion"){
+            return (CLS_Compute_Completion_Percent(sa) - CLS_Compute_Completion_Percent(sb)) * dir
+        }
+        return ((Number(sa[CLS_Student_Sort_Key]) || 0) - (Number(sb[CLS_Student_Sort_Key]) || 0)) * dir
+    })
+
+    CLS_Update_Sort_Headers()
+
+    if(entries.length === 0){
+        listEl.innerHTML = q
+            ? `<p class="cls_empty_text">找不到符合「${CLS_Escape_Html(CLS_Student_Search_Query)}」的學生</p>`
+            : `<p class="cls_empty_text">目前還沒學生加入該教室</p>`
+        return
+    }
+    listEl.innerHTML = entries.map(function(entry){ return CLS_Build_Student_Row_HTML(entry[0], entry[1]) }).join("")
+}
+
+function CLS_Escape_Csv_Cell(val){
+    const s = String(val === undefined || val === null ? "" : val)
+    return `"${s.replace(/"/g, '""')}"`
+}
+
+function CLS_Export_Students_CSV(data){
+    if(!data) return
+    const students = data.students || {}
+    const entries = Object.entries(students).sort(function(a, b){
+        return String((a[1] && a[1].name) || "").localeCompare(String((b[1] && b[1].name) || ""), "zh-Hant")
+    })
+    if(entries.length === 0){
+        window.alert("目前還沒有學生資料可匯出")
+        return
+    }
+
+    const tasks = data.tasks || {}
+    const taskIds = Object.keys(tasks).filter(function(id){ return tasks[id] && tasks[id].meta })
+    taskIds.sort(function(a, b){
+        return (tasks[a].meta.deadline || Infinity) - (tasks[b].meta.deadline || Infinity)
+    })
+
+    const headers = [
+        "姓名", "等級", "平均WPM", "正確率(%)", "關卡完成度(%)",
+        "累積中文字數", "累積注音鍵數", "在線時間(分鐘)"
+    ]
+    taskIds.forEach(function(id){
+        const meta = tasks[id].meta
+        const title = meta.title || "任務"
+        headers.push(`${title}_進度`, `${title}_狀態`)
+    })
+
+    const rows = [headers.map(CLS_Escape_Csv_Cell).join(",")]
+    entries.forEach(function(pair){
+        const anon_id = pair[0]
+        const s = pair[1] || {}
+        const cols = [
+            s.name || "（未命名）",
+            s.level || 0,
+            Math.round(s.avg_wpm || 0),
+            Math.round(s.avg_acc || 0),
+            CLS_Compute_Completion_Percent(s),
+            s.total_chars_typed || 0,
+            s.total_zhuyin_keys_typed || 0,
+            Math.floor((s.online_seconds || 0) / 60)
+        ]
+        taskIds.forEach(function(id){
+            const task = tasks[id]
+            const target = Number(task.meta.target_value) || 0
+            const val = CLS_Get_Task_Contribution(task, anon_id, s)
+            const reached = task.meta.goal_type === "collective"
+                ? (CLS_Get_Task_Collective_Total(task, students) >= target)
+                : (val >= target)
+            cols.push(Math.round(val), reached ? "已達標" : "進行中")
+        })
+        rows.push(cols.map(CLS_Escape_Csv_Cell).join(","))
+    })
+
+    const d = new Date()
+    const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+    const safeClassName = String((data.meta && data.meta.name) || "TCTC教室").replace(/[\\/:*?"<>|]/g, "_")
+    const csvContent = "\uFEFF" + rows.join("\r\n")
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `${safeClassName}_成績單_${ymd}.csv`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
 }
 
 function CLS_Render_Teacher_Dashboard(data){
@@ -1347,9 +1493,7 @@ function CLS_Render_Teacher_Dashboard(data){
     }
 
     if(listEl){
-        listEl.innerHTML = entries.length > 0
-            ? entries.map(function(entry){ return CLS_Build_Student_Row_HTML(entry[0], entry[1]) }).join("")
-            : `<p class="cls_empty_text">目前還沒學生加入該教室</p>`
+        CLS_Render_Student_Table()
 
         if(!listEl.dataset.kickBound){
             listEl.dataset.kickBound = "1"
@@ -1452,6 +1596,13 @@ document.addEventListener("DOMContentLoaded", function(){
         // 唯一能區分「玩家自己登入」跟「匿名訪客」的方式。
         if(!CLS_Is_Teacher_Eligible(user)){
             CLS_Show_Panel("cls_login_required")
+            const pendingCode = CLS_Get_Pending_Join_Code()
+            const noticeEl = document.getElementById("cls_pending_join_notice")
+            const noticeCodeEl = document.getElementById("cls_pending_join_code")
+            if(pendingCode && noticeEl && noticeCodeEl){
+                noticeCodeEl.textContent = pendingCode
+                noticeEl.classList.remove("is_hidden")
+            }
             return
         }
 
@@ -1516,6 +1667,14 @@ document.addEventListener("DOMContentLoaded", function(){
                 // ----- 已登入、但既不是老師也還沒加入教室：第一次使用，
                 //       顯示「加入教室」＋「建立我的第一間教室」的選擇面板 -----
                 CLS_Show_Panel("cls_join_create_panel")
+
+                const pendingCode = CLS_Get_Pending_Join_Code()
+                const joinInputAuto = document.getElementById("cls_join_code_input")
+                const joinMsgAuto = document.getElementById("cls_join_msg")
+                if(pendingCode && joinInputAuto){
+                    joinInputAuto.value = pendingCode
+                    if(joinMsgAuto) joinMsgAuto.textContent = `已自動帶入邀請代碼「${pendingCode}」，按「加入」即可進入教室`
+                }
 
                 const gotoCreateBtn = document.getElementById("cls_goto_create_btn")
                 if(gotoCreateBtn){
@@ -1632,6 +1791,7 @@ document.addEventListener("DOMContentLoaded", function(){
                     if(joinMsgEl) joinMsgEl.textContent = msgMap[result.error] || "加入失敗，請稍後再試一次"
                     return
                 }
+                CLS_Clear_Pending_Join_Code()
                 window.location.reload()
             })
         })
@@ -1683,7 +1843,20 @@ document.addEventListener("DOMContentLoaded", function(){
         })
     }
 
-    // ===== 複製邀請代碼 =====
+    // ===== 複製邀請代碼 / 加入連結 / 投影邀請碼 / 匯出 CSV / 搜尋排序 / 任務範本 / 登入按鈕 =====
+    const introLoginBtn = document.getElementById("cls_intro_login_btn")
+    const introRegisterBtn = document.getElementById("cls_intro_register_btn")
+    if(introLoginBtn){
+        introLoginBtn.addEventListener("click", function(){
+            if(typeof window.TCTC_Open_Auth_Modal === "function") window.TCTC_Open_Auth_Modal("login")
+        })
+    }
+    if(introRegisterBtn){
+        introRegisterBtn.addEventListener("click", function(){
+            if(typeof window.TCTC_Open_Auth_Modal === "function") window.TCTC_Open_Auth_Modal("register")
+        })
+    }
+
     const copyBtn = document.getElementById("cls_copy_code_btn")
     if(copyBtn){
         copyBtn.addEventListener("click", function(){
@@ -1696,6 +1869,109 @@ document.addEventListener("DOMContentLoaded", function(){
                 copyBtn.textContent = "已複製"
                 setTimeout(function(){ copyBtn.textContent = originalText }, 1500)
             })
+        })
+    }
+
+    const copyLinkBtn = document.getElementById("cls_copy_link_btn")
+    if(copyLinkBtn){
+        copyLinkBtn.addEventListener("click", function(){
+            const codeEl = document.getElementById("cls_join_code")
+            const code = (codeEl ? codeEl.textContent : "").trim()
+            if(!code || !navigator.clipboard) return
+            const url = `${window.location.origin}/TCTC2-0-classroom.html?join=${encodeURIComponent(code)}`
+            navigator.clipboard.writeText(url).then(function(){
+                const orig = copyLinkBtn.textContent
+                copyLinkBtn.textContent = "已複製連結"
+                setTimeout(function(){ copyLinkBtn.textContent = orig }, 1800)
+            })
+        })
+    }
+
+    const projectBtn = document.getElementById("cls_project_code_btn")
+    const projectModal = document.getElementById("cls_project_modal")
+    const projectCloseBtn = document.getElementById("cls_project_close_btn")
+    const closeProjectModal = function(){
+        if(projectModal) projectModal.classList.add("is_hidden")
+    }
+    if(projectBtn && projectModal){
+        projectBtn.addEventListener("click", function(){
+            const nameEl = document.getElementById("cls_classroom_name")
+            const codeEl = document.getElementById("cls_join_code")
+            const pName = document.getElementById("cls_project_class_name")
+            const pCode = document.getElementById("cls_project_code_text")
+            if(pName) pName.textContent = nameEl ? nameEl.textContent : "—"
+            if(pCode) pCode.textContent = codeEl ? codeEl.textContent : "------"
+            projectModal.classList.remove("is_hidden")
+        })
+        projectModal.addEventListener("click", function(e){
+            if(e.target === projectModal) closeProjectModal()
+        })
+        document.addEventListener("keydown", function(e){
+            if(e.key === "Escape" && !projectModal.classList.contains("is_hidden")) closeProjectModal()
+        })
+    }
+    if(projectCloseBtn){
+        projectCloseBtn.addEventListener("click", closeProjectModal)
+    }
+
+    const exportCsvBtn = document.getElementById("cls_export_csv_btn")
+    if(exportCsvBtn){
+        exportCsvBtn.addEventListener("click", function(){
+            CLS_Export_Students_CSV(CLS_Current_Teacher_Data)
+        })
+    }
+
+    const searchInput = document.getElementById("cls_student_search")
+    if(searchInput){
+        searchInput.addEventListener("input", function(){
+            CLS_Student_Search_Query = searchInput.value || ""
+            CLS_Render_Student_Table()
+        })
+    }
+
+    const tableHead = document.getElementById("cls_student_table_head")
+    if(tableHead){
+        tableHead.addEventListener("click", function(e){
+            const btn = e.target.closest(".cls_sort_btn")
+            if(!btn || !btn.dataset.sort) return
+            const key = btn.dataset.sort
+            if(CLS_Student_Sort_Key === key){
+                CLS_Student_Sort_Dir = CLS_Student_Sort_Dir === "asc" ? "desc" : "asc"
+            } else {
+                CLS_Student_Sort_Key = key
+                CLS_Student_Sort_Dir = key === "name" ? "asc" : "desc"
+            }
+            CLS_Render_Student_Table()
+        })
+    }
+
+    const presetsWrap = document.getElementById("cls_task_presets")
+    if(presetsWrap){
+        const formatDateOffset = function(days){
+            const d = new Date()
+            d.setDate(d.getDate() + days)
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+        }
+        const presetMap = {
+            chars_500: { title: "本週打字 500 字", metric: "total_chars_typed", goal: "individual", target: 500, days: 7 },
+            zhuyin_1500: { title: "本週注音 1,500 鍵", metric: "total_zhuyin_keys_typed", goal: "individual", target: 1500, days: 7 },
+            class_10000: { title: "全班合力 10,000 字", metric: "total_chars_typed", goal: "collective", target: 10000, days: 14 }
+        }
+        presetsWrap.addEventListener("click", function(e){
+            const btn = e.target.closest(".cls_preset_btn")
+            if(!btn) return
+            const cfg = presetMap[btn.dataset.preset]
+            if(!cfg) return
+            const titleEl = document.getElementById("cls_task_title_input")
+            const metricEl = document.getElementById("cls_task_metric_select")
+            const goalEl = document.getElementById("cls_task_goal_select")
+            const targetEl = document.getElementById("cls_task_target_input")
+            const deadlineEl = document.getElementById("cls_task_deadline_input")
+            if(titleEl) titleEl.value = cfg.title
+            if(metricEl) metricEl.value = cfg.metric
+            if(goalEl) goalEl.value = cfg.goal
+            if(targetEl) targetEl.value = String(cfg.target)
+            if(deadlineEl) deadlineEl.value = formatDateOffset(cfg.days)
         })
     }
 })
