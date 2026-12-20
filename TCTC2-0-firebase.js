@@ -2241,6 +2241,7 @@ function TCTC_Migrate_Existing_Stage_Progress(){
 }
 
 const TCTC_DEFAULT_ADMIN_UID = "itDBv0nzERgayUVmFQvGpLtdFnw2"
+const TCTC_DEFAULT_ADMIN_EMAILS = ["s1506237@taivs.tp.edu.tw"]
 
 function Check_Is_Admin(callback) {
     Wait_For_Auth_Ready(function (user) {
@@ -2249,6 +2250,10 @@ function Check_Is_Admin(callback) {
             return
         }
         if (user.uid === TCTC_DEFAULT_ADMIN_UID) {
+            callback(true)
+            return
+        }
+        if (!user.isAnonymous && user.email && TCTC_DEFAULT_ADMIN_EMAILS.indexOf(user.email.toLowerCase()) !== -1) {
             callback(true)
             return
         }
@@ -2261,6 +2266,20 @@ function Check_Is_Admin(callback) {
                 callback(false)
             })
     })
+}
+
+function Admin_Set_Admin_Role(target_uid, enabled, callback) {
+    const uid = String(target_uid || "").trim()
+    if (!uid) {
+        callback(false, "請輸入有效的 UID")
+        return
+    }
+    tctc_db.ref(`admins/${uid}`).set(enabled ? true : null)
+        .then(function () { callback(true) })
+        .catch(function (error) {
+            console.warn("[admin] 更新管理員權限失敗：", error.message)
+            callback(false, error.message || "寫入失敗")
+        })
 }
 
 function Admin_Set_Feedback_Status(feedback_id, status, callback) {
