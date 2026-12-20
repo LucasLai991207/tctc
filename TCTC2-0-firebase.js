@@ -1463,7 +1463,7 @@ function Get_Public_Player_Profile(id, callback) {
         return
     }
 
-    function _finish_with(val) {
+    function _finish_with(val, resolved_key) {
         if (!val) {
             callback({ exists: false })
             return
@@ -1474,13 +1474,15 @@ function Get_Public_Player_Profile(id, callback) {
                 hidden: true,
                 exists: true,
                 name: val.name || "訪客",
-                intro: val.intro || ""
+                intro: val.intro || "",
+                _real_anon_id: resolved_key || null
             })
             return
         }
 
         val.hidden = false
         val.exists = true
+        val._real_anon_id = resolved_key || null
         callback(val)
     }
 
@@ -1491,10 +1493,14 @@ function Get_Public_Player_Profile(id, callback) {
         .once("value")
         .then(function (snapshot) {
             let val = null
-            snapshot.forEach(function (child) { val = child.val() })
+            let key = null
+            snapshot.forEach(function (child) {
+                val = child.val()
+                key = child.key
+            })
 
             if (val) {
-                _finish_with(val)
+                _finish_with(val, key)
                 return
             }
 
@@ -1503,12 +1509,12 @@ function Get_Public_Player_Profile(id, callback) {
                 .then(function (fallbackSnapshot) {
                     const direct_val = fallbackSnapshot.val()
                     if (direct_val) {
-                        _finish_with(direct_val)
+                        _finish_with(direct_val, id)
                         return
                     }
 
                     if (!/^[0-9a-f]{32}$/.test(id)) {
-                        _finish_with(null)
+                        _finish_with(null, null)
                         return
                     }
 
@@ -1525,7 +1531,7 @@ function Get_Public_Player_Profile(id, callback) {
                             if (matched_key && matched_val && !matched_val.public_id) {
                                 tctc_db.ref(`player_stats/${matched_key}/public_id`).set(id).catch(function () {})
                             }
-                            _finish_with(matched_val)
+                            _finish_with(matched_val, matched_key)
                         })
                         .catch(function (error) {
                             console.log("[profile] 讀取玩家公開資料失敗（scan）：", error)
@@ -1630,11 +1636,15 @@ function Like_Player(target_anon_id, callback) {
             target_anon_id: real_target_id
         }).then(function (apiRes) {
             if (apiRes.ok) {
-                callback(true)
+                callback(true, { already_liked: false })
+                return
+            }
+            if (apiRes.status === 409) {
+                callback(false, { already_liked: true, status: 409 })
                 return
             }
             if (!apiRes.fallback) {
-                callback(false)
+                callback(false, { already_liked: false, status: apiRes.status })
                 return
             }
 
@@ -1646,11 +1656,11 @@ function Like_Player(target_anon_id, callback) {
                     }).catch(function (error) {
                         console.warn("[like] 更新讚數計數器失敗：", error.message)
                     })
-                    callback(true)
+                    callback(true, { already_liked: false })
                 })
                 .catch(function (error) {
-                    console.warn("[like] 按讚失敗（可能是已經讚過了）：", error.message)
-                    callback(false)
+                    console.warn("[like] 按讚失敗：", error.message)
+                    callback(false, { already_liked: false })
                 })
         })
     })

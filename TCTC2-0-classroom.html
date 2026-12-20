@@ -203,7 +203,9 @@
                                 <span class="cls_field_label">快速範本（點一下自動帶入）</span>
                                 <div class="cls_task_presets" id="cls_task_presets">
                                     <button type="button" class="cls_preset_btn" data-preset="chars_500">本週打字 500 字</button>
-                                    <button type="button" class="cls_preset_btn" data-preset="zhuyin_1500">本週注音 1,500 鍵</button>
+                                    <button type="button" class="cls_preset_btn" data-preset="sessions_10">本週練習 10 局</button>
+                                    <button type="button" class="cls_preset_btn" data-preset="minutes_30">本週練習 30 分鐘</button>
+                                    <button type="button" class="cls_preset_btn" data-preset="wpm_30">速度達標 30 WPM</button>
                                     <button type="button" class="cls_preset_btn" data-preset="class_10000">全班合力 10,000 字</button>
                                 </div>
                             </div>
@@ -216,11 +218,11 @@
                                     <label class="cls_field_label">追蹤指標</label>
                                     <select id="cls_task_metric_select" class="cls_input">
                                         <option value="total_chars_typed">累積中文字數</option>
-                                        <!-- 【新增】跟「累積中文字數」是兩個獨立指標，各自累加各自的 Firebase 欄位，
-                                             互不干擾：只有玩逐字注音模式（不是直接輸入/IME）才會累積這個數字 -->
-                                        <option value="total_zhuyin_keys_typed">累積注音數（含空白、符號）</option>
-                                        <option value="xp">累積 XP</option>
-                                        <option value="stage_completion_percent">關卡完成度(%)</option>
+                                        <option value="total_zhuyin_keys_typed">累積注音鍵數（含空白、符號）</option>
+                                        <option value="practice_sessions">完成練習局數（局）</option>
+                                        <option value="online_minutes">累積練習時間（分鐘）</option>
+                                        <option value="avg_wpm">平均速度達標（WPM）</option>
+                                        <option value="avg_acc">平均正確率達標（%）</option>
                                     </select>
                                 </div>
                                 <div>
@@ -417,7 +419,7 @@
         </div>
     </div>
 
-    <script src="TCTC2-0-classroom.js?v=6"></script>
+    <script src="TCTC2-0-classroom.js?v=7"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>
 </body>
 </html>
