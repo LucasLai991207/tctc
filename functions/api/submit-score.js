@@ -22,6 +22,7 @@ function sanitizeRawStats(raw) {
     if (typeof raw.session_id === "string") out.session_id = raw.session_id.slice(0, 60);
     const numFields = [
         ["keydown_count", 0, 100000],
+        ["composition_update_count", 0, 100000],
         ["untrusted_key_events", 0, 100000],
         ["correct", 0, 100000],
         ["wrong", 0, 100000],
@@ -33,6 +34,9 @@ function sanitizeRawStats(raw) {
         if (typeof raw[k] === "number" && !Number.isNaN(raw[k])) {
             out[k] = Math.max(min, Math.min(max, raw[k]));
         }
+    }
+    if (typeof raw.is_mobile === "boolean") {
+        out.is_mobile = raw.is_mobile;
     }
     return out;
 }
@@ -46,6 +50,16 @@ function validateScoreNumbers(wpm, acc, raw) {
     }
     if (raw && typeof raw.untrusted_key_events === "number" && raw.untrusted_key_events > 0) {
         return "UNTRUSTED_EVENTS_DETECTED";
+    }
+    if (raw && typeof raw.keydown_count === "number" && typeof raw.correct === "number") {
+        const compCount = typeof raw.composition_update_count === "number" ? raw.composition_update_count : 0;
+        if (raw.is_mobile === true) {
+            if (raw.correct >= 20 && Math.max(raw.keydown_count, compCount) < Math.ceil(raw.correct * 0.25)) {
+                return "VOICE_OR_NON_KEYBOARD_INPUT";
+            }
+        } else if (raw.correct >= 10 && raw.keydown_count < Math.ceil(raw.correct * 0.7)) {
+            return "VOICE_OR_NON_KEYBOARD_INPUT";
+        }
     }
     if (raw && typeof raw.duration_seconds === "number" && raw.duration_seconds > 0 && typeof raw.correct === "number") {
         // 寬鬆上限防明顯偽造：每分鐘正確字元不應遠超 WPM 合理範圍
