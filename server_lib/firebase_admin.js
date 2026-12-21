@@ -214,5 +214,18 @@ export async function authenticateRequest(context) {
         return { error: jsonResponse({ ok: false, error: "ANON_ID_MISMATCH" }, 403) };
     }
 
+    // 防止匿名帳號冒用其他玩家已綁定的 anon_id
+    const ownerUid = await rtdbGet(dbUrl, `server_xp_meta/${anonId}/owner_uid`, accessToken);
+    const isVerifiedAccountOwner = !!(accountRec && accountRec.anon_id === anonId);
+    if (isVerifiedAccountOwner) {
+        if (ownerUid !== uid) {
+            await rtdbPut(dbUrl, `server_xp_meta/${anonId}/owner_uid`, accessToken, uid);
+        }
+    } else if (ownerUid && ownerUid !== uid) {
+        return { error: jsonResponse({ ok: false, error: "ANON_ID_MISMATCH" }, 403) };
+    } else if (!ownerUid) {
+        await rtdbPut(dbUrl, `server_xp_meta/${anonId}/owner_uid`, accessToken, uid);
+    }
+
     return { body, uid, anonId, dbUrl, accessToken };
 }

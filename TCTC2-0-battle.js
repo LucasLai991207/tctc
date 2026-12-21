@@ -1241,6 +1241,9 @@
     function beginMatchTyping(room) {
         if (matchStarted) return;
         matchStarted = true;
+        if (typeof TCTC_Integrity !== "undefined") {
+            TCTC_Integrity.markAttemptStart();
+        }
         matchFinished = false;
         matchStartLocalMs = Date.now();
         matchTimeLimitSec = getRoomTimeLimitSec(room);
@@ -1608,29 +1611,50 @@
             Play_Complete_Sound();
         }
 
+        const voiceCheated = typeof TCTC_Integrity !== "undefined"
+            && TCTC_Integrity.isVoiceOrNonKeyboardSuspect(latestStatsPayload && latestStatsPayload.correctChars);
+
         const finalPayload = Object.assign({}, latestStatsPayload, {
-            progress: 100,
-            finished: true,
+            progress: voiceCheated ? 0 : 100,
+            finished: !voiceCheated,
             finishTimeMs: finishTimeMs
         });
+        if (voiceCheated) {
+            finalPayload.disqualified = true;
+        }
 
-        if (finalPayload.wpm > 0) {
+        const pickOpponentWinnerId = () => {
+            if (isLocalBotMatch && localBotId) return localBotId;
+            const players = (currentRoomData && currentRoomData.players) || {};
+            const oppId = Object.keys(players).find((pid) => pid !== myPlayerId);
+            return oppId || "DRAW";
+        };
+
+        if (!voiceCheated && finalPayload.wpm > 0) {
             recordBattleMatchWpm(finalPayload.wpm, finalPayload.typedChars);
         }
 
         if (isLocalBotMatch && currentRoomData) {
             Object.assign(currentRoomData.players[myPlayerId], finalPayload);
             if (!currentRoomData.winnerId) {
-                currentRoomData.winnerId = myPlayerId;
+                currentRoomData.winnerId = voiceCheated ? pickOpponentWinnerId() : myPlayerId;
             }
             currentRoomData.status = "finished";
             handleRoomSnapshot(currentRoomData);
             return;
         }
 
-        currentRoomRef.child(`players/${myPlayerId}`).update(finalPayload).then(() => {
+        const declaredWinnerId = voiceCheated ? pickOpponentWinnerId() : myPlayerId;
+        const updateMyPlayer = () => currentRoomRef.child(`players/${myPlayerId}`).update(finalPayload).catch((err) => {
+            if (!voiceCheated) throw err;
+            const fallbackPayload = Object.assign({}, finalPayload);
+            delete fallbackPayload.disqualified;
+            return currentRoomRef.child(`players/${myPlayerId}`).update(fallbackPayload);
+        });
+
+        updateMyPlayer().then(() => {
             return currentRoomRef.child("winnerId").transaction((current) => {
-                return current || myPlayerId;
+                return current || declaredWinnerId;
             });
         }).then(() => {
             return currentRoomRef.child("status").set("finished");
@@ -1802,9 +1826,13 @@
         const isDraw = !room.winnerId || room.winnerId === "DRAW";
         const otherOnlineCount = onlinePlayers.filter((p) => p.id !== myPlayerId).length;
         const anyoneFinished = allPlayers.some((p) => p.finished);
+        const cheater = allPlayers.find((p) => p.disqualified === true);
+        const iAmCheater = !!(cheater && cheater.id === myPlayerId);
+        const oppCheated = !!(cheater && cheater.id !== myPlayerId);
 
-        // 依名次排序所有玩家
+        // 依名次排序所有玩家（作弊判負者一律排最後）
         const ranked = allPlayers.slice().sort((a, b) => {
+            if (Boolean(a.disqualified) !== Boolean(b.disqualified)) return a.disqualified ? 1 : -1;
             if (a.id === room.winnerId) return -1;
             if (b.id === room.winnerId) return 1;
             if (a.finished !== b.finished) return a.finished ? -1 : 1;
@@ -1819,7 +1847,7 @@
         const myRankIdx = ranked.findIndex((p) => p.id === myPlayerId);
         const myRank = myRankIdx >= 0 ? myRankIdx + 1 : ranked.length;
 
-        if (!hasRecordedBattleHistoryThisMatch && me && (Number(me.typedChars) || 0) >= 5 && (Number(me.wpm) || 0) > 0) {
+        if (!iAmCheater && !hasRecordedBattleHistoryThisMatch && me && (Number(me.typedChars) || 0) >= 5 && (Number(me.wpm) || 0) > 0) {
             hasRecordedBattleHistoryThisMatch = true;
             appendBattleHistory({
                 wpm: Math.min(299, Math.round(Number(me.wpm) || 0)),
@@ -1830,7 +1858,7 @@
             });
         }
 
-        if (!hasAwardedBattleXpThisMatch && me) {
+        if (!iAmCheater && !hasAwardedBattleXpThisMatch && me) {
             const myCorrect = Number(me.correctChars) || 0;
             const battleXp = (typeof XP_Calculate_Battle_XP === "function")
                 ? XP_Calculate_Battle_XP(myCorrect, Boolean(iWon), Boolean(localBotId))
@@ -1860,6 +1888,14 @@
             resultSubLabel.textContent = "幽靈挑戰";
             resultHeadline.textContent = "幽靈紀錄完成！";
             resultSubtext.textContent = "在下方留一句嗆聲，產生專屬連結傳給朋友挑戰吧！";
+        } else if (iAmCheater) {
+            resultSubLabel.textContent = "判定落敗";
+            resultHeadline.textContent = "偵測到偷作弊，已判對手獲勝";
+            resultSubtext.textContent = "系統偵測到你使用語音／非鍵盤輸入（按鍵次數異常過低），本局判定落敗且不計入紀錄與 XP。";
+        } else if (oppCheated && iWon) {
+            resultSubLabel.textContent = "對手作弊 · 你獲勝";
+            resultHeadline.textContent = "對方偷作弊，判定由你獲勝！";
+            resultSubtext.textContent = `對手「${cheater.name || "對手"}」被偵測到使用語音／非鍵盤輸入作弊，系統已直接把勝利判給你。`;
         } else if (iWon && otherOnlineCount === 0 && !anyoneFinished) {
             resultSubLabel.textContent = "對戰勝利";
             resultHeadline.textContent = "對手離線，你直接獲勝";
@@ -1905,6 +1941,7 @@
                         <span>${escapeHtml(p.name || "玩家")}</span>
                         ${isMe ? '<span class="result_me_pill">你</span>' : ""}
                         ${!p.isOnline ? '<span class="result_dc_pill">離線</span>' : ""}
+                        ${p.disqualified ? '<span class="result_dc_pill">作弊判負</span>' : ""}
                     </div>
                     <div class="result_metric_cell">
                         <span class="result_metric_val">${p.wpm || 0}</span>

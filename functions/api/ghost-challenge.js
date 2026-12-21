@@ -47,9 +47,13 @@ export async function onRequestPost(context) {
 
     const action = typeof body.action === "string" ? body.action : "";
     const now = Date.now();
+    const meta = (await rtdbGet(dbUrl, `server_xp_meta/${anonId}`, accessToken)) || {};
 
     try {
         if (action === "create") {
+            if (now - (Number(meta.last_ghost_create_ts) || 0) < 15000) {
+                return jsonResponse({ ok: false, error: "RATE_LIMITED" }, 429);
+            }
             const diff = ["easy", "medium", "hard"].includes(body.difficulty) ? body.difficulty : "easy";
             const text = sanitizeText(body.text, 500);
             const name = sanitizeText(body.name, 20) || "訪客";
@@ -98,11 +102,15 @@ export async function onRequestPost(context) {
             if (!res.ok) {
                 return jsonResponse({ ok: false, error: `RTDB_PUT_FAILED:${res.status}` }, 500);
             }
+            await rtdbPut(dbUrl, `server_xp_meta/${anonId}/last_ghost_create_ts`, accessToken, now);
 
             return jsonResponse({ ok: true, id: ghostId, record });
         }
 
         if (action === "reply") {
+            if (now - (Number(meta.last_ghost_reply_ts) || 0) < 5000) {
+                return jsonResponse({ ok: false, error: "RATE_LIMITED" }, 429);
+            }
             const ghostId = sanitizeKey(String(body.ghostId || "").toUpperCase(), 12);
             if (!/^[A-Z0-9]{4,12}$/.test(ghostId)) {
                 return jsonResponse({ ok: false, error: "INVALID_GHOST_ID" }, 400);
@@ -136,6 +144,7 @@ export async function onRequestPost(context) {
             if (!res.ok) {
                 return jsonResponse({ ok: false, error: `RTDB_PUT_FAILED:${res.status}` }, 500);
             }
+            await rtdbPut(dbUrl, `server_xp_meta/${anonId}/last_ghost_reply_ts`, accessToken, now);
 
             return jsonResponse({ ok: true, replies: nextReplies });
         }
