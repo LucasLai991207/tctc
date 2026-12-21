@@ -55,7 +55,7 @@ function Adm_Esc(str) {
 }
 
 function Adm_Switch_Tab(tab) {
-    ;["feedback", "reports", "player", "admins"].forEach(function (t) {
+    ;["feedback", "reports", "player", "classrooms", "admins"].forEach(function (t) {
         const panel = document.getElementById("adm_tab_" + t)
         if (panel) panel.classList.toggle("is_hidden", t !== tab)
     })
@@ -408,10 +408,75 @@ function Adm_Remove_Admin(uid) {
     })
 }
 
+/* ===== 教室總覽 ===== */
+function Adm_Load_Classrooms() {
+    const listEl = document.getElementById("adm_classrooms_list")
+    const countBadge = document.getElementById("adm_tab_count_classrooms")
+    if (!listEl) return
+
+    Promise.all([
+        tctc_db.ref("classrooms").once("value"),
+        tctc_db.ref("classroom_students").once("value")
+    ]).then(function (snaps) {
+        const roomsObj = snaps[0].val() || {}
+        const allStudents = snaps[1].val() || {}
+        const rooms = Object.keys(roomsObj).map(function (id) {
+            return { id: id, meta: roomsObj[id] || {}, students: allStudents[id] || {} }
+        })
+        rooms.sort(function (a, b) { return (b.meta.created_at || 0) - (a.meta.created_at || 0) })
+        if (countBadge) countBadge.textContent = String(rooms.length)
+
+        if (rooms.length === 0) {
+            listEl.innerHTML = '<div class="adm_card"><p class="adm_empty">目前尚無任何老師建立教室</p></div>'
+            return
+        }
+
+        listEl.innerHTML = rooms.map(function (r) {
+            const m = r.meta
+            const studentIds = Object.keys(r.students)
+            const studentsHtml = studentIds.length === 0
+                ? '<p style="margin:0.5rem 0 0; font-size:0.84rem; color:var(--ink-muted,#858078);">尚無學生加入</p>'
+                : studentIds.map(function (aid) {
+                    const s = r.students[aid] || {}
+                    return `
+                    <div class="adm_admin_row" style="padding:0.45rem 0;">
+                        <div>
+                            <button type="button" class="adm_btn" style="padding:2px 8px; font-size:0.8rem;" data-action="lookup-player" data-anon-id="${Adm_Esc(aid)}">${Adm_Esc(s.name || "（未取名）")}</button>
+                        </div>
+                        <div style="font-size:0.82rem; color:var(--ink-secondary,#57534E); font-variant-numeric:tabular-nums;">
+                            LV ${s.level != null ? s.level : "—"} · ${Math.round(s.avg_wpm || 0)} WPM · ${Math.round(s.avg_acc || 0)}%
+                        </div>
+                    </div>`
+                }).join("")
+
+            return `
+            <article class="adm_item">
+                <div class="adm_item_head">
+                    <span class="adm_badge">${Adm_Esc(m.join_code || "—")}</span>
+                    <span class="adm_item_title">${Adm_Esc(m.name || "（未命名教室）")}</span>
+                    <span class="adm_item_meta">${Adm_Fmt_Time(m.created_at)}</span>
+                </div>
+                <div class="adm_kv">
+                    <div class="adm_kv_key">授課老師</div><div class="adm_kv_val">${Adm_Esc(m.teacher_name || "—")}</div>
+                    <div class="adm_kv_key">學生人數</div><div class="adm_kv_val">${studentIds.length} 位</div>
+                    <div class="adm_kv_key">教室 ID</div><div class="adm_kv_val"><span class="adm_code">${Adm_Esc(r.id)}</span></div>
+                </div>
+                <div style="margin-top:0.8rem; padding-top:0.65rem; border-top:1px solid var(--border-hairline,rgba(20,20,20,0.08));">
+                    <p style="margin:0 0 0.25rem; font-size:0.78rem; font-weight:700; color:var(--ink-muted,#858078);">學生名單</p>
+                    ${studentsHtml}
+                </div>
+            </article>`
+        }).join("")
+    }).catch(function (error) {
+        listEl.innerHTML = `<div class="adm_card"><p class="adm_empty">讀取失敗：${Adm_Esc(error.message)}</p></div>`
+    })
+}
+
 function Adm_Refresh_All() {
     Adm_Load_Overview()
     Adm_Load_Feedback()
     Adm_Load_Reports()
+    Adm_Load_Classrooms()
     Adm_Load_Admins()
 }
 
