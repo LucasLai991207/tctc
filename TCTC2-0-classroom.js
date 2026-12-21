@@ -115,6 +115,8 @@ function CLS_Dissolve_Classroom(classroom_id, teacher_uid, join_code, callback){
         return
     }
 
+    const effective_uid = (firebase.auth().currentUser && firebase.auth().currentUser.uid) || teacher_uid
+
     Promise.all([
         tctc_db.ref(`classroom_students/${classroom_id}`).once("value"),
         tctc_db.ref(`classroom_tasks/${classroom_id}`).once("value")
@@ -122,34 +124,50 @@ function CLS_Dissolve_Classroom(classroom_id, teacher_uid, join_code, callback){
         const students = snaps[0].val() || {}
         const tasks = snaps[1].val() || {}
 
+        // 1. 先檢查邀請碼是否存在再刪除（若先前解散一半已移除，不再觸發 permission_denied）
         const freeCodeStep = join_code
-            ? tctc_db.ref(`classroom_codes/${join_code}`).remove()
+            ? tctc_db.ref(`classroom_codes/${join_code}`).once("value").then(function(codeSnap){
+                if(!codeSnap.exists()) return null
+                return tctc_db.ref(`classroom_codes/${join_code}`).remove()
+            }).catch(function(err){
+                console.warn("[classroom] 移除邀請碼略過：", err && err.message)
+            })
             : Promise.resolve()
 
-        freeCodeStep.then(function(){
-            const updates = {}
-
-            updates[`classrooms/${classroom_id}`] = null
-            if(teacher_uid) updates[`teacher_classrooms/${teacher_uid}/${classroom_id}`] = null
-
+        return freeCodeStep.then(function(){
+            // 2. 在 classrooms/${classroom_id} 仍存在時先逐筆清理學生與任務（避免 Rules 驗證失效）
+            const childUpdates = {}
             Object.keys(students).forEach(function(anon_id){
-                updates[`classroom_students/${classroom_id}/${anon_id}`] = null
-                updates[`player_stats/${anon_id}/classroom_id`] = null
+                childUpdates[`classroom_students/${classroom_id}/${anon_id}`] = null
+                childUpdates[`player_stats/${anon_id}/classroom_id`] = null
             })
-
             Object.keys(tasks).forEach(function(task_id){
-                updates[`classroom_tasks/${classroom_id}/${task_id}`] = null
+                childUpdates[`classroom_tasks/${classroom_id}/${task_id}`] = null
             })
 
-            return tctc_db.ref().update(updates)
+            const cleanChildrenStep = Object.keys(childUpdates).length > 0
+                ? tctc_db.ref().update(childUpdates).catch(function(err){
+                    console.warn("[classroom] 清理學生／任務子節點失敗（將繼續解散教室）：", err && err.message)
+                })
+                : Promise.resolve()
+
+            return cleanChildrenStep
+        }).then(function(){
+            // 3. 最後移除教室本體與老師列表索引
+            const rootUpdates = {}
+            rootUpdates[`classrooms/${classroom_id}`] = null
+            if(effective_uid){
+                rootUpdates[`teacher_classrooms/${effective_uid}/${classroom_id}`] = null
+            }
+            return tctc_db.ref().update(rootUpdates)
         }).then(function(){
             callback({})
         }).catch(function(error){
-            console.warn("[classroom] 解散教室失敗：", error.message)
+            console.warn("[classroom] 解散教室本體失敗：", error && error.message)
             callback({ error: "write_failed" })
         })
     }).catch(function(error){
-        console.warn("[classroom] 讀取教室資料失敗：", error.message)
+        console.warn("[classroom] 讀取教室資料失敗：", error && error.message)
         callback({ error: "write_failed" })
     })
 }
