@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <script src="TCTC2-0-domain_redirect.js?v=2"></script>
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
+    <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
+    <link rel="apple-touch-icon" href="/favicon-192x192.png" sizes="192x192">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>注音指法與繁體中文盲打教學指南｜免費中文打字練習 - TCTC</title>
+    <meta name="description" content="完整注音輸入法指法與繁體中文盲打教學！整理 F/J 定位基準鍵、左右手注音分區對照表、初學者四步驟訓練法與各階段中文打字 WPM 速度標準，免費打開即練。">
+    <link rel="canonical" href="https://tctc-typing.com/TCTC2-0-zhuyin_guide.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="TCTC 繁體中文打字練習中心">
+    <meta property="og:title" content="注音指法與繁體中文盲打教學指南｜TCTC">
+    <meta property="og:description" content="從 F/J 基準鍵位、左右手注音分區到中文打字 WPM 標準，四步驟帶你練成穩定又流暢的注音盲打。">
+    <meta property="og:url" content="https://tctc-typing.com/TCTC2-0-zhuyin_guide.html">
+    <meta property="og:image" content="https://tctc-typing.com/tctc-typing_mec_img.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "注音指法與繁體中文盲打教學指南",
+      "description": "整理標準注音輸入法十指基準鍵位、左右手分區對照、四步驟盲打訓練法與中文打字 WPM 速度參考標準。",
+      "author": { "@type": "Organization", "name": "TCTC 繁體中文打字練習中心" },
+      "publisher": { "@type": "Organization", "name": "TCTC 繁體中文打字練習中心" },
+      "mainEntityOfPage": "https://tctc-typing.com/TCTC2-0-zhuyin_guide.html"
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "HowTo",
+      "name": "四步驟練成注音盲打",
+      "step": [
+        { "@type": "HowToStep", "position": 1, "name": "記住基準鍵位與左右手分區", "text": "將雙手食指放在 F 與 J 兩個有凸起的定位鍵上，熟悉各指負責的注音符號位置，不低頭看鍵盤。" },
+        { "@type": "HowToStep", "position": 2, "name": "練習單鍵與全注音關卡", "text": "利用 TCTC 主線初級模式逐鍵提示，先建立肌肉記憶與正確率，目標穩定維持 95% 以上。" },
+        { "@type": "HowToStep", "position": 3, "name": "進階到常用詞彙與短文輸入", "text": "切換至中級與高級輸入框模式，練習完整拼音、聲調與選字節奏，並訓練空白鍵與 Enter 搭配。" },
+        { "@type": "HowToStep", "position": 4, "name": "定期限時測速與對戰驗證", "text": "每週進行 1 到 3 分鐘的限時中打測速或 1v1 多人連線對戰，追蹤 WPM 與正確率的成長曲線。" }
+      ]
+    }
+    </script>
+
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=2">
+    <script src="TCTC2-0-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
+
+    <style>
+        .guide_page {
+            min-height: 100vh;
+            margin: 0;
+            background-color: var(--bg-canvas, #F4F2EE);
+            color: var(--ink-primary, #141414);
+            font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            line-height: 1.85;
+        }
+        .guide_topbar {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background-color: var(--bg-surface, #FFFFFF);
+            border-bottom: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.1));
+        }
+        .guide_topbar_inner {
+            max-width: 58rem;
+            margin: 0 auto;
+            padding: 0 1.25rem;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .guide_brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.65rem;
+            text-decoration: none;
+            color: var(--ink-primary, #141414);
+            font-family: "Noto Serif TC", serif;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        .guide_brand img { height: 28px; width: auto; }
+        .guide_nav_links { display: flex; align-items: center; gap: 0.9rem; font-size: 0.9rem; }
+        .guide_nav_links a { color: var(--ink-secondary, #57534E); text-decoration: none; font-weight: 600; }
+        .guide_nav_links a:hover { color: var(--accent-gold, #A9832E); }
+
+        .guide_container { max-width: 52rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+        .guide_kicker {
+            margin: 0 0 0.5rem;
+            color: var(--accent-gold, #A9832E);
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+        }
+        .guide_title {
+            margin: 0 0 0.8rem;
+            font-family: "Noto Serif TC", serif;
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1.35;
+        }
+        .guide_lead { margin: 0 0 2rem; color: var(--ink-secondary, #57534E); font-size: 1.02rem; }
+        .guide_card {
+            background-color: var(--bg-surface, #FFFFFF);
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.1));
+            border-radius: 16px;
+            padding: 1.6rem 1.7rem;
+            margin-bottom: 1.4rem;
+        }
+        .guide_card h2 {
+            margin: 0 0 0.8rem;
+            font-family: "Noto Serif TC", serif;
+            font-size: 1.3rem;
+            color: var(--ink-primary, #141414);
+        }
+        .guide_card p { margin: 0 0 0.85rem; color: var(--ink-primary, #141414); opacity: 0.9; font-size: 0.96rem; }
+        .guide_card p:last-child { margin-bottom: 0; }
+        .guide_table_wrap { overflow-x: auto; margin-top: 0.8rem; }
+        .guide_table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .guide_table th, .guide_table td {
+            padding: 0.65rem 0.8rem;
+            border-bottom: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.1));
+            text-align: left;
+        }
+        .guide_table th { color: var(--ink-muted, #858078); font-weight: 700; font-size: 0.82rem; }
+        .guide_steps { margin: 0.6rem 0 0; padding-left: 1.25rem; }
+        .guide_steps li { margin-bottom: 0.7rem; font-size: 0.95rem; }
+        .guide_cta_grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+        .guide_cta_btn {
+            display: block;
+            padding: 0.9rem 1.1rem;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.92rem;
+            border: 1px solid var(--border-hairline, rgba(20, 20, 20, 0.14));
+            background-color: var(--bg-canvas, #F4F2EE);
+            color: var(--ink-primary, #141414);
+            text-align: center;
+            transition: border-color 140ms ease, transform 140ms ease;
+        }
+        .guide_cta_btn:hover { border-color: var(--accent-gold, #A9832E); transform: translateY(-1px); }
+        .guide_cta_btn.is_primary {
+            background-color: var(--btn-primary-bg, #141414);
+            border-color: var(--btn-primary-bg, #141414);
+            color: var(--btn-primary-ink, #F4F2EE);
+        }
+        .guide_footer {
+            text-align: center;
+            padding: 1.5rem 1rem 3rem;
+            color: var(--ink-muted, #858078);
+            font-size: 0.82rem;
+        }
+        @media (max-width: 600px) {
+            .guide_title { font-size: 1.55rem; }
+            .guide_card { padding: 1.25rem 1.15rem; }
+            .guide_cta_grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="paper_page guide_page">
+    <header class="guide_topbar">
+        <div class="guide_topbar_inner">
+            <a class="guide_brand" href="index.html">
+                <img src="TCTC2.0 logo.png" alt="TCTC">
+                <span>TCTC 繁中打字</span>
+            </a>
+            <nav class="guide_nav_links" aria-label="導覽">
+                <a href="TCTC2-0-main.html">主線練習</a>
+                <a href="TCTC2-0-challenge_lobby.html">限時測速</a>
+                <a href="TCTC2-0-details.html">常見問題</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="guide_container">
+        <p class="guide_kicker">教學指南 · ZHUYIN TYPING GUIDE</p>
+        <h1 class="guide_title">注音指法與繁體中文盲打教學指南</h1>
+        <p class="guide_lead">學打字最容易卡關的不是手速，而是「邊打邊低頭找鍵盤」。只要掌握十指基準鍵位與正確練習順序，一般國小到成人都可以在 2～4 週內明顯提升繁體中文打字速度（WPM）與正確率。</p>
+
+        <article class="guide_card">
+            <h2>一、標準十指基準鍵位與注音分區</h2>
+            <p>把手輕輕放上鍵盤，找到 <strong>F（ㄑ）</strong> 與 <strong>J（ㄨ）</strong> 鍵上的小凸起，這就是盲打時雙手食指永遠要回歸的「基準鍵（定位鍵）」。雙手大拇指則輕放在空白鍵上方（輸入一聲與選字）。</p>
+            <div class="guide_table_wrap">
+                <table class="guide_table">
+                    <thead>
+                        <tr><th>手指</th><th>左手負責鍵位（大千注音）</th><th>右手負責鍵位（大千注音）</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>小指</strong></td><td>1(ㄅ)、Q(ㄆ)、A(ㄇ)、Z(ㄈ)</td><td>0(ㄢ)、-(ㄤ)、P(ㄣ)、;(ㄥ)、/(ㄦ)</td></tr>
+                        <tr><td><strong>無名指</strong></td><td>2(ㄉ)、W(ㄊ)、S(ㄋ)、X(ㄌ)</td><td>9(ㄞ)、O(ㄟ)、L(ㄠ)、.(ㄡ)</td></tr>
+                        <tr><td><strong>中指</strong></td><td>3(ˇ)、E(ㄍ)、D(ㄎ)、C(ㄏ)</td><td>8(ㄚ)、I(ㄛ)、K(ㄜ)、,(ㄝ)</td></tr>
+                        <tr><td><strong>食指</strong></td><td>4(ˋ)、5(ㄓ)、R(ㄐ)、T(ㄔ)、F(ㄑ)、G(ㄕ)、V(ㄒ)、B(ㄖ)</td><td>6(ˊ)、7(˙)、Y(ㄗ)、U(ㄘ)、H(ㄙ)、J(ㄨ)、N(ㄧ)、M(ㄩ)</td></tr>
+                        <tr><td><strong>大拇指</strong></td><td colspan="2">空白鍵（一聲、確認與選字）</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="guide_card">
+            <h2>二、初學者 4 步驟練成注音盲打</h2>
+            <ol class="guide_steps">
+                <li><strong>先求正確，再求速度：</strong>剛開始練習切記不要追求 WPM，每次敲錯請直接看螢幕上的虛擬鍵盤提示，讓手指慢慢記住相對距離。</li>
+                <li><strong>完成主線單鍵與詞彙關卡：</strong>建議從 TCTC 主線初級關卡開始，依序熟悉聲母、韻母與聲調鍵位，正確率穩定達到 95% 以上再往下一章推進。</li>
+                <li><strong>過渡到真實文章與輸入法：</strong>進入中級與高級輸入框模式，練習完整詞彙的選字與標點符號輸入（如全形逗號、句號），這才是學校報告與檢定考試真正會用到的能力。</li>
+                <li><strong>每週 2～3 次限時測速或對戰：</strong>用挑戰模式的 1 分鐘／3 分鐘測速檢視進步幅度，或揪同學進 1v1 多人連線與幽靈挑戰，維持練習動機。</li>
+            </ol>
+        </article>
+
+        <article class="guide_card">
+            <h2>三、中文打字速度（WPM）參考標準</h2>
+            <p>繁體中文打字通常以「每分鐘輸入多少個正確中文字（字/分，WPM）」來衡量。以下為常見學習階段與檢定的大致參考值：</p>
+            <div class="guide_table_wrap">
+                <table class="guide_table">
+                    <thead>
+                        <tr><th>階段 / 檢定</th><th>參考速度（字/分）</th><th>建議練習重點</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>國小中年級初學</td><td>10 ～ 20 WPM</td><td>熟悉注音基準鍵位，養成不低頭找鍵盤的習慣</td></tr>
+                        <tr><td>國小高年級 / 國中</td><td>20 ～ 35 WPM</td><td>穩定輸入短句與課文，正確率維持 90% 以上</td></tr>
+                        <tr><td>高中 / 大學 / TQC 實用級</td><td>35 ～ 55 WPM</td><td>提升常用詞連續輸入流暢度與減少選字停頓</td></tr>
+                        <tr><td>職場文書 / TQC 進階級以上</td><td>60 WPM 以上</td><td>長時間文章續打穩定度、高正確率與盲打節奏</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="guide_card">
+            <h2>四、給資訊老師與家長的課堂練習建議</h2>
+            <p>每次課堂或居家練習不需要太久，<strong>每天 10 分鐘比一次練 1 小時更有效</strong>。TCTC 也內建完全免費的「我的教室」功能，老師建立教室後只要分享 6 碼邀請代碼，就能統一追蹤全班的累積中文字數、注音鍵數、練習局數、平均 WPM 與正確率，並一鍵匯出 CSV 成績報表。</p>
+            <div class="guide_cta_grid">
+                <a class="guide_cta_btn is_primary" href="TCTC2-0-main.html">從主線關卡開始練習</a>
+                <a class="guide_cta_btn" href="TCTC2-0-challenge_lobby.html">進行限時中文打字測速</a>
+                <a class="guide_cta_btn" href="TCTC2-0-battle.html">進入多人連線對戰</a>
+                <a class="guide_cta_btn" href="TCTC2-0-classroom.html">免費建立教師班級教室</a>
+            </div>
+        </article>
+    </main>
+
+    <footer class="guide_footer">
+        &copy; 2026 TCTC 繁體中文打字練習中心 · <a href="index.html" style="color:inherit;">首頁</a> · <a href="TCTC2-0-details.html" style="color:inherit;">常見問題</a> · <a href="TCTC2-0-ranking.html" style="color:inherit;">排行榜</a>
+    </footer>
+</body>
+</html>

@@ -89,9 +89,9 @@
                 <div class="lobby_top_bar">
                     <h1 class="lobby_page_title">排行榜</h1>
                     <div class="ranking_top_actions">
-                        <div class="ranking_site_meta_wrap" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px;">
-                            <p class="ranking_total_views" id="ranking_total_views" style="margin:0;">網站總瀏覽次數：載入中...</p>
-                            <p class="ranking_total_views" id="ranking_total_chars" style="margin:0;">全站累積打字：載入中...</p>
+                        <div class="ranking_site_meta_wrap" data-nosnippet style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px;">
+                            <p class="ranking_total_views" id="ranking_total_views" style="margin:0;">網站總瀏覽次數：—</p>
+                            <p class="ranking_total_views" id="ranking_total_chars" style="margin:0;">全站累積打字：—</p>
                         </div>
                         <div class="main_lobby_back_to_intro_button" onclick="Go_Back_From_Ranking()">
                             <img src="back_pointer_gold.png" alt="返回">
@@ -143,9 +143,9 @@
                         </div>
                     </div>
 
-                    <div class="ranking_board_info">
-                        <p class="ranking_subtitle" id="ranking_stage_label">載入中...</p>
-                        <p class="ranking_subtitle2" id="ranking_stage_label2">載入中...</p>
+                    <div class="ranking_board_info" data-nosnippet>
+                        <p class="ranking_subtitle" id="ranking_stage_label">—</p>
+                        <p class="ranking_subtitle2" id="ranking_stage_label2">—</p>
                     </div>
                 </div>
 
@@ -157,11 +157,16 @@
                         <div class="rank_col_acc" id="ranking_col_header_metric2">正確率</div>
                     </div>
                     <div id="ranking_list_body"></div>
-                    <div id="ranking_loading_msg" class="ranking_loading_msg">載入中...</div>
-                    <div id="ranking_empty_msg" class="ranking_empty_msg is_hidden">
+                    <div id="ranking_loading_msg" class="ranking_loading_msg" data-nosnippet>讀取榜單中…</div>
+                    <div id="ranking_empty_msg" class="ranking_empty_msg is_hidden" data-nosnippet>
                         這一關目前還沒有任何人上榜，快去成為第一名吧！
                     </div>
                 </div>
+
+                <section style="margin-top:2rem; padding:1.1rem 1.3rem; border-radius:14px; background:var(--bg-surface,#FFFFFF); border:1px solid var(--border-hairline,rgba(20,20,20,0.1)); color:var(--ink-secondary,#57534E); font-size:0.88rem; line-height:1.8;">
+                    <h2 style="margin:0 0 0.45rem; font-size:1rem; color:var(--ink-primary,#141414);">排行榜說明</h2>
+                    <p style="margin:0;">TCTC 繁體中文打字排行榜涵蓋三大榜單：<strong>主線關卡榜</strong>（依難度、章節與關卡比較最佳 WPM 與正確率）、<strong>挑戰模式榜</strong>（依 30 秒至 10 分鐘限時測速分組），以及<strong>玩家總榜</strong>（平均速度、成就等級、玩家等級、累積鍵數、在線時長與連續登入天數）。為確保公平競賽，電腦版與手機版採獨立分榜計算，並透過後端驗證排除異常輸入成績。</p>
+                </section>
             </div>
 
             <!-- 【新增】自己名次浮窗：固定貼在畫面底部置中，顯示「我沒擠進 Top 50，但我實際排第幾」。
