@@ -66,12 +66,18 @@ export async function onRequestPost(context) {
 
     } else if (action === "stage_first_clear") {
         const stageKey = sanitizeKey(String(body.stageId || ""), 32);
-        if (!stageKey) return jsonResponse({ ok: false, error: "MISSING_STAGE_ID" }, 400);
+        if (!/^[1-3]-\d{1,2}-\d{1,2}$/.test(stageKey)) {
+            return jsonResponse({ ok: false, error: "INVALID_STAGE_ID" }, 400);
+        }
+        if (now - (Number(meta.last_first_clear_ts) || 0) < 2500) {
+            return jsonResponse({ ok: false, error: "RATE_LIMITED" }, 429);
+        }
         if (meta.first_clears && meta.first_clears[stageKey]) {
             return jsonResponse({ ok: true, xp_before: 0, xp_after: 0, gained: 0, duplicate: true });
         }
         xpAmount = SERVER_XP_TABLE.stage_first_clear;
         metaUpdates[`first_clears/${stageKey}`] = now;
+        metaUpdates.last_first_clear_ts = now;
 
     } else if (action === "chars_bonus") {
         const lastTs = Number(meta.last_chars_ts) || 0;
@@ -136,12 +142,16 @@ export async function onRequestPost(context) {
         if (!VALID_ACHV_KEYS.has(achvKey) || !SERVER_XP_TABLE.achievement_tier[tier]) {
             return jsonResponse({ ok: false, error: "INVALID_ACHIEVEMENT" }, 400);
         }
+        if (now - (Number(meta.last_achv_ts) || 0) < 1500) {
+            return jsonResponse({ ok: false, error: "RATE_LIMITED" }, 429);
+        }
         const claimKey = `${achvKey}_${tier}`;
         if (meta.achievements && meta.achievements[claimKey]) {
             return jsonResponse({ ok: true, xp_before: 0, xp_after: 0, gained: 0, duplicate: true });
         }
         xpAmount = SERVER_XP_TABLE.achievement_tier[tier];
         metaUpdates[`achievements/${claimKey}`] = now;
+        metaUpdates.last_achv_ts = now;
 
     } else {
         return jsonResponse({ ok: false, error: "UNKNOWN_ACTION" }, 400);
