@@ -501,6 +501,9 @@
                     玩家檢舉 <span class="adm_tab_count" id="adm_tab_count_reports">0</span>
                 </button>
                 <button type="button" class="adm_tab" data-tab="player">查詢玩家</button>
+                <button type="button" class="adm_tab" data-tab="classrooms">
+                    教室總覽 <span class="adm_tab_count" id="adm_tab_count_classrooms">0</span>
+                </button>
                 <button type="button" class="adm_tab" data-tab="admins">管理員權限</button>
             </div>
 
@@ -529,6 +532,11 @@
                     </div>
                 </div>
                 <div id="adm_player_result"></div>
+            </section>
+
+            <!-- 教室總覽 -->
+            <section id="adm_tab_classrooms" class="is_hidden">
+                <div id="adm_classrooms_list"><p class="adm_empty">載入中…</p></div>
             </section>
 
             <!-- 管理員權限 -->
@@ -571,6 +579,6 @@
     <script src="TCTC2-0-firebase.js?v=14"></script>
     <script src="TCTC2-0-auth_ui.js?v=2"></script>
     <script src="TCTC2-0-xp_data.js"></script>
-    <script src="TCTC2-0-admin.js?v=2"></script>
+    <script src="TCTC2-0-admin.js?v=3"></script>
 </body>
 </html>
