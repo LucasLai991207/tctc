@@ -115,9 +115,12 @@ function CLS_Dissolve_Classroom(classroom_id, teacher_uid, join_code, callback){
         return
     }
 
-    tctc_db.ref(`classroom_students/${classroom_id}`).once("value").then(function(snapshot){
-        const students = snapshot.val() || {}
-
+    Promise.all([
+        tctc_db.ref(`classroom_students/${classroom_id}`).once("value"),
+        tctc_db.ref(`classroom_tasks/${classroom_id}`).once("value")
+    ]).then(function(snaps){
+        const students = snaps[0].val() || {}
+        const tasks = snaps[1].val() || {}
 
         const freeCodeStep = join_code
             ? tctc_db.ref(`classroom_codes/${join_code}`).remove()
@@ -128,10 +131,14 @@ function CLS_Dissolve_Classroom(classroom_id, teacher_uid, join_code, callback){
 
             updates[`classrooms/${classroom_id}`] = null
             if(teacher_uid) updates[`teacher_classrooms/${teacher_uid}/${classroom_id}`] = null
-            updates[`classroom_students/${classroom_id}`] = null
 
             Object.keys(students).forEach(function(anon_id){
+                updates[`classroom_students/${classroom_id}/${anon_id}`] = null
                 updates[`player_stats/${anon_id}/classroom_id`] = null
+            })
+
+            Object.keys(tasks).forEach(function(task_id){
+                updates[`classroom_tasks/${classroom_id}/${task_id}`] = null
             })
 
             return tctc_db.ref().update(updates)
@@ -142,7 +149,7 @@ function CLS_Dissolve_Classroom(classroom_id, teacher_uid, join_code, callback){
             callback({ error: "write_failed" })
         })
     }).catch(function(error){
-        console.warn("[classroom] 讀取學生名單失敗：", error.message)
+        console.warn("[classroom] 讀取教室資料失敗：", error.message)
         callback({ error: "write_failed" })
     })
 }
@@ -1055,6 +1062,14 @@ function CLS_Render_Teacher_List(result){
     const list = CLS_Current_Teacher_List
     if(countEl) countEl.textContent = `${list.length} 間教室`
     if(emptyEl) emptyEl.classList.toggle("is_hidden", list.length > 0)
+
+    const backToJoinBtn = document.getElementById("cls_back_to_join_btn")
+    if(backToJoinBtn){
+        backToJoinBtn.classList.toggle("is_hidden", list.length > 0)
+        backToJoinBtn.onclick = function(){
+            CLS_Show_Panel("cls_join_create_panel")
+        }
+    }
 
     if(gridEl){
         gridEl.innerHTML = list.map(function(c){
