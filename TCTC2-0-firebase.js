@@ -51,7 +51,6 @@ function _Sync_Auth_Local_State(user) {
                 _Dispatch_Auth_State_Changed()
             })
         }).catch(function (error) {
-            console.log("[auth] 同步登入狀態失敗：", error && error.message)
         })
         return
     }
@@ -77,20 +76,17 @@ function _Tctc_Try_Anonymous_Signin() {
         _tctc_anon_signin_retry_count = 0
     }).catch(function (error) {
 
-        console.log("[auth] 匿名登入失敗，錯誤代碼：", error && error.code, "訊息：", error && error.message)
 
         const is_environment_error = error && (
             error.code === "auth/unauthorized-domain" ||
             error.code === "auth/operation-not-supported-in-this-environment"
         )
         if (is_environment_error) {
-            console.log("[auth] 這是本機測試環境設定問題，不是網路問題，重試也不會好——請確認是用 http://localhost:port 開啟，且該網域已加進 Firebase Console 的 Authorized domains")
             return
         }
 
         _tctc_anon_signin_retry_count++
         if (_tctc_anon_signin_retry_count > 5) {
-            console.log("[auth] 匿名登入已重試多次仍失敗，暫停自動重試")
             return
         }
 
@@ -125,13 +121,11 @@ if (typeof firebase.auth === "function") {
                 }
             }).catch(function (error) {
                 _tctc_auth_flow_in_progress = false
-                console.log("[auth] Redirect 登入結果失敗：", error && error.code, error && error.message)
                 _Sync_Auth_Local_State(firebase.auth().currentUser)
             })
         }
     } catch (e) {
         _tctc_auth_flow_in_progress = false
-        console.log("[auth] 檢查 Redirect 登入狀態失敗：", e)
     }
 
     firebase.auth().onAuthStateChanged(function (user) {
@@ -146,7 +140,6 @@ if (typeof firebase.auth === "function") {
         _Tctc_Try_Anonymous_Signin()
     })
 } else {
-    console.log("[auth] 尚未載入 firebase-auth-compat.js，這個頁面沒辦法匿名登入")
 }
 
 function Wait_For_Auth_Ready(callback, timeout_ms) {
@@ -258,7 +251,6 @@ function Get_Guest_Number(callback) {
             return (current || 0) + 1
         }, function (error, committed, snap) {
             if (error || !committed) {
-                console.log("[leaderboard] 分配訪客編號失敗：", error)
                 callback(null)
                 return
             }
@@ -268,7 +260,6 @@ function Get_Guest_Number(callback) {
             callback(n)
         })
     }).catch(function (error) {
-        console.log("[leaderboard] 讀取訪客編號失敗：", error)
         callback(null)
     })
 }
@@ -341,13 +332,6 @@ function Claim_Username(name, callback) {
 
     Wait_For_Auth_Ready(function (user) {
         if (!user) {
-
-            console.log(
-                "[username] Claim_Username 失敗：Wait_For_Auth_Ready 回傳 null。診斷資訊：",
-                "firebase.auth().currentUser =", (typeof firebase.auth === "function" ? firebase.auth().currentUser : "firebase.auth 不是函式"),
-                "; _tctc_current_auth_user =", _tctc_current_auth_user,
-                "; 時間戳 =", new Date().toISOString()
-            )
             callback(false, "登入尚未完成，請稍後再試")
             return
         }
@@ -363,7 +347,6 @@ function Claim_Username(name, callback) {
             return undefined
         }, function (error, committed) {
             if (error) {
-                console.log("[username] 檢查名字時發生錯誤：", error)
                 callback(false, "檢查名字時發生錯誤，請稍後再試")
                 return
             }
@@ -451,7 +434,6 @@ function _Call_TCTC_Server_Api(endpoint, payload) {
 
 function _Submit_Best_Score(node_path, id, wpm, acc, raw_stats) {
     if (!id || typeof wpm !== "number" || isNaN(wpm)) {
-        console.log(`[leaderboard] 上傳失敗：id 或 wpm 格式不對`, id, wpm)
         return Promise.resolve()
     }
 
@@ -471,7 +453,6 @@ function _Submit_Best_Score(node_path, id, wpm, acc, raw_stats) {
                 raw_stats: raw_stats || null
             }).then(function (apiRes) {
                 if (apiRes.ok) {
-                    console.log(`[leaderboard] 後端已同步（${node_path}，暱稱：${player_name}）：${id} - ${wpm} WPM`)
                     resolve()
                     return
                 }
@@ -510,9 +491,7 @@ function _Submit_Best_Score(node_path, id, wpm, acc, raw_stats) {
                     return entry
                 }, function (error, committed) {
                     if (error) {
-                        console.log(`[leaderboard] 上傳分數發生錯誤（${node_path}）：`, error)
                     } else if (committed) {
-                        console.log(`[leaderboard] 已同步（${node_path}，暱稱：${player_name}）：${id} - ${wpm} WPM`)
                     }
                     resolve()
                 })
@@ -583,7 +562,6 @@ function _Get_Leaderboard(node_path, id, callback, limit) {
             })
         })
         .catch(function (error) {
-            console.log(`[leaderboard] 讀取排行榜失敗（${node_path}）：`, error)
             callback([])
         })
 }
@@ -613,7 +591,6 @@ function Resolve_Leaderboard_Bucket_Id(raw_id, device_mode) {
 function Submit_Score_To_Leaderboard(stageId, wpm, acc, raw_stats) {
     const is_mobile = Is_Mobile_Leaderboard_Device()
     if (is_mobile && typeof wpm === "number" && wpm > MOBILE_LEADERBOARD_MAX_WPM) {
-        console.log(`[leaderboard] 手機版 WPM (${wpm}) 超過上限 ${MOBILE_LEADERBOARD_MAX_WPM}，不計入排行榜`)
         return Promise.resolve()
     }
     const bucket_id = Resolve_Leaderboard_Bucket_Id(stageId, is_mobile ? "mobile" : "desktop")
@@ -627,7 +604,6 @@ function Get_Stage_Leaderboard(stageId, callback, limit, deviceMode) {
 function Submit_Challenge_Score_To_Leaderboard(comboId, wpm, acc, raw_stats) {
     const is_mobile = Is_Mobile_Leaderboard_Device()
     if (is_mobile && typeof wpm === "number" && wpm > MOBILE_LEADERBOARD_MAX_WPM) {
-        console.log(`[challenge_leaderboard] 手機版 WPM (${wpm}) 超過上限 ${MOBILE_LEADERBOARD_MAX_WPM}，不計入排行榜`)
         return Promise.resolve()
     }
 
@@ -841,7 +817,6 @@ function Sync_Player_Points(points) {
             return (current || 0) + points
         }, function (error, committed) {
             if (error) {
-                console.log("[player_stats] total_points 同步失敗（很可能是 Firebase Rules 還沒加上 total_points 欄位的規則）：", error)
             }
 
             if (committed && typeof ACHV_Schedule_Notify_Check === "function") {
@@ -929,7 +904,6 @@ function Sync_XP(amount, meta){
                         })
                     }
                     return res.json().then(function(data){
-                        console.log("[award-xp] 後端發放成功：", data)
                         if(data && data.ok && data.gained > 0){
                             _Dispatch_XP_Update_UI(data.xp_before || 0, data.xp_after || 0)
                         }
@@ -1030,7 +1004,6 @@ function Get_Total_Page_Views(callback) {
                 callback(snapshot.val() || 0)
             })
             .catch(function (error) {
-                console.log("[page_views] 讀取全站瀏覽次數失敗：", error)
                 callback(null)
             })
     })
@@ -1068,7 +1041,6 @@ function _Get_Top_Players(order_by_field, min_count_field, min_count, callback, 
             callback(list)
         })
         .catch(function (error) {
-            console.log(`[leaderboard] 讀取玩家總排行榜失敗（${order_by_field}）：`, error)
             callback([])
         })
 }
@@ -1150,7 +1122,6 @@ function Get_All_Player_Stats_For_Achievement_Level(callback) {
                 callback(list)
             })
             .catch(function (error) {
-                console.log("[leaderboard] 讀取玩家總榜（成就等級）失敗：", error)
                 callback([])
             })
     })
@@ -1223,7 +1194,6 @@ function Get_Site_Total_Typing_Stats(callback) {
             callback({ total_keys: totalKeys })
         })
         .catch(function (error) {
-            console.log("[ranking] 讀取全站累積打字失敗：", error)
             callback(null)
         })
 }
@@ -1269,7 +1239,6 @@ function _Get_Own_Rank_In_Node(node_path, id, callback) {
             })
         })
         .catch(function (error) {
-            console.log(`[leaderboard] 讀取自己名次失敗（${node_path}）：`, error)
             callback(null)
         })
 }
@@ -1367,7 +1336,6 @@ function Get_Own_Player_Rank(order_by_field, min_count_field, min_count, callbac
                 })
             })
             .catch(function (error) {
-                console.log(`[leaderboard] 讀取玩家總榜自己名次失敗（${order_by_field}）：`, error)
                 callback(null)
             })
     })
@@ -1384,7 +1352,6 @@ function Get_Own_Player_Stats(callback) {
                     callback(snapshot.val() || {})
                 })
                 .catch(function (error) {
-                    console.log("[player_stats] 讀取自己的完整統計資料失敗：", error)
                     callback(null)
                 })
         })
@@ -1400,7 +1367,6 @@ function Get_Own_Leaderboard_Visibility(callback) {
             callback(snapshot.val() === true)
         })
         .catch(function (error) {
-            console.log("[leaderboard] 讀取排行榜顯示設定失敗：", error)
             callback(null)
         })
 }
@@ -1413,7 +1379,6 @@ function Set_Own_Leaderboard_Visibility(hide, callback) {
             if (callback) callback(true)
         })
         .catch(function (error) {
-            console.log("[leaderboard] 更新排行榜顯示設定失敗（很可能是 Firebase Rules 還沒加上 hide_from_leaderboard 欄位的規則）：", error)
             if (callback) callback(false)
         })
 }
@@ -1426,7 +1391,6 @@ function Get_Own_Profile_Visibility(callback) {
             callback(snapshot.val() === true)
         })
         .catch(function (error) {
-            console.log("[profile] 讀取個人資料公開設定失敗：", error)
             callback(null)
         })
 }
@@ -1439,7 +1403,6 @@ function Set_Own_Profile_Visibility(hide, callback) {
             if (callback) callback(true)
         })
         .catch(function (error) {
-            console.log("[profile] 更新個人資料公開設定失敗（很可能是 Firebase Rules 還沒加上 hide_profile_view 欄位的規則）：", error)
             if (callback) callback(false)
         })
 }
@@ -1452,7 +1415,6 @@ function Set_Own_Intro(intro_text, callback) {
             if (callback) callback(true)
         })
         .catch(function (error) {
-            console.log("[profile] 個人簡介同步失敗（很可能是 Firebase Rules 還沒加上 intro 欄位的規則）：", error)
             if (callback) callback(false)
         })
 }
@@ -1534,17 +1496,14 @@ function Get_Public_Player_Profile(id, callback) {
                             _finish_with(matched_val, matched_key)
                         })
                         .catch(function (error) {
-                            console.log("[profile] 讀取玩家公開資料失敗（scan）：", error)
                             callback(null)
                         })
                 })
                 .catch(function (error) {
-                    console.log("[profile] 讀取玩家公開資料失敗（fallback）：", error)
                     callback(null)
                 })
         })
         .catch(function (error) {
-            console.log("[profile] 讀取玩家公開資料失敗：", error)
             callback(null)
         })
 }
@@ -1800,7 +1759,6 @@ function Delete_All_Player_Data(callback) {
             })
         })
     } else {
-        console.log("[delete] 這個頁面沒有載入 Level_Data，主線關卡榜的資料這次不會被清除")
     }
 
     const saved_username = (localStorage.getItem("username") || "").trim()
@@ -1812,7 +1770,6 @@ function Delete_All_Player_Data(callback) {
                 callback(true)
             })
             .catch(function (error) {
-                console.log("[delete] 清除雲端資料失敗：", error)
                 callback(false)
             })
     }
@@ -1890,7 +1847,6 @@ function Switch_Active_Identity(new_anon_id, callback) {
 
         if (callback) callback()
     }).catch(function (error) {
-        console.log("[auth] 切換身份後讀取雲端資料失敗：", error)
         localStorage.removeItem("username")
         if (callback) callback()
     })
@@ -1927,7 +1883,6 @@ function Get_Guest_Inherit_Preview(callback) {
     tctc_db.ref(`player_stats/${anon_id}`).once("value").then(function (snapshot) {
         callback(snapshot.val() || {})
     }).catch(function (error) {
-        console.log("[auth] 讀取訪客資料預覽失敗：", error)
         callback(null)
     })
 }
@@ -1994,7 +1949,6 @@ function _Handle_Google_SignIn_User(user, should_inherit_if_new, callback) {
         const final_anon_id = should_inherit_if_new ? Get_Anon_Id() : _Generate_New_Anon_Id()
         _Finish_Account_Write(user, "google", final_anon_id, callback)
     }).catch(function (error) {
-        console.log("[auth] 查詢 Google 帳號對照表失敗：", error)
         callback(false, "登入時發生錯誤，請稍後再試一次")
     })
 }
@@ -2104,12 +2058,10 @@ function _Finish_Account_Write(user, provider, final_anon_id, callback) {
 
             if (provider === "email" && user.emailVerified === false && typeof user.sendEmailVerification === "function") {
                 user.sendEmailVerification().catch(function (error) {
-                    console.log("[auth] 驗證信寄送失敗：", error)
                 })
             }
             callback(true)
         }).catch(function (error) {
-            console.log("[auth] 寫入帳號對照表失敗：", error)
             callback(false, "註冊時發生錯誤，請稍後再試一次")
         })
     })
@@ -2141,7 +2093,6 @@ function _Finish_Login(user, callback) {
 
         _Finish_Login_With_Anon_Id(user, account_anon_id, callback)
     }).catch(function (error) {
-        console.log("[auth] 讀取帳號對照表失敗：", error)
         callback(false, "登入時發生錯誤，請稍後再試一次")
     })
 }
@@ -2169,13 +2120,11 @@ function Logout_Account(callback) {
         Switch_Active_Identity(restore_to_anon_id, function () {
             if (typeof firebase.auth === "function") {
                 firebase.auth().signInAnonymously().catch(function (error) {
-                    console.log("[auth] 登出後重新匿名登入失敗：", error)
                 })
             }
             if (callback) callback(true)
         })
     }).catch(function (error) {
-        console.log("[auth] 登出失敗：", error)
         if (callback) callback(false)
     })
 }
@@ -2189,13 +2138,11 @@ function Logout_And_Clear_Guest_Backup(callback) {
         Switch_Active_Identity(_Generate_New_Anon_Id(), function () {
             if (typeof firebase.auth === "function") {
                 firebase.auth().signInAnonymously().catch(function (error) {
-                    console.log("[auth] 登出後重新匿名登入失敗：", error)
                 })
             }
             if (callback) callback(true)
         })
     }).catch(function (error) {
-        console.log("[auth] 登出失敗：", error)
         if (callback) callback(false)
     })
 }

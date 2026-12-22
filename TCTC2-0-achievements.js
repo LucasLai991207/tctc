@@ -67,10 +67,6 @@ function ACHV_Build_Badge_HTML(evalItem){
         }).join("") + `</div>`
     }
 
-    const certLinkHTML = (evalItem.isMaxed && achv.certificateLevel)
-        ? `<a class="achv_cert_link" href="TCTC2-0-certificate.html?level=${achv.certificateLevel}" target="_blank" rel="noopener">列印證書 →</a>`
-        : ""
-
     return `
         <div class="achv_badge_row ${evalItem.isLocked ? "achv_badge_is_locked" : ""} ${achv.isSecret ? "achv_badge_is_secret" : ""}">
             <div class="pach_medal achv_medal_row ${tierClass}">${achv.icon}</div>
@@ -91,7 +87,6 @@ function ACHV_Build_Badge_HTML(evalItem){
                     ${dotsHTML}
                     <span class="achv_badge_caption">${progressRight}</span>
                 </div>
-                ${certLinkHTML}
             </div>
         </div>
     `

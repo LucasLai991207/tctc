@@ -650,7 +650,6 @@ async function Open_Share_Card_Modal(options){
         try {
             currentDataUrl = await Generate_Result_Share_Card(options, themeKey)
         } catch (error) {
-            console.log("[share_card] 產生成績卡失敗", error)
             stageEl.innerHTML = `<div class="tctc_share_loading">圖片產生失敗，請稍後再試一次</div>`
             actionsEl.innerHTML = `<button class="tctc_share_btn tctc_share_btn_close" type="button" data-action="close">關閉</button>`
             return

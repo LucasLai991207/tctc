@@ -1,7 +1,6 @@
 (function () {
 
     if (typeof firebase === "undefined" || typeof firebase.auth !== "function") {
-        console.log("[auth_ui] Firebase Auth 尚未載入，略過帳號 UI 注入")
         return
     }
 

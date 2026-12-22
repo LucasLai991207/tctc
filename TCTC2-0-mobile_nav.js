@@ -2,7 +2,6 @@
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
         || window.matchMedia("(max-width: 768px)").matches;
 
-    console.log("[mobile_nav] 腳本已載入，isMobile =", isMobile);
 
     if (!isMobile) return;
 
@@ -12,7 +11,6 @@
             console.warn("[mobile_nav] 找不到 #nav，選單沒有掛上去");
             return;
         }
-        console.log("[mobile_nav] 找到 #nav，開始插入漢堡選單");
 
         const hamburger = document.createElement("button");
         hamburger.type = "button";

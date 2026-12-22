@@ -1031,7 +1031,6 @@ function Init_Sound_Toggle_Btn(){
     if(!btn) return
 
     if(typeof Get_Typing_Sound_Enabled !== "function"){
-        console.log("[typing_sound] 打字音效模組尚未載入，音效開關維持預設圖示")
         return
     }
 

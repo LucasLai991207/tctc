@@ -5,21 +5,17 @@ const profile_input_block = document.getElementById("profile_username_input_bloc
 const profile_intro_input_block = document.getElementById("profile_intro_input_block")
 
 if (username_exists){
-    console.log("[local] username:", username_exists)
     profile_input_block.value = username_exists
 
     const profile_username_default = document.getElementById("profile_history_default_name")
     profile_username_default.textContent = `${localStorage.getItem("username")}`
 }
 else{
-    console.log("並未讀取到username在localstorage的資料")
 }
 
 if(localStorage.getItem("intro") === "" || localStorage.getItem("intro") === null){
-    console.log("並未讀取到intro在localstorage的資料")
 }
 else{
-    console.log("[local] intro:", localStorage.getItem("intro"))
     profile_intro_input_block.value = localStorage.getItem("intro")
     const heroIntroEl = document.getElementById("profile_hero_intro")
     if(heroIntroEl) heroIntroEl.textContent = localStorage.getItem("intro")
@@ -79,7 +75,6 @@ function Update_profile(){
     // 格式檢查要用「原始輸入」（不能先 trim），不然開頭空格會被靜靜吃掉，
     // 玩家永遠不會知道自己違反了規則
     if(typeof Validate_Username_Format !== "function" || typeof Claim_Username !== "function"){
-        console.log("[username] Firebase 尚未載入，無法檢查名字")
         if(warningEl) warningEl.textContent = "系統暫時無法確認名字，請重新整理頁面再試一次"
         Show_Profile_Toast("更新失敗，請重新整理頁面再試一次", true)
         return
@@ -87,7 +82,6 @@ function Update_profile(){
 
     const validation = Validate_Username_Format(raw_username_value)
     if(!validation.valid){
-        console.log("[username] 格式不符：", validation.reason)
         if(warningEl) warningEl.textContent = validation.reason
         Show_Profile_Toast(validation.reason, true)
         return
@@ -100,7 +94,6 @@ function Update_profile(){
 
     Claim_Username(trimmed_username_value, function(success, reason){
         if(!success){
-            console.log("[username] 佔用失敗：", reason)
             if(warningEl) warningEl.textContent = reason
             Show_Profile_Toast(reason, true)
             if(btnEl){
@@ -110,7 +103,6 @@ function Update_profile(){
             return
         }
 
-        console.log(`[username]成功獲取資料 ${trimmed_username_value}`)
         localStorage.setItem("username", trimmed_username_value)
 
         const profile_username_default = document.getElementById("profile_history_default_name")
@@ -255,7 +247,6 @@ function Load_Cloud_Player_Stats(){
     Render_Profile_Hero_XP(cachedXp)
 
     if(typeof Get_Own_Player_Stats !== "function"){
-        console.log("[profile] Firebase 尚未載入，無法讀取雲端統計資料")
         if(onlineTimeEl) onlineTimeEl.textContent = "無法載入"
         if(heroOnlineTimeEl) heroOnlineTimeEl.textContent = "無法載入"
         if(pageViewsEl) pageViewsEl.textContent = "無法載入"
@@ -266,7 +257,6 @@ function Load_Cloud_Player_Stats(){
     Get_Own_Player_Stats(function(stats){
 
         if(stats === null){
-            console.log("[profile] 讀取雲端統計資料失敗")
             if(onlineTimeEl) onlineTimeEl.textContent = "讀取失敗"
             if(heroOnlineTimeEl) heroOnlineTimeEl.textContent = "讀取失敗"
             if(pageViewsEl) pageViewsEl.textContent = "讀取失敗"
@@ -347,7 +337,6 @@ function Toggle_Leaderboard_Visibility(is_visible){
     const toggleEl = document.getElementById("profile_leaderboard_toggle")
 
     if(typeof Set_Own_Leaderboard_Visibility !== "function"){
-        console.log("[leaderboard] Firebase 尚未載入，無法更新排行榜顯示設定")
         Show_Profile_Toast("更新失敗，請重新整理頁面再試一次", true)
 
         if(toggleEl) toggleEl.checked = !is_visible
@@ -358,7 +347,6 @@ function Toggle_Leaderboard_Visibility(is_visible){
 
     Set_Own_Leaderboard_Visibility(should_hide, function(success){
         if(!success){
-            console.log("[leaderboard] 更新排行榜顯示設定失敗")
             Show_Profile_Toast("更新排行榜顯示設定失敗，請稍後再試", true)
             if(toggleEl) toggleEl.checked = !is_visible
             return
@@ -372,7 +360,6 @@ function Toggle_Profile_Visibility(is_public){
     const toggleEl = document.getElementById("profile_view_toggle")
 
     if(typeof Set_Own_Profile_Visibility !== "function"){
-        console.log("[profile] Firebase 尚未載入，無法更新個人資料公開設定")
         Show_Profile_Toast("更新失敗，請重新整理頁面再試一次", true)
         if(toggleEl) toggleEl.checked = !is_public
         return
@@ -382,7 +369,6 @@ function Toggle_Profile_Visibility(is_public){
 
     Set_Own_Profile_Visibility(should_hide, function(success){
         if(!success){
-            console.log("[profile] 更新個人資料公開設定失敗")
             Show_Profile_Toast("更新個人資料公開設定失敗，請稍後再試", true)
             if(toggleEl) toggleEl.checked = !is_public
             return
@@ -434,7 +420,6 @@ function Logout_And_Clear_Clicked(){
     const btnEl = document.getElementById("profile_logout_clear_btn")
 
     if(typeof Logout_And_Clear_Guest_Backup !== "function"){
-        console.log("[auth] Firebase 尚未載入，無法登出")
         Show_Profile_Toast("系統暫時無法登出，請重新整理頁面再試一次", true)
         return
     }
@@ -462,7 +447,6 @@ function Delete_All_Data_Clicked(){
     const confirmBtnEl = document.getElementById("profile_delete_confirm_btn")
 
     if(typeof Delete_All_Player_Data !== "function"){
-        console.log("[delete] Firebase 尚未載入，無法刪除資料")
         Show_Profile_Toast("系統暫時無法刪除資料，請重新整理頁面再試一次", true)
         return
     }
@@ -474,7 +458,6 @@ function Delete_All_Data_Clicked(){
 
     Delete_All_Player_Data(function(success){
         if(!success){
-            console.log("[delete] 刪除資料失敗")
             Show_Profile_Toast("刪除失敗，請稍後再試一次", true)
             if(confirmBtnEl){
                 confirmBtnEl.disabled = false
@@ -611,7 +594,6 @@ function Init_Theme_Picker(){
     if(!gridEl) return
 
     if(typeof TCTC_THEME === "undefined"){
-        console.log("[theme] 主題模組尚未載入，跳過選色卡初始化")
         return
     }
 
@@ -653,7 +635,6 @@ function Init_Typing_Sound_Toggle(){
     if(!toggleEl) return
 
     if(typeof Get_Typing_Sound_Enabled !== "function"){
-        console.log("[typing_sound] 打字音效模組尚未載入，開關維持預設狀態")
         return
     }
     toggleEl.checked = Get_Typing_Sound_Enabled()
@@ -722,7 +703,6 @@ function Init_Typing_Sound_Style_Selector(){
 
 function Toggle_Typing_Sound(is_enabled){
     if(typeof Set_Typing_Sound_Enabled !== "function"){
-        console.log("[typing_sound] 打字音效模組尚未載入，無法儲存設定")
         Show_Profile_Toast("更新失敗，請重新整理頁面再試一次", true)
         return
     }
@@ -769,7 +749,6 @@ function Resize_Image_To_Avatar(file, callback){
     const reader = new FileReader()
 
     reader.onerror = function(){
-        console.log("[avatar] 讀取檔案失敗")
         callback(null)
     }
 
@@ -777,7 +756,6 @@ function Resize_Image_To_Avatar(file, callback){
         const img = new Image()
 
         img.onerror = function(){
-            console.log("[avatar] 圖片格式無法解析")
             callback(null)
         }
 
@@ -813,7 +791,6 @@ if(avatar_input_el){
         if(!file) return
 
         if(!file.type.startsWith("image/")){
-            console.log("[avatar] 選到的檔案不是圖片：", file.type)
             Show_Profile_Toast("請選擇圖片檔案", true)
             avatar_input_el.value = "" // 清空選擇，避免使用者選同一個檔案時 change 事件不會再次觸發
             return
@@ -836,7 +813,6 @@ if(avatar_input_el){
                 Show_Profile_Toast("頭像已更新", false)
             }
             catch(error){
-                console.log("[avatar] 儲存頭像失敗（可能是瀏覽器儲存空間已滿）：", error)
                 Show_Profile_Toast("頭像儲存失敗，可能是瀏覽器儲存空間已滿", true)
             }
 

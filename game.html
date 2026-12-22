@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="TCTC2-0-main_lobby.css">
     <link rel="stylesheet" href="TCTC2-0-mobile.css">
 
-    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=2">
+    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=3">
 
     <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
 
@@ -1506,7 +1506,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
-    <script src="TCTC2-0-firebase.js?v=12"></script>
+    <script src="TCTC2-0-firebase.js?v=15"></script>
     <script src="TCTC2-0-xp_display.js"></script>
 
     <script src="TCTC2-0-auth_ui.js?v=2"></script>
@@ -1558,7 +1558,6 @@
             if(!btn) return
 
             if(typeof Get_Typing_Sound_Enabled !== "function"){
-                console.log("[typing_sound] 打字音效模組尚未載入，音效開關維持預設圖示")
                 return
             }
 
@@ -3781,7 +3780,6 @@
             if(typeof Sync_Char_Mistakes === "function") Sync_Char_Mistakes()
 
             const stage = FindStage(stageId)
-            console.log(stage)
 
             const timeUsed = (Date.now() - startTime) / 1000
 
@@ -3829,9 +3827,7 @@
                 localStorage.setItem("wpm_times", wpm_times)
 
                 let average_wpm = wpm_times > 0 ? Math.round(wpm_sum / wpm_times) : 0;
-                console.log(average_wpm, "平均wpm")
                 localStorage.setItem("average_wpm", average_wpm)
-                console.log("成功將average wpm存到localstorage")
             }
 
             let acc_sum = Number(localStorage.getItem("acc_sum")) || 0;
@@ -3847,9 +3843,7 @@
 
                     let average_acc = acc_times > 0 ? Math.round(acc_sum / acc_times) : 0;
 
-                    console.log(average_acc, "平均acc")
                     localStorage.setItem("average_acc", average_acc)
-                    console.log("成功將average acc存到localstorage")
                 }
             }
 
@@ -4068,7 +4062,6 @@
             }
 
             if(stage.id === "1-2-1" || stage.id === "2-1-1"){
-                console.log("1-2-1")
                 intro_overlay = document.getElementById("tutorial_popup")
                 intro_overlay.style.display = "block"
                 document.getElementById("black_overlay").style.display = "block"
@@ -4263,7 +4256,6 @@
         function Find_next_game(currentId){
 
             const current_stage = FindStage(stageId)
-            console.log("目前stage: ", current_stage)
 
             for( const difficulty in Level_Data){
                 for (const chapter of Level_Data[difficulty].chapter){
@@ -4273,14 +4265,11 @@
                     for(let i = 0 ; i < chapter.stage.length ; i++){
 
                         if (chapter.stage[i].id === currentId){
-                            console.log("找到currentid :", currentId)
 
                             if(i + 1 < chapter.stage.length){
-                                console.log("此stage還有剩餘關卡")
 
                                 const next_stage = chapter.stage[i+1]
 
-                                console.log("跳轉到", next_stage)
 
                                 window.location.href = `game.html?stage=${next_stage.id}`
                             }

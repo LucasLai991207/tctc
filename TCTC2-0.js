@@ -42,7 +42,6 @@ function Start_counting(){
             clearInterval(timer)
             document.getElementById("timer").innerHTML = "times up!"
             document.getElementById("result").innerHTML = "WPM: " + Math.ceil((target_get / 3) / (10 / 60)) + " Accuracy: " + Math.round((1 - wrong_key_times / target_get) * 100) + "%"
-            console.log("target_get:", target_get, "wrong_key_times:", wrong_key_times)
         }
     }, 1000)
 }
@@ -72,12 +71,10 @@ document.addEventListener("keydown", function(event){
         return
     }
     if(bopomofo[key] === undefined) return
-    console.log("target:", target[current], "player_input", bopomofo[key])
 
     if(!isRunning) Start_counting()
     if(wrong_input === false){
         if(target[current] === bopomofo[key]){
-            console.log("correct")
             target_get++
             letters[current].classList.add("correct")
             current++
@@ -88,11 +85,9 @@ document.addEventListener("keydown", function(event){
                 isRunning = false
                 times_up = true
                 document.getElementById("result").innerHTML = "WPM: " + Math.ceil((target_get / 3) / (time_used / 60)) + " Accuracy: " + Math.round((1 - wrong_key_times / target_get) * 100) + "%"
-                console.log("target_get:", target_get, "wrong_key_times:", wrong_key_times)
             }
         }
         else if(key !== "Backspace"){
-            console.log(wrong_input)
             wrong_key_times += 1
             wrong_input = true
             letters[current].classList.add("wrong")

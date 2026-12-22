@@ -889,7 +889,7 @@ function CLS_Notify_Show_Toast(item){
         </div>
     `
     // 點一下通知卡直接跳去教室頁看完整進度，順便當作「立刻關閉」的手動方式，
-    // 跟 achv_notify.js 點通知卡跳榮譽牆的手法一致
+    // 跟 achv_notify.js 點通知卡跳「我的成就」的手法一致
     toast.addEventListener("click", function(){
         window.location.href = "TCTC2-0-classroom.html"
     })
