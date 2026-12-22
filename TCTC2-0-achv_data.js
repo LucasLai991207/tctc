@@ -111,7 +111,6 @@ const ACHV_CATEGORIES = [
                 icon: ACHV_ICON_BOOK,
                 dataSource: "stats",
                 requiresLevelData: true,
-                certificateLevel: "easy",
                 getValue: (data) => {
                     const total = ACHV_Get_Total_Stage_Count("easy")
                     const completed = data ? (data.stages_completed_easy || 0) : 0
@@ -128,7 +127,6 @@ const ACHV_CATEGORIES = [
                 icon: ACHV_ICON_KEYBOARD,
                 dataSource: "stats",
                 requiresLevelData: true,
-                certificateLevel: "medium",
                 getValue: (data) => {
                     const total = ACHV_Get_Total_Stage_Count("medium")
                     const completed = data ? (data.stages_completed_medium || 0) : 0

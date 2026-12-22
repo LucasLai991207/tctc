@@ -24,13 +24,11 @@ const hard_mode_btn = document.querySelector('#mode_select_hard_btn')
 // 主畫面平均wpm
 const main_lobby_average_wpm = document.getElementById("main_lobby_main_frame_wpm")
 if(main_lobby_average_wpm && localStorage.getItem("average_wpm")){
-    console.log("[main lobby]成功獲取average wpm")
     main_lobby_average_wpm.textContent = localStorage.getItem("average_wpm")
 }
 // 主畫面平均acc
 const main_lobby_average_acc = document.getElementById("main_lobby_main_frame_acc")
 if(main_lobby_average_acc && localStorage.getItem("average_acc")){
-    console.log("[main lobby]成功獲取average acc")
     main_lobby_average_acc.textContent = localStorage.getItem("average_acc") + "%";
 }
 
@@ -44,7 +42,6 @@ document.addEventListener("DOMContentLoaded", function(){
     const saved_difficulty = localStorage.getItem("tctc2.0-saved_difficulty")
     if(saved_difficulty){
 
-        console.log("成功讀取上次難度 難度為", saved_difficulty)
 
         mode_selector_window.classList.add("is_hidden")
 
@@ -59,7 +56,6 @@ document.addEventListener("DOMContentLoaded", function(){
         }
     }
     else{
-        console.log("上次並未選擇視窗")
         Show_difficulty_selector()
     }
     
@@ -128,7 +124,6 @@ function Difficulty_Choose_Easy(){
     localStorage.setItem("tctc2.0-saved_difficulty", "easy")
 
     difficulty = 1
-    console.log("easy")    
     Save_and_HighLight("easy")
     render_chapter("easy")
     render_stage("easy", Level_Data['easy'].chapter[0])
@@ -138,7 +133,6 @@ function Difficulty_Choose_Medium(){
     localStorage.setItem("tctc2.0-saved_difficulty", "medium")
 
     difficulty = 2
-    console.log("medium")
     Save_and_HighLight("medium")
     render_chapter("medium")
     render_stage("medium", Level_Data['medium'].chapter[0])
@@ -149,7 +143,6 @@ function Difficulty_Choose_Hard(){
     localStorage.setItem("tctc2.0-saved_difficulty", "hard")
 
     difficulty = 3
-    console.log("hard")
     Save_and_HighLight("hard")
     render_chapter("hard")
     render_stage("hard", Level_Data['hard'].chapter[0])

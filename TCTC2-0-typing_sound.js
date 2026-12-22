@@ -154,7 +154,6 @@ function Init_Typing_Sound(){
 
     const AudioContextClass = window.AudioContext || window.webkitAudioContext
     if(!AudioContextClass){
-        console.log("[typing_sound] 這個瀏覽器不支援 Web Audio API，打字音效功能停用")
         return
     }
     typing_sound_ctx = new AudioContextClass()
@@ -171,7 +170,6 @@ function Init_Typing_Sound(){
                     : audioBuffer
             })
             .catch(function(error){
-                console.log(`[typing_sound] 音效載入失敗：${SOUND_FILES[key]}`, error)
             })
     })
 }

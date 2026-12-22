@@ -80,8 +80,7 @@ function ACHV_Notify_Diff(streakData, statsData){
                     icon: achv.icon,
                     tierIndex: displayTier,
                     tierTitle: achv.isSecret ? "隱藏彩蛋" : ACHV_TIER_TITLES_DEFAULT[displayTier],
-                    xpGained: totalXpGain,
-                    certificateLevel: (newTier === achv.thresholds.length && achv.certificateLevel) ? achv.certificateLevel : null
+                    xpGained: totalXpGain
                 })
                 seen[achv.key] = newTier
                 seenChanged = true
@@ -175,12 +174,10 @@ function ACHV_Notify_Show_Toast(item){
 
     const tierClass = ACHV_TIER_CLASSES[item.tierIndex]
 
-    const eyebrowText = item.certificateLevel ? "可以領證書了" : "成就解鎖"
+    const eyebrowText = "成就解鎖"
     const xpChip = item.xpGained > 0 ? `<span class="achv_notify_xp_pill">+${item.xpGained} XP</span>` : ""
-    const tierText = item.certificateLevel ? "🎓 點這裡列印證書" : item.tierTitle
-    const clickTarget = item.certificateLevel
-        ? `TCTC2-0-certificate.html?level=${item.certificateLevel}`
-        : "TCTC2-0-achievements.html"
+    const tierText = item.tierTitle
+    const clickTarget = "TCTC2-0-achievements.html"
 
     const toast = document.createElement("div")
     toast.className = "achv_notify_toast"
