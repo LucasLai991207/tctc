@@ -234,7 +234,7 @@ function cus_render_article(){
 
 function cus_auto_grow_textarea(){
     cus_input_textarea.style.height = "auto"
-    cus_input_textarea.style.height = cus_input_textarea.scrollHeight + "px"
+    cus_input_textarea.style.height = Math.max(68, cus_input_textarea.scrollHeight) + "px"
     cus_input_textarea.scrollTop = cus_input_textarea.scrollHeight
 }
 
@@ -267,7 +267,6 @@ function CUS_Start(text){
     cus_input_textarea.value = ""
     cus_input_textarea.disabled = false
     cus_input_textarea.scrollTop = 0
-    cus_auto_grow_textarea()
 
     cus_render_article()
 
@@ -275,6 +274,7 @@ function CUS_Start(text){
     cus_result_window.classList.add("is_hidden")
     cus_practice_section.classList.remove("is_hidden")
 
+    cus_auto_grow_textarea()
     cus_input_textarea.focus()
 }
 

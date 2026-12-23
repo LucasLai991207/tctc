@@ -8,10 +8,11 @@
     <meta name="description" content="免費線上自訂繁體中文打字練習！貼上你想練習的文章、課文、筆記或考題，自由設定字數與練習節奏，即時統計 WPM 速度與正確率。">
     <meta name="robots" content="index, follow">
 
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
-    <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
-    <link rel="apple-touch-icon" href="/favicon-192x192.png" sizes="192x192">
+    <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+    <link rel="icon" href="/favicon-32x32.png?v=3" type="image/png" sizes="32x32">
+    <link rel="icon" href="/favicon-48x48.png?v=3" type="image/png" sizes="48x48">
+    <link rel="icon" href="/favicon-96x96.png?v=3" type="image/png" sizes="96x96">
+    <link rel="apple-touch-icon" href="/favicon-192x192.png?v=3" sizes="192x192">
     <link rel="canonical" href="https://tctc-typing.com/TCTC2-0-custom.html">
     <meta property="og:site_name" content="TCTC 繁體中文打字練習中心">
 <meta property="og:image" content="https://tctc-typing.com/os_image.png">
@@ -19,7 +20,7 @@
 
     <link rel="stylesheet" href="TCTC2-0-intro_lobby.css">
     <link rel="stylesheet" href="TCTC2-0-main_lobby.css">
-    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=3">
+    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=4">
     <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
     <link rel="stylesheet" href="TCTC2-0-mobile.css">
 
@@ -372,11 +373,18 @@
             border: 1px solid rgba(var(--accent-rgb),0.25);
             border-radius: 6px;
 
-            padding: 0.2rem 1rem;
+            padding: 0.45rem 1rem;
+            transition: border-color 150ms ease, box-shadow 150ms ease;
+        }
+        .cus_input_box:focus-within{
+            border-color: var(--champagne-gold);
+            box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.16);
         }
         .cus_input_textarea{
             display: block;
             width: 100%;
+            min-height: 4.2rem;
+            padding: 0.45rem 0;
 
             border: none;
             outline: none;
@@ -519,7 +527,7 @@
 
         .is_hidden{ display: none !important; }
     </style>
-    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=2">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=3">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7RDBG8PMXQ"></script>
     <script>
@@ -610,7 +618,7 @@
                 <div class="cus_save_row">
                     <label>
                         <input type="checkbox" id="cus_save_checkbox">
-                        儲存這段文本，之後還可以重複用
+                        存成常用文本（之後可重複使用）
                     </label>
                     <input type="text" class="cus_save_title_input is_hidden" id="cus_save_title_input" placeholder="幫這篇取個名字" maxlength="30">
                 </div>
@@ -735,10 +743,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
     <script src="TCTC2-0-xp_data.js"></script>
-    <script src="TCTC2-0-firebase.js?v=15"></script>
+    <script src="TCTC2-0-firebase.js?v=16"></script>
     <script src="TCTC2-0-xp_display.js"></script>
 
-    <script src="TCTC2-0-auth_ui.js?v=2"></script>
+    <script src="TCTC2-0-auth_ui.js?v=3"></script>
 
     <script src="TCTC2-0-online_time.js"></script>
 

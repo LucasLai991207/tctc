@@ -11,18 +11,19 @@
 
     <meta name="google-site-verification" content="fHfTpW9ouqdLEFGEQhLvwelT1xdZ7Sxmi-iKBHY7S_8" />
 
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
-    <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
-    <link rel="apple-touch-icon" href="/favicon-192x192.png" sizes="192x192">
+    <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+    <link rel="icon" href="/favicon-32x32.png?v=3" type="image/png" sizes="32x32">
+    <link rel="icon" href="/favicon-48x48.png?v=3" type="image/png" sizes="48x48">
+    <link rel="icon" href="/favicon-96x96.png?v=3" type="image/png" sizes="96x96">
+    <link rel="apple-touch-icon" href="/favicon-192x192.png?v=3" sizes="192x192">
     <link rel="canonical" href="https://tctc-typing.com/TCTC2-0-main.html">
     <meta property="og:site_name" content="TCTC 繁體中文打字練習中心">
     <meta property="og:image" content="https://tctc-typing.com/os_image.png">
     <meta property="og:title" content="TCTC 繁體中文打字中心">
 
-    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=3">
+    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=4">
     <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
-    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=2">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=3">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -199,14 +200,15 @@
 
         <section class="main_lobby_difficulty_selet">
             <div class="main_lobby_difficulty_selet_window is_hidden" id="main_lobby_mode_select_window">
-                <div class="main_lobby_difficulty_selector">
+                <div class="main_lobby_difficulty_selector" style="position:relative;">
+                    <button type="button" aria-label="關閉難度選擇" onclick="Exit_mode_selector();if(!localStorage.getItem('tctc2.0-saved_difficulty')){Difficulty_Choose_Easy();}" style="position:absolute;top:14px;right:16px;width:32px;height:32px;border-radius:999px;border:1px solid var(--border-hairline,rgba(20,20,20,0.14));background:var(--bg-canvas,#F4F2EE);color:var(--ink-secondary,#57534E);font-size:1rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
                     <div class="main_lobby_difficulty_selector_text1">
                         <h6 class="main_lobby_difficulty_selector_text1-0">難度選擇</h6>
                         <h2 class="main_lobby_difficulty_selector_text1-1">選擇你的程度</h2>
                         <h6 class="main_lobby_difficulty_selector_text1-2">＃可在之後更改</h6>
                     </div>
                     <div class="main_lobby_difficulty_selector_row">
-                        <div class="main_lobby_difficulty_seletor_easy" id="main_lobby_easy_mode" tabindex="0" onclick="Exit_mode_selector();Difficulty_Choose_Easy();Maybe_Show_Nickname_Setup();">
+                        <div class="main_lobby_difficulty_seletor_easy" id="main_lobby_easy_mode" tabindex="0" onclick="Exit_mode_selector();Difficulty_Choose_Easy();">
                             <p class="main_lobby_difficulty_Level2_style">
                                 初級<span class="main_lobby_difficulty_Level_style">LEVEL I</span>
                             </p>
@@ -219,12 +221,12 @@
                                 <div class="main_lobby_difficulty_easy_intro2-1">節奏寬鬆無壓力</div>
                             </div>
                         </div>
-                        <div class="main_lobby_difficulty_seletor_medium" id="main_lobby_medium_mode" tabindex="0" onclick="Exit_mode_selector();Difficulty_Choose_Medium();Maybe_Show_Nickname_Setup();">
+                        <div class="main_lobby_difficulty_seletor_medium" id="main_lobby_medium_mode" tabindex="0" onclick="Exit_mode_selector();Difficulty_Choose_Medium();">
                             <p class="main_lobby_difficulty_Level2_style">
                                 中級<span class="main_lobby_difficulty_Level_style">LEVEL II</span>
                             </p>
                             <div class="main_lobby_difficulty_easy_intro">
-                                為有打字基礎的人專屬設計的難度，使用者不需要高頻率的看鍵盤也能維持精準度
+                                為有打字基礎的人設計的難度，不需頻繁低頭看鍵盤也能維持穩定正確率
                             </div>
                             <div class="main_lobby_difficulty_easy_intro2">
                                 <div class="main_lobby_difficulty_easy_intro2-1">國字注音混合出現</div>
@@ -232,12 +234,12 @@
                                 <div class="main_lobby_difficulty_easy_intro2-1">開放計時模式</div>
                             </div>
                         </div>
-                        <div class="main_lobby_difficulty_seletor_hard" id="main_lobby_hard_mode" tabindex="0" onclick="Exit_mode_selector();Difficulty_Choose_Hard();Maybe_Show_Nickname_Setup();">
+                        <div class="main_lobby_difficulty_seletor_hard" id="main_lobby_hard_mode" tabindex="0" onclick="Exit_mode_selector();Difficulty_Choose_Hard();">
                             <p class="main_lobby_difficulty_Level2_style">
                                 高級<span class="main_lobby_difficulty_Level_style">LEVEL III</span>
                             </p>
                             <div class="main_lobby_difficulty_easy_intro">
-                                此難度有極高的準確率標準，使用者已輕易掌控盲打能力，在維持準確率的同時速度也在線
+                                適合已掌握盲打的進階玩家，高正確率門檻並同時維持穩定高速
                             </div>
                             <div class="main_lobby_difficulty_easy_intro2">
                                 <div class="main_lobby_difficulty_easy_intro2-1">無注音輔助</div>
@@ -301,6 +303,7 @@
                 <div>
                     <h3 class="footer_col_head">聯絡與支援</h3>
                     <div class="footer_col_links">
+                        <a href=\"TCTC2-0-zhuyin_guide.html\">注音指法教學</a>
                         <a href="TCTC2-0-details.html">常見問題</a>
                         <a href="TCTC2-0-feedback.html">回報問題</a>
                         <a href="mailto:tctc.official.tw@gmail.com">tctc.official.tw@gmail.com</a>
@@ -347,8 +350,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
-    <script src="TCTC2-0-firebase.js?v=15"></script>
-    <script src="TCTC2-0-auth_ui.js?v=2"></script>
+    <script src="TCTC2-0-firebase.js?v=16"></script>
+    <script src="TCTC2-0-auth_ui.js?v=3"></script>
     <script src="TCTC2-0-xp_display.js"></script>
     <script src="TCTC2-0-online_time.js"></script>
     <script src="TCTC2-0-login_streak.js?v=2"></script>
@@ -492,6 +495,26 @@
             } catch(e){}
 
             container.querySelectorAll(".main_lobby_map_stage").forEach(function(card){
+                // 移除關卡名稱開頭殘留的 "-"（不動 TCTC2-0-level_data.js）
+                const nameEl = card.querySelector(".main_lobby_map_stage_text2-1")
+                if(nameEl && nameEl.firstChild && nameEl.firstChild.nodeType === 3){
+                    nameEl.firstChild.nodeValue = nameEl.firstChild.nodeValue.replace(/^\s*-\s*/, "")
+                }
+                // 把 7 顆難度星改標為明確文字「難度 Lv.X」，與頁首「通關星數 0/225（每關 3 星）」清楚區隔
+                const diffEl = card.querySelector(".main_lobby_map_stage_difficulty_star")
+                if(diffEl && !diffEl.dataset.normalized){
+                    const rawStars = diffEl.textContent || ""
+                    const filledCount = (rawStars.match(/★/g) || []).length
+                    if(filledCount > 0){
+                        diffEl.textContent = "難度 " + filledCount + "/7"
+                        diffEl.title = "關卡難度等級：" + filledCount + " / 7（與每關 3 顆過關星評價分開計算）"
+                        diffEl.style.fontSize = "0.72rem"
+                        diffEl.style.letterSpacing = "0.02em"
+                        diffEl.style.opacity = "0.72"
+                    }
+                    diffEl.dataset.normalized = "1"
+                }
+
                 const idMatch = (card.id || "").replace(/^stage-/, "")
                 if(!idMatch) return
                 const record = grades[idMatch]

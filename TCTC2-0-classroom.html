@@ -10,10 +10,11 @@
 
     <meta name="google-site-verification" content="fHfTpW9ouqdLEFGEQhLvwelT1xdZ7Sxmi-iKBHY7S_8" />
 
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
-    <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
-    <link rel="apple-touch-icon" href="/favicon-192x192.png" sizes="192x192">
+    <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+    <link rel="icon" href="/favicon-32x32.png?v=3" type="image/png" sizes="32x32">
+    <link rel="icon" href="/favicon-48x48.png?v=3" type="image/png" sizes="48x48">
+    <link rel="icon" href="/favicon-96x96.png?v=3" type="image/png" sizes="96x96">
+    <link rel="apple-touch-icon" href="/favicon-192x192.png?v=3" sizes="192x192">
     <link rel="canonical" href="https://tctc-typing.com/TCTC2-0-classroom.html">
     <meta property="og:site_name" content="TCTC 繁體中文打字練習中心">
 <meta property="og:image" content="https://tctc-typing.com/os_image.png">
@@ -24,7 +25,7 @@
     <link rel="stylesheet" href="TCTC2-0-mobile.css">
     <link rel="stylesheet" href="TCTC2-0-ranking.css">
     <link rel="stylesheet" href="TCTC2-0-classroom.css">
-    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=3">
+    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=4">
     <!-- 【新增】班級任務彈窗通知沿用全站成就通知的樣式，跟 achievements.html 一致 -->
     <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -113,28 +114,13 @@
                      不管是想加入教室（學生）還是建立教室（老師），都需要先登入正式帳號——
                      訪客的匿名身份換瀏覽器/清資料就會消失，加入紀錄留在老師名單上會變成
                      一堆找不到真人的「幽靈學生」，所以這裡直接擋下來，不給任何輸入欄位。 -->
-                <div id="cls_login_required" class="is_hidden cls_status_card cls_intro_hero">
-                    <p class="cls_intro_eyebrow">FREE FOR SCHOOLS</p>
-                    <p class="cls_status_title cls_intro_title">免費線上打字教室，專為資訊課與班級練習設計</p>
-                    <p class="cls_status_text cls_intro_desc">免安裝、免付費，一間帳號就能同時管理多個班級，追蹤每位學生的 WPM、正確率與作業達標進度。</p>
+                <div id="cls_login_required" class="is_hidden cls_status_card" style="max-width:34rem; margin:2rem auto; text-align:center; padding:2.2rem 1.8rem;">
+                    <p class="cls_status_title" style="margin-bottom:0.65rem;">我的教室</p>
+                    <p class="cls_status_text" style="margin:0 auto 1.4rem; max-width:26rem; line-height:1.75;">
+                        登入後即可建立班級教室或輸入 6 碼邀請代碼加入教室，統一追蹤打字進度、指派任務與匯出 CSV 成績。
+                    </p>
                     <p class="cls_pending_join_notice is_hidden" id="cls_pending_join_notice">登入完成後，將自動帶入邀請代碼：<strong id="cls_pending_join_code">------</strong></p>
-
-                    <div class="cls_intro_grid">
-                        <div class="cls_intro_item">
-                            <strong>一鍵開班・投影代碼</strong>
-                            <span>產生 6 碼邀請碼與直連網址，支援全螢幕投影，全班 30 秒完成加入。</span>
-                        </div>
-                        <div class="cls_intro_item">
-                            <strong>任務追蹤・即時排名</strong>
-                            <span>指派個人或全班共同字數／注音鍵數目標，自動記錄基準線與達標名單。</span>
-                        </div>
-                        <div class="cls_intro_item">
-                            <strong>匯出 Excel 成績單</strong>
-                            <span>一鍵下載 UTF-8 CSV 成績表（含 WPM、正確率、完成度與各任務達標狀態）。</span>
-                        </div>
-                    </div>
-
-                    <div class="cls_intro_actions">
+                    <div class="cls_intro_actions" style="margin-top:1.2rem;">
                         <button type="button" class="cls_primary_btn" id="cls_intro_login_btn">立即登入 / 老師入口</button>
                         <button type="button" class="cls_secondary_btn" id="cls_intro_register_btn">建立免費帳號</button>
                     </div>
@@ -359,6 +345,7 @@
                 <div>
                     <h3 class="footer_col_head">聯絡與支援</h3>
                     <div class="footer_col_links">
+                        <a href=\"TCTC2-0-zhuyin_guide.html\">注音指法教學</a>
                         <a href="TCTC2-0-details.html">常見問題</a>
                         <a href="TCTC2-0-feedback.html">回報問題</a>
                         <a href="mailto:tctc.official.tw@gmail.com">tctc.official.tw@gmail.com</a>
@@ -404,8 +391,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
-    <script src="TCTC2-0-firebase.js?v=15"></script>
-    <script src="TCTC2-0-auth_ui.js?v=2"></script>
+    <script src="TCTC2-0-firebase.js?v=16"></script>
+    <script src="TCTC2-0-auth_ui.js?v=3"></script>
 
     <script src="TCTC2-0-online_time.js"></script>
 
