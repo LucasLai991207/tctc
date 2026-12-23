@@ -126,7 +126,7 @@ export async function onRequestPost(context) {
 
         if (action === "page_views") {
             if (now - (Number(meta.last_pv_ts) || 0) < 2000) {
-                return jsonResponse({ ok: false, error: "RATE_LIMITED" }, 429);
+                return jsonResponse({ ok: true, throttled: true, added: 0 });
             }
             const count = Math.max(1, Math.min(5, Math.floor(Number(body.count) || 1)));
             await Promise.all([

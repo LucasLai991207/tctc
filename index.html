@@ -13,10 +13,11 @@
     <meta name="google-site-verification" content="fHfTpW9ouqdLEFGEQhLvwelT1xdZ7Sxmi-iKBHY7S_8" />
     <meta name="google-site-verification" content="TCoafv_OWOGsDLs525AY-SGwS7PqMUy2BLx3JLYJY74" />
 
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
-    <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
-    <link rel="apple-touch-icon" href="/favicon-192x192.png" sizes="192x192">
+    <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+    <link rel="icon" href="/favicon-32x32.png?v=3" type="image/png" sizes="32x32">
+    <link rel="icon" href="/favicon-48x48.png?v=3" type="image/png" sizes="48x48">
+    <link rel="icon" href="/favicon-96x96.png?v=3" type="image/png" sizes="96x96">
+    <link rel="apple-touch-icon" href="/favicon-192x192.png?v=3" sizes="192x192">
     <link rel="canonical" href="https://tctc-typing.com/">
     <meta property="og:site_name" content="TCTC 繁體中文打字練習中心">
     <meta property="og:url" content="https://tctc-typing.com/">
@@ -59,7 +60,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=2">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=3">
 
     <style>
         /* ---------- Hero Section (Warm Cream Ambient Gradient) ---------- */
@@ -272,6 +273,9 @@
             object-fit: cover;
             object-position: top center;
             display: block;
+        }
+        html[data-theme="dark"] .browser_screen img {
+            filter: brightness(0.84) contrast(1.06);
         }
 
         .hero_float_badge {
@@ -667,7 +671,7 @@
         <section class="hero_section">
             <div class="hero_inner">
                 <span class="hero_kicker">繁體中文打字練習中心</span>
-                <h1 class="hero_title">為繁中使用者打造的<br>繁體中文打字練習與即時對戰平台</h1>
+                <h1 class="hero_title">專為台灣使用者打造的<br>繁體中文打字與即時對戰</h1>
                 <p class="hero_subtitle">從注音指法基礎、限時測速衝榜，到隨時與朋友連線對戰，開啟你的練習節奏。</p>
 
                 <div class="hero_cta_row">
@@ -687,18 +691,6 @@
                             <img src="hero_screenshot.png" alt="TCTC 繁體中文打字練習畫面" fetchpriority="high">
                         </div>
                     </div>
-
-                    <div class="hero_float_badge" aria-hidden="true">
-                        <div class="float_stat_block">
-                            <strong>27 字/分</strong>
-                            <span>即時速度統計</span>
-                        </div>
-                        <div class="float_divider"></div>
-                        <div class="float_stat_block">
-                            <strong>64%</strong>
-                            <span>錯字即時分析</span>
-                        </div>
-                    </div>
                 </div>
             </div>
         </section>
@@ -707,7 +699,7 @@
             <div class="home_metrics_inner">
                 <div class="home_metric_item">
                     <div class="home_metric_num"><span id="home_stat_keys">—</span><small>鍵</small></div>
-                    <div class="home_metric_label">全站累積最低敲擊數</div>
+                    <div class="home_metric_label">全站累積打字鍵數</div>
                 </div>
                 <div class="home_metric_divider" aria-hidden="true"></div>
                 <div class="home_metric_item">

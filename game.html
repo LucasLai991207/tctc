@@ -11,10 +11,11 @@
 
     <meta name="google-site-verification" content="fHfTpW9ouqdLEFGEQhLvwelT1xdZ7Sxmi-iKBHY7S_8" />
 
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
-    <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
-    <link rel="apple-touch-icon" href="/favicon-192x192.png" sizes="192x192">
+    <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+    <link rel="icon" href="/favicon-32x32.png?v=3" type="image/png" sizes="32x32">
+    <link rel="icon" href="/favicon-48x48.png?v=3" type="image/png" sizes="48x48">
+    <link rel="icon" href="/favicon-96x96.png?v=3" type="image/png" sizes="96x96">
+    <link rel="apple-touch-icon" href="/favicon-192x192.png?v=3" sizes="192x192">
     <link rel="canonical" href="https://tctc-typing.com/game.html">
     <meta property="og:site_name" content="TCTC 繁體中文打字練習中心">
 <meta property="og:image" content="https://tctc-typing.com/os_image.png">
@@ -25,7 +26,7 @@
     <link rel="stylesheet" href="TCTC2-0-main_lobby.css">
     <link rel="stylesheet" href="TCTC2-0-mobile.css">
 
-    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=3">
+    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=4">
 
     <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
 
@@ -381,6 +382,9 @@
 
         .game_punct_modal{
             width: min(40rem, 90vw);
+            max-height: 85dvh;
+            overflow-y: auto;
+            box-sizing: border-box;
         }
         .cg_punct_content{
             background-color: rgba(14, 36, 62, 0.6);
@@ -546,22 +550,23 @@
         .wrong_char_popup {
             position: absolute;
             left: 50%;
-            top: 0;
+            top: -2px;
             transform: translate(-50%, 0);
             pointer-events: none;
-            color: rgb(255,140,140);
-            font-weight: bold;
-            text-shadow: 0 0 6px rgba(200,60,60,0.9), 0 0 2px rgba(0,0,0,0.6);
+            color: #C0392B;
+            font-size: 0.92rem;
+            font-weight: 700;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.35);
             white-space: nowrap;
             z-index: 6;
-            animation: wrong_char_popup_fade 550ms ease forwards;
+            animation: wrong_char_popup_fade 520ms ease forwards;
         }
         @keyframes wrong_char_popup_fade {
 
-            0%   { opacity: 0; transform: translate(-50%, 4px) scale(0.8); }
-            18%  { opacity: 1; transform: translate(-50%, -14px) scale(1.05); }
-            70%  { opacity: 1; transform: translate(-50%, -24px) scale(1); }
-            100% { opacity: 0; transform: translate(-50%, -36px) scale(0.9); }
+            0%   { opacity: 0; transform: translate(-50%, 0px) scale(0.85); }
+            20%  { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+            70%  { opacity: 1; transform: translate(-50%, -16px) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -22px) scale(0.92); }
         }
         .game_input_hint {
             color: gray;
@@ -949,6 +954,9 @@
             color: rgba(255,255,255,0.55);
             transition: all 90ms ease;
             position: relative;
+            overflow: hidden;
+            padding: 2px 1px;
+            box-sizing: border-box;
         }
         .kb_key.kb_wide_1 { flex: 1.6 1 0; }
         .kb_key.kb_wide_2 { flex: 2 1 0; }
@@ -960,21 +968,38 @@
             background-color: rgba(255,255,255,0.03);
         }
         .kb_zhuyin {
-            font-size: 0.95rem;
-            line-height: 1.1;
+            font-size: 0.9rem;
+            line-height: 1.05;
             font-weight: 600;
         }
         .kb_shift_label {
-            font-size: 0.65rem;
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 0.56rem;
             color: var(--champagne-gold);
-            opacity: 0.65;
+            opacity: 0.78;
             line-height: 1;
+            pointer-events: none;
         }
         .kb_letter {
-            font-size: 0.55rem;
+            font-size: 0.54rem;
             color: rgba(255,255,255,0.35);
-            letter-spacing: 0.5px;
+            letter-spacing: 0.3px;
+            line-height: 1;
             margin-top: 1px;
+        }
+        .game_char_space_mark {
+            opacity: 0.42;
+            font-size: 0.78em;
+        }
+        @media (max-height: 920px) {
+            body.paper_game .game_stage_panel,
+            body.paper_game .game_main_style { padding-top: 8px !important; padding-bottom: 10px !important; }
+            body.paper_game .live_keyboard { margin-top: 6px !important; padding: 6px 9px !important; gap: 4px !important; }
+            body.paper_game .kb_row { gap: 4px !important; }
+            body.paper_game .kb_key { height: clamp(30px, 4.2vh, 38px) !important; }
+            body.paper_game .kb_zhuyin { font-size: 0.84rem !important; }
         }
         .kb_key.kb_current {
             background-color: rgba(var(--accent-rgb), 0.18);
@@ -1090,7 +1115,7 @@
             background-color: rgba(var(--accent-rgb), 0.18) !important;
         }
     </style>
-    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=2">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=3">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7RDBG8PMXQ"></script>
     <script>
@@ -1420,6 +1445,7 @@
             </div>
 
             <button onclick="
+                localStorage.setItem('tctc_seen_ime_notice', '1');
                 document.getElementById('ime_warning_popup').style.display='none';
                 document.getElementById('black_overlay').style.display='none';
             " style="
@@ -1506,10 +1532,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
-    <script src="TCTC2-0-firebase.js?v=15"></script>
+    <script src="TCTC2-0-firebase.js?v=16"></script>
     <script src="TCTC2-0-xp_display.js"></script>
 
-    <script src="TCTC2-0-auth_ui.js?v=2"></script>
+    <script src="TCTC2-0-auth_ui.js?v=3"></script>
 
     <script src="TCTC2-0-online_time.js"></script>
 
@@ -3640,7 +3666,8 @@
                     box.style.fontSize = "2rem";
                     box.style.paddingLeft = "2px";
 
-                    box.textContent = char;
+                    box.textContent = (char === " " || char === "\u3000") ? "␣" : char;
+                    if(char === " " || char === "\u3000") box.classList.add("game_char_space_mark");
                     if (i === 0) box.classList.add("current")
                     container.appendChild(box);
                     boxes.push(box);
@@ -3651,12 +3678,13 @@
                 target.split("").forEach(function(char, i) {
                     const box = document.createElement("div")
                     box.classList.add("game_char_box")
-                    box.textContent = char
+                    box.textContent = (char === " " || char === "\u3000") ? "␣" : char
+                    if(char === " " || char === "\u3000") box.classList.add("game_char_space_mark")
                     if (i === 0) box.classList.add("current")
                     container.appendChild(box)
                     boxes.push(box)
                 })
-                if(stage.id === "1-2-1" || stage.id === "1-1-1"){
+                if((stage.id === "1-2-1" || stage.id === "1-1-1") && localStorage.getItem("tctc_seen_ime_notice") !== "1"){
                     if(document.activeElement && typeof document.activeElement.blur === "function"){
                         document.activeElement.blur()
                     }

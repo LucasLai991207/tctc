@@ -9,10 +9,11 @@
     <meta name="robots" content="noindex, nofollow">
 
     <!--瀏覽器分頁小圖-->
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
-    <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
-    <link rel="apple-touch-icon" href="/favicon-192x192.png" sizes="192x192">
+    <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+    <link rel="icon" href="/favicon-32x32.png?v=3" type="image/png" sizes="32x32">
+    <link rel="icon" href="/favicon-48x48.png?v=3" type="image/png" sizes="48x48">
+    <link rel="icon" href="/favicon-96x96.png?v=3" type="image/png" sizes="96x96">
+    <link rel="apple-touch-icon" href="/favicon-192x192.png?v=3" sizes="192x192">
     <link rel="canonical" href="https://tctc-typing.com/TCTC2-0-challenge.html">
     <meta property="og:site_name" content="TCTC 繁體中文打字練習中心">
 <!-- 社群分享預覽圖-->
@@ -25,7 +26,7 @@
     <link rel="stylesheet" href="TCTC2-0-main_lobby.css">
     <link rel="stylesheet" href="TCTC2-0-mobile.css">
     <!-- 【新增】帳號系統彈窗樣式 -->
-    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=3">
+    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=4">
 
     <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
     <!-- 【新增】XP 增加/升級提示卡樣式 -->
@@ -200,6 +201,7 @@
         .cg_article_box{
             width: 70vw;
             max-width: 1400px;
+            box-sizing: border-box;
 
             background-color: var(--dark-blue);
             border: 1px solid rgba(var(--accent-rgb),0.25);
@@ -501,7 +503,7 @@
             margin-top: 1.5rem;
         }
     </style>
-    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=2">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=3">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7RDBG8PMXQ"></script>
     <script>
@@ -670,7 +672,7 @@
          裡面包一個 .cm_panel 當作真正的視窗內容。這樣兩個視窗共用同一套開關 CSS（.is_hidden），
          也維持全站彈出視窗長得都一樣的一致性。 -->
     <div class="cm_window is_hidden" id="cg_punct_modal_overlay">
-        <div class="cm_panel">
+        <div class="cm_panel" style="max-height:85dvh; overflow-y:auto;">
             <div class="cm_header_sub">輸入小技巧</div>
             <div class="cm_header_title">標點符號怎麼打？</div>
 
@@ -755,10 +757,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
-    <script src="TCTC2-0-firebase.js?v=15"></script>
+    <script src="TCTC2-0-firebase.js?v=16"></script>
     <script src="TCTC2-0-xp_display.js"></script>
     <!-- 【新增】帳號系統：nav 上的帳號按鈕跟登入/註冊彈窗 -->
-    <script src="TCTC2-0-auth_ui.js?v=2"></script>
+    <script src="TCTC2-0-auth_ui.js?v=3"></script>
     <!-- 【新增】在線時長追蹤（全站共用，每個頁面都要載入） -->
     <script src="TCTC2-0-online_time.js"></script>
     <!-- 【新增】反作弊鑑識資料蒐集，理由同 game.html -->

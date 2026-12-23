@@ -5,19 +5,20 @@
         <script src="TCTC2-0-domain_redirect.js?v=2"></script>
         <meta name="google-site-verification" content="fHfTpW9ouqdLEFGEQhLvwelT1xdZ7Sxmi-iKBHY7S_8" />
 
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
-    <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
-    <link rel="apple-touch-icon" href="/favicon-192x192.png" sizes="192x192">
+    <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+    <link rel="icon" href="/favicon-32x32.png?v=3" type="image/png" sizes="32x32">
+    <link rel="icon" href="/favicon-48x48.png?v=3" type="image/png" sizes="48x48">
+    <link rel="icon" href="/favicon-96x96.png?v=3" type="image/png" sizes="96x96">
+    <link rel="apple-touch-icon" href="/favicon-192x192.png?v=3" sizes="192x192">
     <link rel="canonical" href="https://tctc-typing.com/TCTC2-0-profile.html">
     <meta property="og:site_name" content="TCTC 繁體中文打字練習中心">
 <meta property="og:image" content="https://tctc-typing.com/os_image.png">
 
         <meta property="og:title" content="TCTC 繁體中文打字中心">
 
-        <title>我的打字成就紀錄 - TCTC 繁體中文打字練習中心</title>
+        <title>外觀與設定 - TCTC 繁體中文打字練習中心</title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="description" content="TCTC 提供最流暢的繁體中文打字練習環境！專為'學生與打字初學者'設計，具備錯字即時分析、精準 WPM 速度統計，快來挑戰你的打字極限！">
+        <meta name="description" content="管理你的 TCTC 個人設定：切換淺色／深色外觀主題、字體與音效、編輯暱稱與簡介、檢視練習統計與帳號隱私選項。">
         <meta name="keywords" content="打字練習, 中文打字, 繁體中文打字, 練打字, WPM, TCTC, 打字測試, 打字, 打字網站, 練習打字, 初學者打字, tctc, typing club, 中文, 繁體中文, 繁中打字, 繁體中文打字網站">
         <meta name="robots" content="index, follow">
 
@@ -26,14 +27,14 @@
         <link rel="stylesheet" href="TCTC2-0-profile.css">
         <link rel="stylesheet" href="TCTC2-0-mobile.css">
 
-        <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=3">
+        <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=4">
 
         <link rel="stylesheet" href="TCTC2-0-achv_notify.css">
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@200;300;400;500;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
-        <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=2">
+        <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=3">
         <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7RDBG8PMXQ"></script>
     <script>
@@ -99,7 +100,7 @@
             <section class="profile_first_section">
                 <div class="profile_subpage_header_wrap">
                     <div class="lobby_top_bar">
-                        <h1 class="lobby_page_title">個人設定</h1>
+                        <h1 class="lobby_page_title">外觀與設定</h1>
                         <div class="main_lobby_back_to_intro_button" onclick="window.location.href='TCTC2-0-main.html'">
                             <img src="back_pointer_gold.png" alt="返回">
                             <span>返回</span>
@@ -242,6 +243,41 @@
 
                                 <div class="profile_section_block">
                                     <p class="profile_card_title">打字體驗與閱讀外觀</p>
+
+                                    <div class="profile_pref_row">
+                                        <div class="profile_pref_text">
+                                            <span class="profile_field_label" style="margin-bottom:0.2rem;">介面配色模式</span>
+                                            <p class="profile_toggle_hint">切換全站的淺色紙張或深色護眼模式，切換後立即生效。</p>
+                                        </div>
+                                        <div class="profile_seg_group" id="profile_pref_color_mode" role="radiogroup" aria-label="介面配色模式">
+                                            <button type="button" class="profile_seg_btn" data-color-mode="light">淺色</button>
+                                            <button type="button" class="profile_seg_btn" data-color-mode="dark">深色</button>
+                                        </div>
+                                    </div>
+                                    <script>
+                                        (function(){
+                                            var wrap = document.getElementById("profile_pref_color_mode");
+                                            if(!wrap) return;
+                                            function syncBtns(){
+                                                var cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+                                                wrap.querySelectorAll("[data-color-mode]").forEach(function(b){
+                                                    var active = b.getAttribute("data-color-mode") === cur;
+                                                    b.classList.toggle("is_active", active);
+                                                    b.setAttribute("aria-pressed", active ? "true" : "false");
+                                                });
+                                            }
+                                            wrap.addEventListener("click", function(e){
+                                                var btn = e.target.closest("[data-color-mode]");
+                                                if(!btn) return;
+                                                var mode = btn.getAttribute("data-color-mode");
+                                                if(typeof window.TCTC_Set_Theme === "function") window.TCTC_Set_Theme(mode);
+                                                syncBtns();
+                                            });
+                                            syncBtns();
+                                            var obs = new MutationObserver(syncBtns);
+                                            obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+                                        })();
+                                    </script>
 
                                     <div class="profile_pref_row">
                                         <div class="profile_pref_text">
@@ -489,6 +525,7 @@
                 <div>
                     <h3 class="footer_col_head">聯絡與支援</h3>
                     <div class="footer_col_links">
+                        <a href=\"TCTC2-0-zhuyin_guide.html\">注音指法教學</a>
                         <a href="TCTC2-0-details.html">常見問題</a>
                         <a href="TCTC2-0-feedback.html">回報問題</a>
                         <a href="mailto:tctc.official.tw@gmail.com">tctc.official.tw@gmail.com</a>
@@ -537,10 +574,10 @@
         <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
         <script src="TCTC2-0-xp_data.js"></script>
-        <script src="TCTC2-0-firebase.js?v=15"></script>
+        <script src="TCTC2-0-firebase.js?v=16"></script>
         <script src="TCTC2-0-xp_display.js"></script>
 
-        <script src="TCTC2-0-auth_ui.js?v=2"></script>
+        <script src="TCTC2-0-auth_ui.js?v=3"></script>
 
         <script src="TCTC2-0-online_time.js"></script>
 

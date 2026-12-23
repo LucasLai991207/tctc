@@ -516,6 +516,14 @@ html[data-theme="dark"] .auth_modal_box{
 }
 .auth_nav_login{
     cursor: pointer;
+    background: transparent;
+    border: none;
+    padding: 4px 8px;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    line-height: inherit;
+    white-space: nowrap;
 }
 .auth_nav_name{
     max-width: 7.5rem;

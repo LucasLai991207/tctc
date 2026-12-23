@@ -972,11 +972,15 @@ function Wait_For_Page_Views_Sync(callback) {
     }
 }
 
+let _last_pv_sync_attempt_ts = 0
 function Sync_Pending_Page_Views() {
     if (_page_views_sync_in_flight) return
+    const now_ts = Date.now()
+    if (now_ts - _last_pv_sync_attempt_ts < 4000) return
     const PENDING_VIEWS_KEY = "tctc2.0-pending_page_views"
     const pending_views = Math.floor(Number(localStorage.getItem(PENDING_VIEWS_KEY)) || 0)
     if (pending_views <= 0) return
+    _last_pv_sync_attempt_ts = now_ts
 
     const anon_id = Get_Anon_Id()
     _Ensure_Player_Public_Id(anon_id)
@@ -985,7 +989,7 @@ function Sync_Pending_Page_Views() {
         action: "page_views",
         count: pending_views
     }).then(function (apiRes) {
-        if (apiRes.ok) {
+        if (apiRes.ok && !(apiRes.data && apiRes.data.throttled)) {
             const still_pending = Math.floor(Number(localStorage.getItem(PENDING_VIEWS_KEY)) || 0)
             localStorage.setItem(PENDING_VIEWS_KEY, Math.max(0, still_pending - pending_views))
         }

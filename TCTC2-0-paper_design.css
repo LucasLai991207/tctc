@@ -6865,17 +6865,17 @@ body.paper_subpage .achv_badge_caption {
    幽靈挑戰（非同步 1v1 競速連結 + 文章移動幽靈游標 + 互相嗆聲）
    ============================================================ */
 :root {
-    --ghost-accent: #6D28D9;
-    --ghost-accent-bg: rgba(109, 40, 217, 0.12);
-    --ghost-accent-border: rgba(109, 40, 217, 0.42);
-    --ghost-glow: rgba(109, 40, 217, 0.25);
+    --ghost-accent: #8B6B2E;
+    --ghost-accent-bg: rgba(139, 107, 46, 0.11);
+    --ghost-accent-border: rgba(139, 107, 46, 0.38);
+    --ghost-glow: rgba(139, 107, 46, 0.22);
 }
 
 html[data-theme="dark"] {
-    --ghost-accent: #A78BFA;
-    --ghost-accent-bg: rgba(167, 139, 250, 0.16);
-    --ghost-accent-border: rgba(167, 139, 250, 0.48);
-    --ghost-glow: rgba(167, 139, 250, 0.30);
+    --ghost-accent: #C9A84C;
+    --ghost-accent-bg: rgba(201, 168, 76, 0.14);
+    --ghost-accent-border: rgba(201, 168, 76, 0.42);
+    --ghost-glow: rgba(201, 168, 76, 0.26);
 }
 
 .battle_ghost_card {
@@ -7287,6 +7287,9 @@ html[data-theme="dark"] {
     margin-top: 16px;
     padding-top: 14px;
     border-top: 1px solid var(--border-hairline);
+}
+.ghost_my_list_wrap:empty {
+    display: none;
 }
 .ghost_my_header {
     display: flex;

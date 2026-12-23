@@ -17,7 +17,7 @@
         auth_view_login: {
             eyebrow: "TCTC 帳號系統",
             title: "歡迎回來",
-            subtitle: "登入後即可同步打字紀錄、成就與教室進度",
+            subtitle: "同步你的打字紀錄、成就與教室進度",
             show_head: true,
             show_tabs: true,
             active_tab: "login",
@@ -584,7 +584,7 @@
 
         items.forEach(function (item) {
             if (!uid) {
-                item.innerHTML = `<span class="auth_nav_login" onclick="TCTC_Open_Auth_Modal('auth_view_login')">登入 / 註冊</span>`
+                item.innerHTML = `<button type="button" class="auth_nav_login" onclick="TCTC_Open_Auth_Modal('auth_view_login')">登入 / 註冊</button>`
                 return
             }
             item.innerHTML = `<span class="auth_nav_name" title="${Escape_Html(display_name)}">${Escape_Html(display_name)}</span><span class="auth_nav_sep">·</span><span class="auth_nav_logout" id="auth_nav_logout_btn" onclick="TCTC_Logout_Account()">登出</span>`
