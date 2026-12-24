@@ -18,6 +18,7 @@ const ACHV_ICON_CROWN = `<svg viewBox="0 0 24 24" stroke-width="1.7" stroke-line
 const ACHV_ICON_MOON = `<svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>`
 const ACHV_ICON_SPARKLE = `<svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></svg>`
 const ACHV_ICON_ALERT = `<svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2L20 5.5V11c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5.5L12 2Z"/><line x1="12" y1="8" x2="12" y2="13"/><circle cx="12" cy="16.5" r="0.8" fill="currentColor"/></svg>`
+const ACHV_ICON_REPEAT = `<svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`
 
 const ACHV_TIER_CLASSES = ["pach_tier_locked", "pach_tier_bronze", "pach_tier_silver", "pach_tier_gold", "pach_tier_platinum"]
 const ACHV_TIER_TITLES_DEFAULT = ["未解鎖", "銅牌", "銀牌", "金牌", "白金"]
@@ -382,6 +383,20 @@ const ACHV_CATEGORIES = [
                 getValue: (data) => (data && Number(data.streak_freeze_last_ts) > 0 && Number(data.streak_longest || 0) >= 7) ? 1 : 0,
                 thresholds: [1],
                 condition: () => "連續 7 天以上觸發每週保簽",
+                format: (v) => v >= 1 ? "已解鎖" : "未解鎖"
+            },
+            {
+                key: "secret_stage_grinder",
+                name: "精益求精",
+                desc: "將同一個主線關卡重複打完達 10 次",
+                icon: ACHV_ICON_REPEAT,
+                dataSource: "stats",
+                isSecret: true,
+                localOnly: true,
+                rewardTier: 3,
+                getValue: () => ACHV_Get_Secret_Map().secret_stage_grinder ? 1 : 0,
+                thresholds: [1],
+                condition: () => "同一主線關卡重複完成 10 次",
                 format: (v) => v >= 1 ? "已解鎖" : "未解鎖"
             },
             {
