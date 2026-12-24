@@ -351,6 +351,7 @@ function cg_init(difficulty, seconds, stage){
     cg_duration_tag.textContent = `${CG_DIFFICULTY_LABEL[cg_difficulty]}｜${CG_STAGE_LABEL[cg_stage]}｜${CG_DURATION_LABEL[cg_duration_seconds]}`
     cg_timer_el.textContent = cg_format_time(cg_duration_seconds)
     cg_timer_el.classList.remove("cg_timer_warn")
+    cg_update_nav_progress(0, false)
     cg_live_wpm_el.textContent = "0"
     cg_live_acc_el.textContent = "100%"
 
@@ -388,10 +389,25 @@ function cg_init(difficulty, seconds, stage){
 
 let cg_last_tick_second = null
 
+function cg_update_nav_progress(pct, active){
+    const rail = document.getElementById("tctc_nav_progress_rail")
+    const fill = document.getElementById("tctc_nav_progress_fill")
+    if(!rail || !fill) return
+    if(!active){
+        rail.classList.remove("is_active")
+        fill.style.width = "0%"
+        return
+    }
+    const clamped = Math.max(0, Math.min(100, pct))
+    rail.classList.add("is_active")
+    fill.style.width = clamped.toFixed(2) + "%"
+}
+
 function cg_start_timer(){
     if(cg_timer_handle) return
     cg_start_time = Date.now()
     cg_last_tick_second = null
+    cg_update_nav_progress(0, true)
 
     if(typeof TCTC_Integrity !== "undefined") TCTC_Integrity.markAttemptStart()
 
@@ -401,6 +417,7 @@ function cg_start_timer(){
 
         cg_timer_el.textContent = cg_format_time(remaining)
         if(remaining <= 10) cg_timer_el.classList.add("cg_timer_warn")
+        cg_update_nav_progress(cg_duration_seconds > 0 ? (elapsedSec / cg_duration_seconds) * 100 : 100, true)
 
         const remaining_ceil = Math.ceil(remaining)
         if(remaining_ceil <= 3 && remaining_ceil >= 1 && remaining_ceil !== cg_last_tick_second){
@@ -722,6 +739,7 @@ function cg_finish_challenge(){
         clearInterval(cg_timer_handle)
         cg_timer_handle = null
     }
+    cg_update_nav_progress(100, true)
 
     cg_input_textarea.disabled = true
 

@@ -216,6 +216,8 @@ function Counts_For_Leaderboard(stage) {
         || stage.type === "基礎輸入"
         || stage.type === "速度挑戰"
         || stage.type === "綜合練習"
+        || stage.mode === "lane_drill"
+        || stage.type === "鍵位節奏"
 }
 
 function Find_Stage_Location(stage_id) {

@@ -993,14 +993,6 @@
             opacity: 0.42;
             font-size: 0.78em;
         }
-        @media (max-height: 920px) {
-            body.paper_game .game_stage_panel,
-            body.paper_game .game_main_style { padding-top: 8px !important; padding-bottom: 10px !important; }
-            body.paper_game .live_keyboard { margin-top: 6px !important; padding: 6px 9px !important; gap: 4px !important; }
-            body.paper_game .kb_row { gap: 4px !important; }
-            body.paper_game .kb_key { height: clamp(30px, 4.2vh, 38px) !important; }
-            body.paper_game .kb_zhuyin { font-size: 0.84rem !important; }
-        }
         .kb_key.kb_current {
             background-color: rgba(var(--accent-rgb), 0.18);
             color: var(--champagne-gold);
@@ -1176,6 +1168,9 @@
             <a href="TCTC2-0-feedback.html">回報問題</a>
             <a href="TCTC2-0-details.html">常見問題</a>
         </div>
+        <div class="nav_progress_rail" id="tctc_nav_progress_rail" aria-hidden="true">
+            <div class="nav_progress_fill" id="tctc_nav_progress_fill"></div>
+        </div>
     </header>
 
     <div class="game_top_left_controls">
@@ -1321,13 +1316,6 @@
                 目標文字
             </div>
 
-        </div>
-
-        <div class="game_stage_progress_wrap" id="game_stage_progress_wrap" style="display:none;">
-            <div class="game_stage_progress_track">
-                <div class="game_stage_progress_fill" id="game_stage_progress_fill" style="width:0%;"></div>
-            </div>
-            <span class="game_stage_progress_text" id="game_stage_progress_text">0 / 0</span>
         </div>
 
         <div class="game_char_container" id="game_char_container"></div>
@@ -1698,69 +1686,30 @@
 
         let stage_mistake_map = {}
 
-        function Sync_Finger_Guide(phys_key){
-            const bar = document.getElementById("kb_finger_bar")
-            if(!bar) return
-            bar.querySelectorAll(".kb_finger_chip.is_active").forEach(function(el){
-                el.classList.remove("is_active")
-            })
-            const labelEl = document.getElementById("kb_finger_active_label")
-            const info = phys_key ? KB_FINGER_MAP[phys_key] : null
-            if(info){
-                const chip = bar.querySelector(`.kb_finger_chip[data-finger="${info.id}"]`)
-                if(chip) chip.classList.add("is_active")
-                if(labelEl) labelEl.textContent = info.label
-            } else {
-                if(labelEl) labelEl.textContent = "準備就位"
-            }
+        function Sync_Finger_Guide(){
+            // 已移除鍵盤上方手指方塊列，保留函式避免既有呼叫報錯
         }
 
         function Update_Stage_Progress_Bar(doneCount, totalCount){
-            const wrap = document.getElementById("game_stage_progress_wrap")
-            const fill = document.getElementById("game_stage_progress_fill")
-            const text = document.getElementById("game_stage_progress_text")
-            if(!wrap || !fill || !text) return
-            const curDiff = typeof get_difficulty_by_stageid === "function" ? get_difficulty_by_stageid(stageId) : ""
+            const rail = document.getElementById("tctc_nav_progress_rail")
+            const fill = document.getElementById("tctc_nav_progress_fill")
+            if(!rail || !fill) return
             const curStageObj = typeof FindStage === "function" ? FindStage(stageId) : null
-            const isBoxStage = curStageObj && typeof Is_Box_Input_Stage === "function" && Is_Box_Input_Stage(curStageObj)
-            if(curDiff !== "easy" || isBoxStage || !totalCount || totalCount <= 0 || key_intro_active){
-                wrap.style.display = "none"
+            const isTutorial = curStageObj && (curStageObj.type === "基本介紹" || curStageObj.id === "1-8-1" || curStageObj.id === "2-1-0")
+            if(isTutorial || !totalCount || totalCount <= 0 || key_intro_active || game_over){
+                rail.classList.remove("is_active")
+                fill.style.width = "0%"
                 return
             }
             const clamped = Math.max(0, Math.min(totalCount, doneCount))
-            const pct = Math.round((clamped / totalCount) * 100)
-            wrap.style.display = "flex"
-            fill.style.width = `${pct}%`
-            text.textContent = `${clamped} / ${totalCount}`
+            const pct = (clamped / totalCount) * 100
+            rail.classList.add("is_active")
+            fill.style.width = pct.toFixed(2) + "%"
         }
 
         function Build_Live_Keyboard(){
             const wrap = document.getElementById("live_keyboard")
             if(!wrap) return
-
-            const fingerBar = document.createElement("div")
-            fingerBar.className = "kb_finger_bar"
-            fingerBar.id = "kb_finger_bar"
-            fingerBar.innerHTML = `
-                <div class="kb_finger_group" aria-label="左手手指">
-                    <span class="kb_finger_hand">左</span>
-                    <span class="kb_finger_chip" data-finger="L5">小</span>
-                    <span class="kb_finger_chip" data-finger="L4">無</span>
-                    <span class="kb_finger_chip" data-finger="L3">中</span>
-                    <span class="kb_finger_chip" data-finger="L2">食</span>
-                    <span class="kb_finger_chip" data-finger="L1">拇</span>
-                </div>
-                <span class="kb_finger_active_label" id="kb_finger_active_label">準備就位</span>
-                <div class="kb_finger_group" aria-label="右手手指">
-                    <span class="kb_finger_chip" data-finger="R1">拇</span>
-                    <span class="kb_finger_chip" data-finger="R2">食</span>
-                    <span class="kb_finger_chip" data-finger="R3">中</span>
-                    <span class="kb_finger_chip" data-finger="R4">無</span>
-                    <span class="kb_finger_chip" data-finger="R5">小</span>
-                    <span class="kb_finger_hand">右</span>
-                </div>
-            `
-            wrap.appendChild(fingerBar)
 
             kb_layout.forEach(function(row){
                 const row_el = document.createElement("div")
@@ -2838,7 +2787,7 @@
             // 【修改】中級（綜合練習）關卡全部納入排行榜採計，不再只限「精熟度測試」三關
             // 中級唯一的例外是 2-1-0 標點符號教學，它的 type 是「基礎教學」而不是「綜合練習」，
             // 本身沒有 target 文本可打，天生就不會落進這個條件，不用額外排除
-            return stage.name === "章節驗收" || stage.name === "精熟度測試" || stage.type === "基礎輸入" || stage.type === "速度挑戰" || stage.type === "綜合練習"
+            return stage.name === "章節驗收" || stage.name === "精熟度測試" || stage.type === "基礎輸入" || stage.type === "速度挑戰" || stage.type === "綜合練習" || stage.mode === "lane_drill" || stage.type === "鍵位節奏"
         }
 
         // ===== 【新增】清除 target1 裡「純注音提示」的括號 =====
@@ -3078,6 +3027,7 @@
             Scroll_Target1_Char_Into_View(alignment.targetPointer)
 
             Update_Live_Box_Stats()
+            Update_Stage_Progress_Bar(alignment.targetPointer, target_text.length)
 
             if(event && event.isComposing) return
 
@@ -3327,6 +3277,7 @@
             game_stage_target1.innerHTML = Build_Target1_Spans_Html(stage.target1)
 
             Update_Target1_Highlight("", Clean_Target1_For_Typing(stage.target1).trim())
+            Update_Stage_Progress_Bar(0, Clean_Target1_For_Typing(stage.target1).trim().length)
             game_container_input.placeholder = "請輸入目標文字"
             game_container_input.setAttribute("autocomplete", "off")
 
@@ -3452,6 +3403,206 @@
                 overlay.style.display = "flex"
             }
         }
+
+        // ===== 鍵位節奏訓練（垂直對齊小鍵盤按鍵＋按鍵驅動平滑往下滾動） =====
+        let lane_drill_active = false
+        let lane_drill_finishing = false
+        let lane_drill_tiles = []
+        let lane_drill_track_el = null
+        let lane_drill_beam_el = null
+        let lane_drill_stage_el = null
+        let lane_drill_start_hint_el = null
+        const LANE_ROW_H = 56
+        const LANE_VISIBLE_ROWS = 6
+        const LANE_TILE_SIZE = 44
+        const LANE_CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
+        const LANE_CROSS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+
+        function Resolve_Lane_Key_From_Event(event){
+            const code = event.code || ""
+            if(/^Key[A-Z]$/.test(code)) return code.slice(3).toLowerCase()
+            if(/^Digit[0-9]$/.test(code)) return code.slice(5)
+            const codeMap = {
+                Semicolon: ";",
+                Comma: ",",
+                Period: ".",
+                Slash: "/",
+                Minus: "-",
+                Space: " ",
+                Enter: "Enter",
+                NumpadEnter: "Enter"
+            }
+            if(codeMap[code] && bopomofo[codeMap[code]] !== undefined) return codeMap[code]
+            if(event.key && bopomofo[event.key] !== undefined) return event.key
+            return null
+        }
+
+        function Get_Lane_Key_Element(zhuyinChar){
+            const dictKey = Find_Key_For_Zhuyin(zhuyinChar)
+            const physKey = dictKey ? Resolve_Physical_Key(dictKey) : null
+            return (physKey && kb_key_elements[physKey]) ? kb_key_elements[physKey] : null
+        }
+
+        function Update_Lane_Drill_View(){
+            if(!lane_drill_active || !lane_drill_track_el || !lane_drill_stage_el) return
+            const total = target.length
+            const offsetY = (LANE_VISIBLE_ROWS - total + current) * LANE_ROW_H
+            lane_drill_track_el.style.transform = "translateY(" + offsetY + "px)"
+
+            for(let i = 0; i < lane_drill_tiles.length; i++){
+                const tile = lane_drill_tiles[i]
+                tile.classList.remove("is_active", "is_dist_1", "is_dist_2", "is_dist_3", "is_dist_4", "is_dist_5", "is_dist_far")
+                if(i === current){
+                    tile.classList.add("is_active")
+                } else if(i > current){
+                    const dist = i - current
+                    if(dist === 1) tile.classList.add("is_dist_1")
+                    else if(dist === 2) tile.classList.add("is_dist_2")
+                    else if(dist === 3) tile.classList.add("is_dist_3")
+                    else if(dist === 4) tile.classList.add("is_dist_4")
+                    else if(dist === 5) tile.classList.add("is_dist_5")
+                    else tile.classList.add("is_dist_far")
+                }
+            }
+
+            if(lane_drill_beam_el){
+                if(current < total){
+                    const keyEl = Get_Lane_Key_Element(target[current])
+                    if(keyEl){
+                        const stageRect = lane_drill_stage_el.getBoundingClientRect()
+                        const keyRect = keyEl.getBoundingClientRect()
+                        const beamLeft = Math.round((keyRect.left - stageRect.left) + (keyRect.width - LANE_TILE_SIZE) / 2)
+                        const beamTop = (LANE_VISIBLE_ROWS - 1) * LANE_ROW_H + Math.round((LANE_ROW_H - LANE_TILE_SIZE) / 2)
+                        const beamHeight = Math.max(48, Math.round(keyRect.top - stageRect.top - beamTop + 8))
+                        lane_drill_beam_el.style.left = beamLeft + "px"
+                        lane_drill_beam_el.style.top = beamTop + "px"
+                        lane_drill_beam_el.style.height = beamHeight + "px"
+                        lane_drill_beam_el.style.opacity = "1"
+                    }
+                } else {
+                    lane_drill_beam_el.style.opacity = "0"
+                }
+            }
+        }
+
+        function Layout_Lane_Drill(){
+            if(!lane_drill_active || !lane_drill_stage_el || !lane_drill_track_el) return
+            const stageRect = lane_drill_stage_el.getBoundingClientRect()
+            const total = target.length
+            lane_drill_track_el.style.height = (total * LANE_ROW_H) + "px"
+
+            let firstTileLeft = 0
+            for(let i = 0; i < lane_drill_tiles.length; i++){
+                const tile = lane_drill_tiles[i]
+                const keyEl = Get_Lane_Key_Element(target[i])
+                let leftPx = Math.round((stageRect.width - LANE_TILE_SIZE) / 2)
+                if(keyEl){
+                    const keyRect = keyEl.getBoundingClientRect()
+                    leftPx = Math.round((keyRect.left - stageRect.left) + (keyRect.width - LANE_TILE_SIZE) / 2)
+                }
+                const topPx = (total - 1 - i) * LANE_ROW_H + Math.round((LANE_ROW_H - LANE_TILE_SIZE) / 2)
+                tile.style.left = leftPx + "px"
+                tile.style.top = topPx + "px"
+                if(i === 0) firstTileLeft = leftPx
+            }
+
+            if(lane_drill_start_hint_el){
+                lane_drill_start_hint_el.style.left = (firstTileLeft + LANE_TILE_SIZE + 12) + "px"
+                lane_drill_start_hint_el.style.top = ((LANE_VISIBLE_ROWS - 1) * LANE_ROW_H + 14) + "px"
+            }
+
+            Update_Lane_Drill_View()
+        }
+
+        function Render_Lane_Drill_Stage(stage){
+            lane_drill_active = true
+            lane_drill_finishing = false
+            lane_drill_tiles = []
+
+            const kb_wrap_el = document.getElementById("live_keyboard")
+            if(kb_wrap_el){
+                kb_wrap_el.style.display = ""
+                kb_wrap_el.classList.remove("kb_hidden")
+            }
+            const kb_toggle_el = document.getElementById("kb_toggle_btn")
+            if(kb_toggle_el) kb_toggle_el.style.display = "none"
+            const hint_el = document.querySelector(".game_input_hint")
+            if(hint_el) hint_el.style.display = "none"
+
+            const container = document.getElementById("game_char_container")
+            if(!container) return
+            container.style.display = "block"
+            container.style.width = "100%"
+            container.style.maxWidth = "820px"
+            container.style.margin = "8px auto 0"
+            container.style.padding = "0"
+            container.style.border = "none"
+            container.style.background = "transparent"
+            container.style.boxShadow = "none"
+            container.style.overflow = "visible"
+
+            const stageEl = document.createElement("div")
+            stageEl.className = "lane_drill_stage"
+            stageEl.innerHTML =
+                '<div class="lane_drill_rows">' +
+                    '<div class="lane_drill_row_bg row_0"></div>' +
+                    '<div class="lane_drill_row_bg row_1"></div>' +
+                    '<div class="lane_drill_row_bg row_2"></div>' +
+                    '<div class="lane_drill_row_bg row_3"></div>' +
+                    '<div class="lane_drill_row_bg row_4"></div>' +
+                    '<div class="lane_drill_row_bg row_active"></div>' +
+                '</div>'
+
+            const beamEl = document.createElement("div")
+            beamEl.className = "lane_drill_beam"
+            stageEl.appendChild(beamEl)
+
+            const viewportEl = document.createElement("div")
+            viewportEl.className = "lane_drill_viewport"
+
+            const trackEl = document.createElement("div")
+            trackEl.className = "lane_drill_track"
+
+            target.split("").forEach(function(ch){
+                const tile = document.createElement("div")
+                tile.className = "lane_drill_tile"
+                tile.textContent = (ch === " " || ch === "\u3000") ? "␣" : ch
+                trackEl.appendChild(tile)
+                lane_drill_tiles.push(tile)
+            })
+
+            viewportEl.appendChild(trackEl)
+            stageEl.appendChild(viewportEl)
+
+            let startHintEl = null
+            if(stage && stage.show_start_hint === true){
+                startHintEl = document.createElement("div")
+                startHintEl.className = "lane_drill_start_hint"
+                startHintEl.textContent = "開始輸入"
+                stageEl.appendChild(startHintEl)
+            }
+
+            container.appendChild(stageEl)
+
+            lane_drill_stage_el = stageEl
+            lane_drill_track_el = trackEl
+            lane_drill_beam_el = beamEl
+            lane_drill_start_hint_el = startHintEl
+
+            requestAnimationFrame(function(){
+                Layout_Lane_Drill()
+                setTimeout(Layout_Lane_Drill, 60)
+            })
+            if(document.fonts && document.fonts.ready){
+                document.fonts.ready.then(function(){
+                    if(lane_drill_active) Layout_Lane_Drill()
+                })
+            }
+        }
+
+        window.addEventListener("resize", function(){
+            if(lane_drill_active) Layout_Lane_Drill()
+        })
 
         function Init() {
 
@@ -3601,6 +3752,16 @@
             boxes = []
             box_to_char_idx = []
             target1_highlight_valid = false
+            lane_drill_active = false
+            lane_drill_finishing = false
+            lane_drill_tiles = []
+            lane_drill_track_el = null
+            lane_drill_beam_el = null
+            lane_drill_stage_el = null
+            lane_drill_start_hint_el = null
+
+            const reset_hint_el = document.querySelector(".game_input_hint")
+            if(reset_hint_el) reset_hint_el.style.display = ""
 
             const reset_target_box = document.getElementById("game_stage_target1")
             if(reset_target_box){
@@ -3620,6 +3781,11 @@
                 if(game_retry_fixed_btn) game_retry_fixed_btn.style.display = "none"
 
                 Render_Tutorial_Stage(stage, stageId, game_char_container)
+                Update_Stage_Progress_Bar(0, 0)
+            }
+
+            else if(stage.mode === "lane_drill"){
+                Render_Lane_Drill_Stage(stage)
             }
 
             else if(stage.name === "章節驗收" && stage.type === "注音練習"){
@@ -3800,6 +3966,7 @@
         function ShowResult() {
 
             game_over = true
+            Update_Stage_Progress_Bar(0, 0)
             const kb_wrap_end = document.getElementById("live_keyboard")
             if(kb_wrap_end) kb_wrap_end.classList.add("kb_hidden")
 
@@ -3848,7 +4015,7 @@
                 alert("偵測到非鍵盤／語音輸入（實體按鍵次數過低），本次成績不計入排行榜與統計。")
             }
 
-            if(!voice_suspect && (stage.name === "章節驗收" || stage.name === "精熟度測試" || stage.type === "基礎輸入" || stage.type === "速度挑戰" || stage.type === "綜合練習") && (!Is_Box_Input_Stage(stage) || stage_is_passed)){
+            if(!voice_suspect && Is_Leaderboard_Stage(stage) && (!Is_Box_Input_Stage(stage) || stage_is_passed)){
                 wpm_sum += wpm;
                 wpm_times += 1;
                 localStorage.setItem("wpm_sum", wpm_sum)
@@ -3861,7 +4028,7 @@
             let acc_sum = Number(localStorage.getItem("acc_sum")) || 0;
             let acc_times = Number(localStorage.getItem("acc_times")) || 0;
 
-            if(!voice_suspect && (stage.name === "章節驗收" || stage.name === "精熟度測試" || stage.type === "基礎輸入" || stage.type === "速度挑戰" || stage.type === "綜合練習")){
+            if(!voice_suspect && Is_Leaderboard_Stage(stage)){
 
                 if(!Is_Box_Input_Stage(stage) || stage_is_passed){
                     acc_sum += acc;
@@ -3875,7 +4042,7 @@
                 }
             }
 
-            const counts_for_leaderboard = !voice_suspect && (stage.name === "章節驗收" || stage.name === "精熟度測試" || stage.type === "基礎輸入" || stage.type === "速度挑戰" || stage.type === "綜合練習") && (!Is_Box_Input_Stage(stage) || stage_is_passed)
+            const counts_for_leaderboard = !voice_suspect && Is_Leaderboard_Stage(stage) && (!Is_Box_Input_Stage(stage) || stage_is_passed)
 
                         const is_pure_tutorial_stage = (stage.type === "基本介紹" || stage.id === "1-8-1" || stage.id === "2-1-0")
             const counts_for_accumulation = !voice_suspect && !is_pure_tutorial_stage && target_get > 0 && (!Is_Box_Input_Stage(stage) || stage_is_passed)
@@ -3883,8 +4050,8 @@
             if(counts_for_leaderboard){
 
                 const raw_stats = Is_Box_Input_Stage(stage)
-                    ? { correct: target_get, correction_count: wrong_key_times, duration_seconds: Math.round(timeUsed) }
-                    : { correct: target_get, wrong: wrong_key_times, duration_seconds: Math.round(timeUsed) }
+                    ? { correct: target_get, correction_count: wrong_key_times, duration_seconds: Math.max(0.5, Number(timeUsed.toFixed(2))) }
+                    : { correct: target_get, wrong: wrong_key_times, duration_seconds: Math.max(0.5, Number(timeUsed.toFixed(2))) }
 
                 if(integrity_snap){
                     Object.assign(raw_stats, integrity_snap)
@@ -4343,6 +4510,60 @@
             if(key_intro_active) return
             if(time_up) return
             if(game_over) return
+
+            if(lane_drill_active){
+                if(lane_drill_finishing || target === "" || current >= target.length) return
+                if(event.ctrlKey || event.metaKey || event.altKey) return
+                const NON_LANE_KEYS = ["Shift", "Control", "Alt", "Meta", "CapsLock", "Tab", "Escape", "Backspace", "Delete", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
+                if(NON_LANE_KEYS.includes(event.key) || /^F([1-9]|1[0-9]|2[0-4])$/.test(event.key)) return
+
+                const pressedKey = Resolve_Lane_Key_From_Event(event)
+                if(!pressedKey || bopomofo[pressedKey] === undefined) return
+                if(pressedKey === " " || pressedKey === "Enter") event.preventDefault()
+
+                if(lane_drill_start_hint_el) lane_drill_start_hint_el.classList.add("is_hidden")
+                if(!isRunning){
+                    isRunning = true
+                    startTime = Date.now()
+                    Start_Timer()
+                }
+
+                const tile = lane_drill_tiles[current]
+                const isRight = (target[current] === bopomofo[pressedKey])
+                if(isRight){
+                    Flash_Keyboard_Key(pressedKey, true)
+                    if(pressedKey === " ") Play_Space_Sound()
+                    else if(pressedKey === "Enter") Play_Enter_Sound()
+                    else Play_Correct_Sound()
+                    if(tile){
+                        tile.innerHTML = LANE_CHECK_SVG
+                        tile.classList.add("is_correct")
+                    }
+                    target_get++
+                } else {
+                    Flash_Keyboard_Key(pressedKey, false)
+                    Play_Wrong_Sound()
+                    wrong_key_times++
+                    if(target[current]) stage_mistake_map[target[current]] = (stage_mistake_map[target[current]] || 0) + 1
+                    if(tile){
+                        tile.innerHTML = LANE_CROSS_SVG
+                        tile.classList.add("is_wrong")
+                    }
+                }
+
+                current++
+                Update_Lane_Drill_View()
+                Sync_Live_Keyboard()
+                Update_Stage_Progress_Bar(current, target.length)
+
+                if(current >= target.length){
+                    lane_drill_finishing = true
+                    setTimeout(function(){
+                        ShowResult()
+                    }, 200)
+                }
+                return
+            }
 
             if (target === "" || boxes.length === 0) return
 
