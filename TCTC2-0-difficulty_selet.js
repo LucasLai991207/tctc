@@ -120,12 +120,20 @@ function Show_difficulty_selector(){
     document.body.style.overflow = "hidden"
 }
 
+function Select_First_Chapter(diffKey){
+    const first = Level_Data[diffKey] && Level_Data[diffKey].chapter && Level_Data[diffKey].chapter[0]
+    if(!first) return
+    const firstEl = document.getElementById(`chapter-${first.id}`)
+    if(firstEl && typeof select_chapter === "function") select_chapter(firstEl)
+}
+
 function Difficulty_Choose_Easy(){
     localStorage.setItem("tctc2.0-saved_difficulty", "easy")
 
     difficulty = 1
     Save_and_HighLight("easy")
     render_chapter("easy")
+    Select_First_Chapter("easy")
     render_stage("easy", Level_Data['easy'].chapter[0])
 }
 
@@ -135,6 +143,7 @@ function Difficulty_Choose_Medium(){
     difficulty = 2
     Save_and_HighLight("medium")
     render_chapter("medium")
+    Select_First_Chapter("medium")
     render_stage("medium", Level_Data['medium'].chapter[0])
 
 }
@@ -145,6 +154,7 @@ function Difficulty_Choose_Hard(){
     difficulty = 3
     Save_and_HighLight("hard")
     render_chapter("hard")
+    Select_First_Chapter("hard")
     render_stage("hard", Level_Data['hard'].chapter[0])
 
 
