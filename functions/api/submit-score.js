@@ -62,9 +62,9 @@ function validateScoreNumbers(wpm, acc, raw) {
         }
     }
     if (raw && typeof raw.duration_seconds === "number" && raw.duration_seconds > 0 && typeof raw.correct === "number") {
-        // 寬鬆上限防明顯偽造：每分鐘正確字元不應遠超 WPM 合理範圍
+        // 寬鬆上限防明顯偽造：單鍵節奏模式 3 鍵＝1 字，高手短衝可達 700+ 鍵/分，門檻設 900 防誤殺
         const cpm = (raw.correct / raw.duration_seconds) * 60;
-        if (wpm > 40 && raw.correct > 0 && cpm > 600) {
+        if (wpm > 40 && raw.correct > 0 && cpm > 900) {
             return "IMPLAUSIBLE_SPEED";
         }
     }

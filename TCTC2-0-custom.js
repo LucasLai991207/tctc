@@ -245,6 +245,20 @@ function cus_format_time(totalSeconds){
     return `${mm}:${ss}`
 }
 
+function cus_update_nav_progress(done, total, active){
+    const rail = document.getElementById("tctc_nav_progress_rail")
+    const fill = document.getElementById("tctc_nav_progress_fill")
+    if(!rail || !fill) return
+    if(!active || !total || total <= 0){
+        rail.classList.remove("is_active")
+        fill.style.width = "0%"
+        return
+    }
+    const pct = Math.max(0, Math.min(100, (done / total) * 100))
+    rail.classList.add("is_active")
+    fill.style.width = pct.toFixed(2) + "%"
+}
+
 function CUS_Start(text){
     cus_target_text = text
     cus_start_time = null
@@ -273,6 +287,7 @@ function CUS_Start(text){
     cus_setup_section.classList.add("is_hidden")
     cus_result_window.classList.add("is_hidden")
     cus_practice_section.classList.remove("is_hidden")
+    cus_update_nav_progress(0, cus_target_text.length, true)
 
     cus_auto_grow_textarea()
     cus_input_textarea.focus()
@@ -356,6 +371,7 @@ function cus_on_input(event){
     cus_recompute_alignment()
     cus_update_display()
     cus_update_live_stats()
+    cus_update_nav_progress(cus_alignment ? cus_alignment.targetPointer : 0, cus_target_text.length, true)
     cus_auto_grow_textarea()
 
     if(event && event.isComposing) return
@@ -444,6 +460,7 @@ function cus_finish(){
         ]
     }
 
+    cus_update_nav_progress(cus_target_text.length, cus_target_text.length, true)
     cus_result_window.classList.remove("is_hidden")
 }
 
@@ -457,6 +474,7 @@ function CUS_Back_To_Setup(){
     cus_practice_section.classList.add("is_hidden")
     cus_setup_section.classList.remove("is_hidden")
     cus_started = false
+    cus_update_nav_progress(0, 0, false)
 
     if(cus_setup_textarea){
         cus_setup_textarea.value = cus_target_text

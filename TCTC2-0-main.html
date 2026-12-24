@@ -500,17 +500,28 @@
                 if(nameEl && nameEl.firstChild && nameEl.firstChild.nodeType === 3){
                     nameEl.firstChild.nodeValue = nameEl.firstChild.nodeValue.replace(/^\s*-\s*/, "")
                 }
-                // 把 7 顆難度星改標為明確文字「難度 Lv.X」，與頁首「通關星數 0/225（每關 3 星）」清楚區隔
+                // 把 7 格難度星（★/☆，含全空教學關卡 ☆☆☆☆☆☆☆）逐字轉為同色同寬靠右填滿的金色菱形 SVG
                 const diffEl = card.querySelector(".main_lobby_map_stage_difficulty_star")
                 if(diffEl && !diffEl.dataset.normalized){
-                    const rawStars = diffEl.textContent || ""
-                    const filledCount = (rawStars.match(/★/g) || []).length
-                    if(filledCount > 0){
-                        diffEl.textContent = "難度 " + filledCount + "/7"
-                        diffEl.title = "關卡難度等級：" + filledCount + " / 7（與每關 3 顆過關星評價分開計算）"
-                        diffEl.style.fontSize = "0.72rem"
-                        diffEl.style.letterSpacing = "0.02em"
-                        diffEl.style.opacity = "0.72"
+                    const rawText = diffEl.textContent || ""
+                    if(/[★☆]/.test(rawText)){
+                        const filledCount = (rawText.match(/★/g) || []).length
+                        let diamondsHtml = ""
+                        for(const ch of rawText){
+                            if(ch === "★"){
+                                diamondsHtml += '<svg viewBox="0 0 16 16" aria-hidden="true" style="width:0.92em;height:0.92em;display:block;flex:0 0 auto;"><polygon points="8,1.5 14.5,8 8,14.5 1.5,8" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>'
+                            } else if(ch === "☆"){
+                                diamondsHtml += '<svg viewBox="0 0 16 16" aria-hidden="true" style="width:0.92em;height:0.92em;display:block;flex:0 0 auto;"><polygon points="8,1.5 14.5,8 8,14.5 1.5,8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+                            }
+                        }
+                        diffEl.innerHTML = diamondsHtml
+                        diffEl.style.display = "inline-flex"
+                        diffEl.style.alignItems = "center"
+                        diffEl.style.gap = "2px"
+                        diffEl.style.verticalAlign = "middle"
+                        const label = filledCount > 0 ? ("關卡難度：" + filledCount + " 階") : "教學關卡（基礎引導）"
+                        diffEl.title = label
+                        diffEl.setAttribute("aria-label", label)
                     }
                     diffEl.dataset.normalized = "1"
                 }
