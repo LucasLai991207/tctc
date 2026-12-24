@@ -4118,6 +4118,17 @@
                 ? "未過關"
                 : (resultStars === 3 ? "完美通關" : (resultStars === 2 ? "表現優秀" : "關卡通過"))
 
+            if(!is_pure_tutorial_stage && !voice_suspect && stage && stage.id){
+                try {
+                    const playCounts = JSON.parse(localStorage.getItem("tctc2.0-stage_play_counts")) || {}
+                    playCounts[stage.id] = (Number(playCounts[stage.id]) || 0) + 1
+                    localStorage.setItem("tctc2.0-stage_play_counts", JSON.stringify(playCounts))
+                    if(playCounts[stage.id] >= 10 && typeof ACHV_Record_Secret_Unlock === "function"){
+                        ACHV_Record_Secret_Unlock("secret_stage_grinder")
+                    }
+                } catch(e){}
+            }
+
             if(stage_is_passed && typeof ACHV_Record_Secret_Unlock === "function"){
                 const curHour = new Date().getHours()
                 if(curHour >= 2 && curHour < 5) ACHV_Record_Secret_Unlock("secret_night_owl")

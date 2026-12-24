@@ -44,7 +44,7 @@ const VALID_ACHV_KEYS = new Set([
     "wpm", "wpm_streak", "acc", "perfect", "acc_streak",
     "total_chars", "online_time", "page_views", "popularity",
     "secret_flawless_marathon", "secret_hard_perfect", "secret_battle_flawless",
-    "secret_night_owl", "secret_streak_freeze"
+    "secret_night_owl", "secret_streak_freeze", "secret_stage_grinder"
 ]);
 
 export async function onRequestPost(context) {
