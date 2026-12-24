@@ -61,31 +61,48 @@ function Stop_Any_Tutorial_Interactive(){
     }
 }
 
-// 畫出目前索引指到的那個畫面：內容 + 上一頁/下一頁（或完成教學）按鈕 + 互動練習
+// 畫出目前索引指到的那個畫面：內容 + 頂部精簡返回（僅需對照頁顯示）+ 互動練習
 function Render_Tutorial_Screen(){
     Stop_Any_Tutorial_Interactive()
 
     const screen = TUT_screens[TUT_idx]
     const is_last = TUT_idx === TUT_screens.length - 1
-    const can_prev = TUT_idx > 0
+    const can_prev = TUT_idx > 0 && !!screen.prev_label
     const unlocked = TUT_completed[TUT_idx]
+    const is_auto_finish = !!(screen.interactive && screen.interactive.auto_finish && is_last)
 
-    const nav_buttons_html = `
-        ${can_prev ? `<button type="button" class="tut_nav_btn tut_nav_secondary" onclick="Tutorial_Prev_Screen()">← 上一頁</button>` : ``}
-        ${is_last
-            ? `<button type="button" id="tut_next_btn" class="tut_nav_btn tut_nav_primary" onclick="Tutorial_Finish_Stage()" style="${unlocked ? '' : 'display:none;'}">完成教學 ✓</button>`
-            : `<button type="button" id="tut_next_btn" class="tut_nav_btn tut_nav_primary" onclick="Tutorial_Next_Screen()" style="${unlocked ? '' : 'display:none;'}">下一頁 →</button>`
+    const kb_wrap_el = document.getElementById("live_keyboard")
+    if(kb_wrap_el){
+        const hide_kb_for_stage = TUT_current_stageId === "1-8-1"
+        if(hide_kb_for_stage){
+            kb_wrap_el.classList.add("kb_hidden")
+            kb_wrap_el.style.display = "none"
+        } else {
+            kb_wrap_el.style.display = ""
+            kb_wrap_el.classList.remove("kb_hidden")
         }
-    `
+    }
+
+    const show_nav_row = !is_auto_finish
+    const nav_row_html = show_nav_row ? `
+            <div class="tut_nav_row" id="tut_nav_row" style="${unlocked ? '' : 'display:none;'}">
+                ${is_last
+                    ? `<button type="button" id="tut_next_btn" class="tut_nav_btn tut_nav_primary" onclick="Tutorial_Finish_Stage()">完成教學 ✓</button>`
+                    : `<button type="button" id="tut_next_btn" class="tut_nav_btn tut_nav_primary" onclick="Tutorial_Next_Screen()">下一頁 →</button>`
+                }
+            </div>
+    ` : ``
 
     TUT_container.innerHTML = `
         <div class="tut_shell">
-            <div class="tut_page_indicator">${TUT_idx + 1} / ${TUT_screens.length}</div>
-            ${screen.html}
-            ${(screen.interactive && !unlocked) ? `<p id="tut_gate_hint" class="tut_gate_hint">完成練習即可繼續</p>` : ``}
-            <div class="tut_nav_row">
-                ${nav_buttons_html}
+            <div class="tut_top_meta_row">
+                ${can_prev ? `<button type="button" class="tut_prev_link" onclick="Tutorial_Prev_Screen()">${screen.prev_label}</button>` : `<span class="tut_prev_spacer"></span>`}
+                <div class="tut_page_indicator">${TUT_idx + 1} / ${TUT_screens.length}</div>
+                <span class="tut_prev_spacer"></span>
             </div>
+            ${screen.html}
+            ${(screen.interactive && !unlocked && !is_auto_finish) ? `<p id="tut_gate_hint" class="tut_gate_hint">完成練習即可繼續</p>` : ``}
+            ${nav_row_html}
         </div>
     `
 
@@ -186,9 +203,16 @@ function Mount_Tutorial_Interactive(screen){
 
     function On_Interactive_Done(){
         TUT_completed[TUT_idx] = true
+        const is_last = TUT_idx === TUT_screens.length - 1
+        if(config.auto_finish && is_last){
+            Tutorial_Finish_Stage()
+            return
+        }
+        const navRow = document.getElementById("tut_nav_row")
         const btn = document.getElementById("tut_next_btn")
         const hint = document.getElementById("tut_gate_hint")
-        if(hint) hint.textContent = config.done_text || "完成了，可以繼續囉！🎉"
+        if(hint) hint.textContent = config.done_text || "完成了，可以繼續囉！"
+        if(navRow) navRow.style.display = "flex"
         if(btn) btn.style.display = "flex"
     }
 

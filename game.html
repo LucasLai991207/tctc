@@ -1865,7 +1865,47 @@
         let key_intro_render_target = null    // 【新增】這次要把教學步驟畫在哪個容器；null 代表用預設的 game_char_container（整頁教學關新按鍵）
         let key_intro_is_inline = false       // 【新增】true 代表這是「教學說明頁內嵌的互動練習」（1-0-1 / 1-8-1 / 2-1-0 等），
                                                // 跟正式關卡教新鍵的整頁流程分開處理收尾動作（不用還原鍵盤開關按鈕等頁面元件）
-        let key_intro_title = "新按鍵教學"     // 【新增】這次練習要顯示的標題文字，inline 模式可以自訂（例如「標點符號練習」）
+        let key_intro_title = "新按鍵教學"
+        let key_intro_transitioning = false
+        let key_intro_advance_timer = null
+        let key_intro_kb_open = false
+        const KI_KB_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h.01M12 13h.01M16 13h.01M7 16h10"/></svg>'
+
+        function Sync_Key_Intro_Keyboard_Visibility(){
+            const kb_wrap_el = document.getElementById("live_keyboard")
+            if(kb_wrap_el){
+                if(key_intro_kb_open){
+                    kb_wrap_el.style.display = ""
+                    kb_wrap_el.classList.remove("kb_hidden")
+                } else {
+                    kb_wrap_el.classList.add("kb_hidden")
+                    if(key_intro_is_inline) kb_wrap_el.style.display = "none"
+                }
+            }
+            const toggleBtn = document.getElementById("ki_kb_toggle_btn")
+            if(toggleBtn){
+                toggleBtn.innerHTML = KI_KB_ICON_SVG + '<span>' + (key_intro_kb_open ? "隱藏鍵盤" : "找不到按鍵？顯示鍵盤") + '</span>'
+            }
+        }
+
+        function Clear_Key_Intro_Timer(){
+            if(key_intro_advance_timer){
+                clearTimeout(key_intro_advance_timer)
+                key_intro_advance_timer = null
+            }
+            key_intro_transitioning = false
+        }
+
+        function Advance_Key_Intro_Step(){
+            if(!key_intro_active) return
+            Clear_Key_Intro_Timer()
+            key_intro_idx++
+            if(key_intro_idx >= key_intro_keys.length){
+                Finish_Key_Intro()
+            } else {
+                Render_Key_Intro_Step()
+            }
+        }
 
         // 特殊鍵給玩家看的顯示文字（避免直接印出 "↵" 這種不容易懂的符號）
         function Key_Intro_Label(char){
@@ -1918,61 +1958,111 @@
 
         // 畫面上的「按對了 / 再試一次」文字反饋
         function Show_Key_Intro_Feedback(is_correct){
-            const fb = document.getElementById("key_intro_feedback")
             const glyph = document.getElementById("key_intro_glyph")
-            if(!fb) return
+            const statusHint = document.getElementById("ki_wrong_hint")
             if(is_correct){
-                fb.textContent = "✓ 按對了！"
-                fb.className = "key_intro_feedback key_intro_feedback_ok"
-            } else {
-                fb.textContent = "不是這顆，再試一次(可以參考底下小鍵盤)"
-                fb.className = "key_intro_feedback key_intro_feedback_bad"
                 if(glyph){
+                    glyph.classList.remove("is_wrong", "key_intro_glyph_shake")
+                    glyph.classList.add("is_found")
+                }
+                if(statusHint){
+                    statusHint.textContent = "找到了！"
+                    statusHint.classList.remove("is_bad")
+                    statusHint.classList.add("is_ok", "is_visible")
+                }
+            } else {
+                if(statusHint){
+                    statusHint.textContent = key_intro_kb_open
+                        ? "不是這顆，對照下方高亮鍵位再按一次"
+                        : "不是這顆，可以點下方「顯示鍵盤」對照位置"
+                    statusHint.classList.remove("is_ok")
+                    statusHint.classList.add("is_bad", "is_visible")
+                }
+                if(glyph){
+                    glyph.classList.add("is_wrong")
                     glyph.classList.remove("key_intro_glyph_shake")
-                    void glyph.offsetWidth   // 強制 reflow，讓動畫可以重新播放
+                    void glyph.offsetWidth
                     glyph.classList.add("key_intro_glyph_shake")
                 }
             }
         }
 
-        // 畫出教學目前這一步（第幾顆新鍵、要按哪個符號），並把鍵盤上對應的鍵標成金框
         function Render_Key_Intro_Step(){
             const char = key_intro_keys[key_intro_idx]
             const container = key_intro_render_target || document.getElementById("game_char_container")
             if(!container) return
 
+            Clear_Key_Intro_Timer()
+
             const dict_key = Find_Key_For_Zhuyin(char) || char
             const phys_key = Resolve_Physical_Key(dict_key)
-            const modifier_hint = Get_Punct_Modifier_Hint(dict_key)
             const fingerInfo = phys_key ? KB_FINGER_MAP[phys_key] : null
-            const instructionHtml = fingerInfo
-                ? `請使用 <strong class="key_intro_finger_em">${fingerInfo.label}</strong> ${modifier_hint}按下 <strong>${Key_Intro_Label(char)}</strong>`
-                : `請在鍵盤上${modifier_hint}按下這個鍵`
+            const mods = kb_punct_modifier_keys[dict_key] || []
+            const label = Key_Intro_Label(char)
+
+            const eyebrowHtml = fingerInfo
+                ? '請使用 <strong>' + fingerInfo.label + '</strong>：'
+                : '請在鍵盤上找出並操作：'
+
+            let heroHtml = ''
+            if(mods.length > 0){
+                const modCaps = mods.map(function(m){
+                    const mLabel = m === "CtrlLeft" ? "Ctrl" : (m === "ShiftLeft" ? "Shift" : (m === "ArrowDown" ? "↓" : m))
+                    return '<span class="ki_mod_keycap">' + mLabel + '</span>'
+                }).join('<span class="ki_plus">+</span>')
+                heroHtml = '<span>按住</span>' + modCaps + '<span class="ki_plus">+</span><span class="ki_keycap" id="key_intro_glyph">' + label + '</span><span>鍵</span>'
+            } else {
+                heroHtml = '<span>按下</span><span class="ki_keycap" id="key_intro_glyph">' + label + '</span><span>鍵</span>'
+            }
+
+            const stepBadgeHtml = key_intro_keys.length > 1
+                ? '<div class="ki_step_badge">' + key_intro_title + ' · ' + (key_intro_idx + 1) + ' / ' + key_intro_keys.length + '</div>'
+                : ''
 
             if(!key_intro_is_inline){
-                container.removeAttribute("style")
+                container.style.display = "block"
+                container.style.width = "100%"
+                container.style.maxWidth = "780px"
+                container.style.margin = "16px auto 0"
+                container.style.padding = "0"
+                container.style.border = "none"
+                container.style.background = "transparent"
+                container.style.boxShadow = "none"
+                container.style.overflow = "visible"
                 Update_Stage_Progress_Bar(0, 0)
             }
+
             container.innerHTML =
-                '<div class="key_intro_wrap">' +
-                    '<div class="key_intro_progress">' + key_intro_title + ' · ' + (key_intro_idx + 1) + ' / ' + key_intro_keys.length + '</div>' +
-                    '<div class="key_intro_glyph" id="key_intro_glyph">' +
-                        '<span class="key_intro_glyph_main">' + Key_Intro_Label(char) + '</span>' +
+                '<div class="ki_stage' + (key_intro_is_inline ? ' is_inline' : '') + '" id="ki_stage">' +
+                    '<div class="ki_prompt_card">' +
+                        stepBadgeHtml +
+                        '<p class="ki_eyebrow">' + eyebrowHtml + '</p>' +
+                        '<div class="ki_hero_line">' + heroHtml + '</div>' +
+                        '<p class="ki_wrong_hint" id="ki_wrong_hint" aria-live="polite"></p>' +
                     '</div>' +
-                    '<div class="key_intro_hint">' + instructionHtml + '</div>' +
-                    '<div class="key_intro_feedback" id="key_intro_feedback"></div>' +
+                    (key_intro_is_inline ? '' : '<button type="button" class="ki_kb_toggle_btn" id="ki_kb_toggle_btn"></button>') +
                 '</div>'
 
+            const toggleBtn = document.getElementById("ki_kb_toggle_btn")
+            if(toggleBtn){
+                toggleBtn.addEventListener("click", function(){
+                    key_intro_kb_open = !key_intro_kb_open
+                    Sync_Key_Intro_Keyboard_Visibility()
+                })
+            }
+
             Highlight_Key_Intro_Target(dict_key)
+            Sync_Key_Intro_Keyboard_Visibility()
         }
 
-        // 進入互動教學：把平常練習才需要的東西先藏起來，畫出第一步
         function Start_Key_Intro(stage, on_done){
+            Clear_Key_Intro_Timer()
             key_intro_active = true
+            key_intro_kb_open = false
             key_intro_keys = stage.new_keys.slice()
             key_intro_idx = 0
             key_intro_on_done = on_done
-            key_intro_render_target = null   // 用預設的 game_char_container
+            key_intro_render_target = null
             key_intro_is_inline = false
             key_intro_title = "新按鍵教學"
 
@@ -1987,12 +2077,6 @@
             const countdown_btn = document.getElementById("countdown_settings_btn")
             if(countdown_btn) countdown_btn.style.display = "none"
 
-            // 教學一定要看得到鍵盤才有意義，就算玩家平常把鍵盤關掉了，這裡也先強制打開
-            const kb_wrap_el = document.getElementById("live_keyboard")
-            if(kb_wrap_el){
-                kb_wrap_el.style.display = ""
-                kb_wrap_el.classList.remove("kb_hidden")
-            }
             const kb_toggle_el = document.getElementById("kb_toggle_btn")
             if(kb_toggle_el) kb_toggle_el.style.display = "none"
 
@@ -2004,9 +2088,10 @@
             Render_Key_Intro_Step()
         }
 
-        // 教完最後一顆鍵：清掉金框、把畫面交回去給正式的 Init() 流程
         function Finish_Key_Intro(){
+            Clear_Key_Intro_Timer()
             key_intro_active = false
+            key_intro_kb_open = false
             const callback = key_intro_on_done
             const was_inline = key_intro_is_inline
             key_intro_on_done = null
@@ -2022,38 +2107,36 @@
             })
             kb_current_modifier_els = []
 
-            // 【新增】inline 模式（教學說明頁內嵌練習）不去動鍵盤開關按鈕，
-            // 因為那顆按鈕在教學說明頁本來就依 is_tutorial_stage 被隱藏，不該被這裡重新打開
-            if(!was_inline){
+            const kb_wrap_el = document.getElementById("live_keyboard")
+            if(was_inline){
+                if(kb_wrap_el){
+                    kb_wrap_el.classList.add("kb_hidden")
+                    kb_wrap_el.style.display = "none"
+                }
+            } else {
                 const kb_toggle_el = document.getElementById("kb_toggle_btn")
                 if(kb_toggle_el) kb_toggle_el.style.display = ""
+                if(kb_wrap_el){
+                    kb_wrap_el.style.display = ""
+                    kb_wrap_el.classList.toggle("kb_hidden", !kb_visible)
+                }
             }
 
             if(typeof callback === "function") callback()
         }
 
-        // ===== 【新增】教學說明頁內嵌互動練習 =====
-        // 跟 Start_Key_Intro 共用同一套 key_intro_* 狀態機／鍵盤反饋／判斷邏輯，
-        // 差別只在於：不是整頁接管（不隱藏計時器、再試一次等頁面元件——那些教學說明頁本來就沒顯示），
-        // 而是把每一步的畫面畫進呼叫端指定的 container_el 裡，教完呼叫 on_done。
         function Start_Inline_Key_Practice(container_el, keys, on_done, title){
             if(!container_el || !keys || keys.length === 0) return
 
+            Clear_Key_Intro_Timer()
             key_intro_active = true
+            key_intro_kb_open = true
             key_intro_keys = keys.slice()
             key_intro_idx = 0
             key_intro_on_done = on_done
             key_intro_render_target = container_el
             key_intro_is_inline = true
             key_intro_title = title || "互動練習"
-
-            // 教學一定要看得到鍵盤，不管平常開關偏好、也不管這是教學說明頁（預設會把鍵盤整組隱藏），
-            // 這裡強制打開，讓玩家可以對照鍵盤位置
-            const kb_wrap_el = document.getElementById("live_keyboard")
-            if(kb_wrap_el){
-                kb_wrap_el.style.display = ""
-                kb_wrap_el.classList.remove("kb_hidden")
-            }
 
             Render_Key_Intro_Step()
         }
@@ -2263,22 +2346,19 @@
                     kb_current_el = null
                 }
                 if(typeof Sync_Finger_Guide === "function") Sync_Finger_Guide(null)
-                finger_quiz_container.innerHTML =
-                    '<div style="text-align:center; padding:0.8rem 0;">' +
-                        '<div style="color:var(--accent-gold); font-size:1.1rem; font-weight:600; margin-bottom:1rem;">測驗完成！答對 ' + finger_quiz_correct + ' / ' + finger_quiz_items.length + ' 題</div>' +
-                        '<button type="button" class="tut_demo_pill" onclick="Start_Finger_Quiz(finger_quiz_container, ' + finger_quiz_items.length + ')">再測一次</button>' +
-                    '</div>'
                 if(typeof finger_quiz_on_done === "function") finger_quiz_on_done()
                 return
             }
             const item = finger_quiz_items[finger_quiz_idx]
             const glyph = bopomofo[item.key]
             finger_quiz_container.innerHTML =
-                '<div class="key_intro_wrap">' +
-                    '<div class="key_intro_progress">手指小測驗　' + (finger_quiz_idx + 1) + ' / ' + finger_quiz_items.length + '</div>' +
-                    '<div class="key_intro_glyph" id="finger_quiz_glyph">' + glyph + '</div>' +
-                    '<div class="key_intro_hint">這個符號該用哪根手指？直接按下對應的鍵作答</div>' +
-                    '<div class="key_intro_feedback" id="finger_quiz_feedback"></div>' +
+                '<div class="ki_stage is_inline">' +
+                    '<div class="ki_prompt_card">' +
+                        '<div class="ki_step_badge">手指小測驗 · ' + (finger_quiz_idx + 1) + ' / ' + finger_quiz_items.length + '</div>' +
+                        '<p class="ki_eyebrow">想一下該用哪根手指，再直接敲下鍵盤：</p>' +
+                        '<div class="ki_hero_line"><span>按下</span><span class="ki_keycap" id="finger_quiz_glyph">' + glyph + '</span><span>鍵</span></div>' +
+                        '<p class="ki_wrong_hint" id="finger_quiz_feedback" aria-live="polite"></p>' +
+                    '</div>' +
                 '</div>'
 
             if(kb_current_el){
@@ -2299,11 +2379,8 @@
             if(finger_quiz_idx >= finger_quiz_items.length) return
 
             const item = finger_quiz_items[finger_quiz_idx]
-            let key = event.key
-            // 跟其他監聽一樣，, . 這兩顆物理鍵要用 code 判斷，這裡測驗只考基本注音，一律當一般鍵處理
-            if(event.code === "Comma") key = ","
-            if(event.code === "Period") key = "."
-            if(bopomofo[key] === undefined) return
+            let key = Resolve_Lane_Key_From_Event(event)
+            if(!key || bopomofo[key] === undefined) return
             if(key === " ") event.preventDefault()
 
             const fb = document.getElementById("finger_quiz_feedback")
@@ -2312,13 +2389,22 @@
 
             if(is_correct) finger_quiz_correct++
             if(fb){
-                fb.textContent = (is_correct ? "✓ 答對了！" : "✗ 差一點，") + "正確答案是「" + item.finger + "」"
-                fb.className = "key_intro_feedback " + (is_correct ? "key_intro_feedback_ok" : "key_intro_feedback_bad")
+                fb.textContent = is_correct
+                    ? ("正確！這顆鍵是 " + item.finger)
+                    : ("差一點，這顆鍵應用 " + item.finger)
+                fb.classList.remove("is_ok", "is_bad")
+                fb.classList.add(is_correct ? "is_ok" : "is_bad", "is_visible")
             }
-            if(!is_correct && glyph_el){
-                glyph_el.classList.remove("key_intro_glyph_shake")
-                void glyph_el.offsetWidth
-                glyph_el.classList.add("key_intro_glyph_shake")
+            if(glyph_el){
+                if(is_correct){
+                    glyph_el.classList.remove("is_wrong", "key_intro_glyph_shake")
+                    glyph_el.classList.add("is_found")
+                } else {
+                    glyph_el.classList.add("is_wrong")
+                    glyph_el.classList.remove("key_intro_glyph_shake")
+                    void glyph_el.offsetWidth
+                    glyph_el.classList.add("key_intro_glyph_shake")
+                }
             }
             if(typeof Flash_Keyboard_Key === "function") Flash_Keyboard_Key(item.key, is_correct)
             if(is_correct){
@@ -2332,7 +2418,7 @@
             setTimeout(function(){
                 finger_quiz_awaiting_next = false
                 Render_Finger_Quiz_Round()
-            }, 700)
+            }, 720)
         })
 
         // ===== 【新增】教學說明頁用：把幾顆鍵暫時亮在即時鍵盤上做示範 =====
@@ -2388,13 +2474,14 @@
         document.addEventListener("keydown", function(event){
             if(Is_Blocking_Popup_Open()) return
             if(!key_intro_active) return
+            if(key_intro_transitioning) return
             if(key_intro_idx >= key_intro_keys.length) return
 
             const expected_char = key_intro_keys[key_intro_idx]
+            const dict_key = Find_Key_For_Zhuyin(expected_char) || expected_char
+            const needs_modifier = (kb_punct_modifier_keys[dict_key] || []).length > 0
 
             let key = event.key
-            // 跟正式練習同一套處理：, 和 . 這兩顆物理鍵身兼兩用（一般注音 / 全形標點），
-            // 要看這一步教的是不是全形逗號、句號，才能判斷玩家按下去代表哪個字元
             if(event.code === "Comma"){
                 key = (expected_char === "，") ? "，" : ","
             }
@@ -2402,26 +2489,25 @@
                 key = (expected_char === "。") ? "。" : "."
             }
 
-            if(key === " ") event.preventDefault()      // 空白鍵預設會捲動頁面
-            if(key === "Enter") event.preventDefault()   // 避免觸發其他監聽 Enter 的副作用
+            // 一般非組合鍵（注音／聲調／空白／Enter）：若在注音輸入法下 event.key 回傳 Process，改用實體鍵碼對照
+            if(!needs_modifier && (bopomofo[key] === undefined)){
+                const fallbackKey = Resolve_Lane_Key_From_Event(event)
+                if(fallbackKey) key = fallbackKey
+            }
 
-            // 不在對照表裡的鍵（Shift / Ctrl / Alt 等功能鍵本身送出的 keydown）直接忽略，不算打錯
+            if(key === " ") event.preventDefault()
+            if(key === "Enter") event.preventDefault()
+
             if(bopomofo[key] === undefined) return
-
-            const dict_key = Find_Key_For_Zhuyin(expected_char) || expected_char
 
             if(bopomofo[key] === expected_char){
                 Flash_Keyboard_Key(dict_key, true)
-                Show_Key_Intro_Feedback(true)
                 if(typeof Play_Correct_Sound === "function") Play_Correct_Sound()
-                key_intro_idx++
-                setTimeout(function(){
-                    if(key_intro_idx >= key_intro_keys.length){
-                        Finish_Key_Intro()
-                    } else {
-                        Render_Key_Intro_Step()
-                    }
-                }, 450)
+                key_intro_transitioning = true
+                Show_Key_Intro_Feedback(true)
+                key_intro_advance_timer = setTimeout(function(){
+                    Advance_Key_Intro_Step()
+                }, 650)
             } else {
                 Flash_Keyboard_Key(dict_key, false)
                 Show_Key_Intro_Feedback(false)

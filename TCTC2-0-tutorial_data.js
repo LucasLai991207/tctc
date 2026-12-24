@@ -50,6 +50,7 @@ const TUTORIAL_DATA = {
                     container_id: "tut101_practice",
                     keys: ["ㄑ", "ㄨ"],
                     title: "基準鍵定位",
+                    auto_finish: true,
                     done_text: "定位完成！以後每次打字都先摸到這兩個凸點再出發。"
                 }
             }
@@ -75,6 +76,7 @@ const TUTORIAL_DATA = {
                 `
             },
             {
+                prev_label: "← 回規則 1",
                 auto_highlight: { keys: ["u", "i", "o", "p", "j", "k", "l", ";", "m", ",", ".", "/", "7", "6", "3", "4"], sequential: false },
                 html: `
                     <h2 class="tut_title">大千式規則 2：韻母在右，聲調在上排</h2>
@@ -100,6 +102,7 @@ const TUTORIAL_DATA = {
                     container_id: "tut102_practice",
                     keys: ["ㄏ", "ㄠ", "ˇ"],
                     title: "大千式節奏體驗",
+                    auto_finish: true,
                     done_text: "很順對吧！掌握左右交替後，速度就會越打越快。"
                 }
             }
@@ -141,7 +144,8 @@ const TUTORIAL_DATA = {
                 interactive: {
                     type: "finger_quiz",
                     container_id: "tut103_quiz",
-                    num_rounds: 5
+                    num_rounds: 5,
+                    auto_finish: true
                 }
             }
         ]
@@ -187,6 +191,7 @@ const TUTORIAL_DATA = {
                 `
             },
             {
+                prev_label: "← 回看選字訣竅",
                 html: `
                     <h2 class="tut_title">選字實戰模擬</h2>
                     <div id="tut191_sim"></div>
@@ -243,18 +248,18 @@ const TUTORIAL_DATA = {
                 `
             },
             {
+                prev_label: "← 回標點速查表",
                 html: `
                     <h2 class="tut_title">標點符號實打練習</h2>
                     <p class="tut_lead">跟著鍵盤上的金框與輔助鍵提示，依序把常用標點各按過一次。</p>
-                    <div class="tut_box">
-                        <div id="tut210_practice"></div>
-                    </div>
+                    <div id="tut210_practice"></div>
                 `,
                 interactive: {
                     type: "inline_key_practice",
                     container_id: "tut210_practice",
                     keys: ["「", "」", "、", "：", "？", "！", "，", "。"],
                     title: "標點符號練習",
+                    auto_finish: true,
                     done_text: "太棒了！常用標點組合鍵都親手按過一遍了。"
                 }
             }
