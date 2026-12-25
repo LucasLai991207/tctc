@@ -8794,75 +8794,106 @@ body.paper_subpage .cls_sort_btn.is_active[data-dir="desc"]::after {
 }
 
 /* ============================================================
-   個人幽靈重播（切換器、石板藍個人游標、結算對決提示）— 沿用站內 CSS 變數
+   個人幽靈設定按鈕、彈窗、石板藍個人游標與結算對決 — 沿用站內 CSS 變數
    ============================================================ */
-body.paper_game .pacer_ghost_switcher {
-    flex-shrink: 0;
-    display: none;
-    align-items: center;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 999px;
-    background: var(--bg-warm);
-    border: 1px solid var(--border-hairline);
-}
-
-body.paper_game .pacer_hud.is_locked .pacer_ghost_switcher {
-    display: none !important;
-}
-
-body.paper_game .pacer_ghost_seg {
-    border: none;
-    background: transparent;
+body.paper_game .ghost_settings_btn {
     color: var(--ink-secondary);
+}
+
+body.paper_game .ghost_settings_btn:hover {
+    border-color: var(--accent-gold);
+    color: var(--ink-primary);
+}
+
+body.paper_game .ghost_settings_btn.is_active {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.16);
+}
+
+body.paper_game .ghost_settings_btn.is_personal_active {
+    border-color: var(--tier-platinum);
+    color: var(--tier-platinum);
+    box-shadow: 0 0 0 2px rgba(var(--tier-platinum-rgb), 0.18);
+}
+
+body.paper_game .ghost_modal {
+    width: min(440px, 92vw);
+}
+
+body.paper_game .ghost_modal_row_col {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+
+body.paper_game .ghost_mode_switch {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+    box-sizing: border-box;
+}
+
+body.paper_game .ghost_mode_switch .mode_toggle_btn {
+    padding: 0.48rem 0.4rem;
+    font-size: 0.84rem;
+    text-align: center;
+}
+
+body.paper_game .ghost_mode_switch .mode_toggle_btn.is_empty_rec:not(.active) {
+    opacity: 0.56;
+}
+
+body.paper_game #ghost_speed_row.is_disabled {
+    opacity: 0.45;
+}
+
+body.paper_game .ghost_speed_switch .mode_toggle_btn {
+    padding: 0.36rem 0.72rem;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+}
+
+body.paper_game .ghost_modal_records {
+    margin-top: 4px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.paper_game .ghost_record_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     font-family: "Noto Sans TC", sans-serif;
-    font-size: 0.74rem;
+    font-size: 0.84rem;
+}
+
+body.paper_game .ghost_record_label {
+    color: var(--ink-secondary);
     font-weight: 600;
-    line-height: 1;
-    padding: 5px 10px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;
-    white-space: nowrap;
+    flex-shrink: 0;
 }
 
-body.paper_game .pacer_ghost_seg:hover:not(:disabled) {
+body.paper_game .ghost_record_val {
     color: var(--ink-primary);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
 }
 
-body.paper_game .pacer_ghost_seg.is_active {
-    background: var(--bg-surface);
-    color: var(--ink-primary);
-    box-shadow: 0 1px 3px rgba(20, 20, 20, 0.08);
+body.paper_game .ghost_record_val.is_muted {
+    color: var(--ink-muted);
+    font-weight: 400;
+    font-size: 0.8rem;
 }
 
-body.paper_game .pacer_ghost_seg.is_empty:not(.is_active) {
-    opacity: 0.52;
-}
-
-body.paper_game .pacer_hud.is_personal .pacer_hud_label {
-    color: var(--tier-platinum);
-}
-
-body.paper_game .pacer_hud.is_personal .pacer_hud_dot {
-    background: var(--tier-platinum);
-}
-
-body.paper_game .pacer_hud.is_personal .pacer_track_ghost_pip {
-    background: var(--tier-platinum);
-    box-shadow: 0 0 0 1px rgba(var(--tier-platinum-rgb), 0.55);
-}
-
-body.paper_game .pacer_hud.is_personal .pacer_hud_delta.is_even {
-    background: rgba(var(--tier-platinum-rgb), 0.14);
-    color: var(--tier-platinum);
-}
-
-body.paper_game .pacer_hud.is_ghost_off .pacer_track {
-    opacity: 0.35;
-}
-
-/* 個人幽靈游標：以石板藍虛線與暖金系統領跑游標清楚區隔 */
+/* 個人幽靈游標：以石板藍虛線與暖金配速計時游標清楚區隔 */
 body.paper_game .ghost_caret_line.is_personal {
     width: 2.5px;
     background: repeating-linear-gradient(
@@ -8904,19 +8935,4 @@ body.paper_game .game_result_ghost_duel.is_best {
     color: var(--accent-gold);
     background: rgba(var(--accent-rgb), 0.14);
     border-color: rgba(var(--accent-rgb), 0.36);
-}
-
-@media (max-width: 720px) {
-    body.paper_game .pacer_hud {
-        flex-wrap: wrap;
-        gap: 8px 10px;
-        padding: 9px 12px;
-    }
-    body.paper_game .pacer_ghost_seg {
-        font-size: 0.7rem;
-        padding: 4px 8px;
-    }
-    body.paper_game .pacer_track {
-        min-width: 120px;
-    }
 }
