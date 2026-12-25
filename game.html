@@ -1107,7 +1107,7 @@
             background-color: rgba(var(--accent-rgb), 0.18) !important;
         }
     </style>
-    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=4">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=5">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7RDBG8PMXQ"></script>
     <script>
@@ -1186,6 +1186,8 @@
 
     <div class="game_timer_wrap">
 
+        <button type="button" class="countdown_settings_btn ghost_settings_btn" id="ghost_settings_btn" title="幽靈設定"><svg class="tctc_ui_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg></button>
+
         <button type="button" class="countdown_settings_btn" id="countdown_settings_btn" title="倒數模式設定"><svg class="tctc_ui_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg></button>
 
         <div class="game_timer" id="game_timer">00：00</div>
@@ -1223,6 +1225,51 @@
             </div>
 
             <p class="countdown_modal_hint" id="countdown_modal_hint"></p>
+        </div>
+    </div>
+
+    <div class="countdown_modal_overlay" id="ghost_modal_overlay">
+        <div class="countdown_modal ghost_modal">
+            <div class="countdown_modal_header">
+                <span class="countdown_modal_title">幽靈設定</span>
+                <button type="button" class="countdown_modal_close" id="ghost_modal_close">&times;</button>
+            </div>
+
+            <p class="countdown_modal_desc">
+                在文章中顯示平滑移動的幽靈游標。可選擇<strong>配速計時</strong>（勻速領跑），或挑戰自己的<strong>上一次</strong>／<strong>個人最佳</strong>重播軌跡。
+            </p>
+
+            <div class="countdown_modal_row ghost_modal_row_col">
+                <span class="countdown_panel_label">幽靈來源</span>
+                <div class="mode_toggle_switch ghost_mode_switch" id="ghost_mode_switch">
+                    <button type="button" class="mode_toggle_btn" data-ghost-mode="off">關閉</button>
+                    <button type="button" class="mode_toggle_btn" data-ghost-mode="timer">配速計時</button>
+                    <button type="button" class="mode_toggle_btn" data-ghost-mode="last">上一次</button>
+                    <button type="button" class="mode_toggle_btn" data-ghost-mode="best">個人最佳</button>
+                </div>
+            </div>
+
+            <div class="countdown_modal_row" id="ghost_speed_row">
+                <span class="countdown_panel_label">個人幽靈倍率</span>
+                <div class="mode_toggle_switch ghost_speed_switch" id="ghost_speed_switch">
+                    <button type="button" class="mode_toggle_btn" data-ghost-speed="1">1.0x</button>
+                    <button type="button" class="mode_toggle_btn" data-ghost-speed="1.05">1.05x</button>
+                    <button type="button" class="mode_toggle_btn" data-ghost-speed="1.1">1.1x</button>
+                </div>
+            </div>
+
+            <div class="ghost_modal_records" id="ghost_modal_records">
+                <div class="ghost_record_row">
+                    <span class="ghost_record_label">上一次</span>
+                    <span class="ghost_record_val" id="ghost_record_last_val">尚無紀錄</span>
+                </div>
+                <div class="ghost_record_row">
+                    <span class="ghost_record_label">個人最佳</span>
+                    <span class="ghost_record_val" id="ghost_record_best_val">尚無紀錄</span>
+                </div>
+            </div>
+
+            <p class="countdown_modal_hint" id="ghost_modal_hint"></p>
         </div>
     </div>
 
@@ -1311,20 +1358,6 @@
             box-shadow: 0px 3px 3px rgba(0, 0, 0, 0.3);
             opacity: 0.8;
             ">
-
-            <div class="pacer_hud" id="pacer_hud" style="display: none;" aria-live="polite">
-                <div class="pacer_ghost_switcher" id="personal_ghost_switcher" role="group" aria-label="個人幽靈模式">
-                    <button type="button" class="pacer_ghost_seg" data-ghost-mode="off">關閉</button>
-                    <button type="button" class="pacer_ghost_seg" data-ghost-mode="last">上次</button>
-                    <button type="button" class="pacer_ghost_seg" data-ghost-mode="best">最佳</button>
-                </div>
-                <div class="pacer_hud_label" id="pacer_hud_label"><span class="pacer_hud_dot" aria-hidden="true"></span><span id="pacer_hud_title">幽靈配速</span></div>
-                <div class="pacer_track" id="pacer_track" aria-hidden="true">
-                    <div class="pacer_track_player_fill" id="pacer_track_player_fill"></div>
-                    <div class="pacer_track_ghost_pip" id="pacer_track_ghost_pip"></div>
-                </div>
-                <div class="pacer_hud_delta" id="pacer_hud_delta">準備開始</div>
-            </div>
 
             <div class="burst_hud" id="burst_hud" style="display: none;" aria-live="polite">
                 <div class="burst_hud_top">
@@ -1549,7 +1582,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
     <script src="TCTC2-0-firebase.js?v=16"></script>
-    <script src="TCTC2-0-ghost_replay.js?v=1"></script>
+    <script src="TCTC2-0-ghost_replay.js?v=2"></script>
     <script src="TCTC2-0-xp_display.js"></script>
 
     <script src="TCTC2-0-auth_ui.js?v=3"></script>
@@ -1882,9 +1915,11 @@
             const overlay = document.getElementById("black_overlay")
             if(overlay && overlay.style.display !== "none" && overlay.style.display !== "") return true
             const countdownOverlay = document.getElementById("countdown_modal_overlay")
-            if(countdownOverlay && countdownOverlay.classList.contains("is_open")) return true
+            if(countdownOverlay && (countdownOverlay.classList.contains("is_open") || countdownOverlay.classList.contains("show"))) return true
+            const ghostOverlay = document.getElementById("ghost_modal_overlay")
+            if(ghostOverlay && (ghostOverlay.classList.contains("is_open") || ghostOverlay.classList.contains("show"))) return true
             const punctOverlay = document.getElementById("game_punct_modal_overlay")
-            if(punctOverlay && punctOverlay.classList.contains("is_open")) return true
+            if(punctOverlay && (punctOverlay.classList.contains("is_open") || punctOverlay.classList.contains("show"))) return true
             return false
         }
         let key_intro_shown_for_stage = false // 這次進到這一關，教學是否已經顯示過（「再試一次」/ 調整WPM 重跑 Init() 時不用再播一次）
@@ -3150,10 +3185,11 @@
         let ghost_char_spans = []
         let ghost_last_hud_ts = 0
 
-        // 個人幽靈重播狀態（僅適用於中文直接輸入關卡，與系統領跑共用單一軌道與游標）
+        // 個人幽靈重播與配速幽靈狀態（極簡呈現：畫面僅留文章內平滑直線游標，設定集中於右上角彈窗）
         let personal_ghost_supported = false
         let personal_ghost_stage_id = ""
         let personal_ghost_mode = "last"
+        let personal_ghost_speed = 1
         let personal_ghost_bundle = { last: null, best: null }
         let personal_ghost_record = null
         let personal_ghost_playing = false
@@ -3162,7 +3198,7 @@
         let personal_ghost_idx = 0
         let personal_ghost_finished = false
         let personal_ghost_recorder = null
-        let personal_ghost_switcher_bound = false
+        let ghost_modal_bound = false
 
         function Get_Ghost_Pacer_Config(stage){
             if(!stage) return { active: false }
@@ -3175,6 +3211,12 @@
             return { active: false }
         }
 
+        function Get_Timer_Ghost_Wpm(stage){
+            if(!stage) return 40
+            if(stage.mode === "pacer") return Number(stage.pacer_wpm) || 40
+            return Number(countdown_wpm) || Get_Stage_Default_Wpm(stage) || 40
+        }
+
         function Is_Personal_Ghost_Supported(stage){
             if(!stage) return false
             if(stage.mode === "burst_rush") return false
@@ -3183,10 +3225,17 @@
         }
 
         function Resolve_Personal_Ghost_Record(mode, bundle){
-            if(!bundle || mode === "off") return null
+            if(!bundle || (mode !== "last" && mode !== "best")) return null
             if(mode === "best") return bundle.best || null
-            if(mode === "last") return bundle.last || null
-            return null
+            return bundle.last || null
+        }
+
+        function Format_Ghost_Duration(ms){
+            const sec = Math.max(0.1, (Number(ms) || 0) / 1000)
+            if(sec < 60) return sec.toFixed(1) + " 秒"
+            const mins = Math.floor(sec / 60)
+            const rem = (sec - mins * 60).toFixed(1)
+            return `${mins} 分 ${rem} 秒`
         }
 
         function Stop_Ghost_Pacer(){
@@ -3227,10 +3276,11 @@
                 ghost_caret_el.parentNode.removeChild(ghost_caret_el)
             }
             ghost_caret_el = null
-            const hud = document.getElementById("pacer_hud")
-            if(hud){
-                hud.style.display = "none"
-                hud.classList.remove("is_personal", "is_locked", "is_ghost_off")
+
+            const ghostBtn = document.getElementById("ghost_settings_btn")
+            if(ghostBtn){
+                ghostBtn.style.display = "none"
+                ghostBtn.classList.remove("is_active", "is_personal_active")
             }
             const duelEl = document.getElementById("game_result_ghost_duel")
             if(duelEl){
@@ -3240,6 +3290,19 @@
         }
 
         function Get_Active_Visual_Ghost(){
+            if(personal_ghost_mode === "off") return null
+            if(personal_ghost_mode === "timer"){
+                const stage = typeof FindStage === "function" ? FindStage(stageId) : null
+                if(!ghost_pacer_active && !personal_ghost_supported) return null
+                return {
+                    kind: "system",
+                    mode: ghost_pacer_mode || "timer",
+                    pos: ghost_pacer_pos,
+                    idx: ghost_pacer_idx,
+                    finished: ghost_pacer_finished,
+                    wpm: ghost_pacer_wpm || Get_Timer_Ghost_Wpm(stage)
+                }
+            }
             if(personal_ghost_playing && personal_ghost_record){
                 return {
                     kind: "personal",
@@ -3248,16 +3311,6 @@
                     idx: personal_ghost_idx,
                     finished: personal_ghost_finished,
                     wpm: personal_ghost_record.wpm
-                }
-            }
-            if(ghost_pacer_active){
-                return {
-                    kind: "system",
-                    mode: ghost_pacer_mode,
-                    pos: ghost_pacer_pos,
-                    idx: ghost_pacer_idx,
-                    finished: ghost_pacer_finished,
-                    wpm: ghost_pacer_wpm
                 }
             }
             return null
@@ -3296,151 +3349,191 @@
             ghost_caret_el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`
         }
 
-        function Refresh_Personal_Ghost_Controls(){
-            const hud = document.getElementById("pacer_hud")
-            const switcher = document.getElementById("personal_ghost_switcher")
-            const titleEl = document.getElementById("pacer_hud_title")
-            const labelEl = document.getElementById("pacer_hud_label")
-            if(!hud) return
+        function Sync_Ghost_Modal_Fields(){
+            const stage = typeof FindStage === "function" ? FindStage(stageId) : null
+            const modeBtns = document.querySelectorAll("#ghost_mode_switch .mode_toggle_btn")
+            modeBtns.forEach(function(btn){
+                const m = btn.getAttribute("data-ghost-mode")
+                const isActive = m === personal_ghost_mode
+                const isMissing = (m === "last" && !personal_ghost_bundle.last) || (m === "best" && !personal_ghost_bundle.best)
+                btn.classList.toggle("active", isActive)
+                btn.classList.toggle("is_empty_rec", isMissing)
+            })
 
-            personal_ghost_record = Resolve_Personal_Ghost_Record(personal_ghost_mode, personal_ghost_bundle)
-            personal_ghost_playing = Boolean(personal_ghost_supported && personal_ghost_record)
-
-            const vis = Get_Active_Visual_Ghost()
-            const hasAnyReplay = Boolean(personal_ghost_bundle && (personal_ghost_bundle.last || personal_ghost_bundle.best))
-
-            if(switcher){
-                switcher.style.display = personal_ghost_supported ? "inline-flex" : "none"
-                const btns = switcher.querySelectorAll(".pacer_ghost_seg")
-                btns.forEach(function(btn){
-                    const m = btn.getAttribute("data-ghost-mode")
-                    const isActive = m === personal_ghost_mode
-                    const isMissing = (m === "last" && !personal_ghost_bundle.last) || (m === "best" && !personal_ghost_bundle.best)
-                    btn.classList.toggle("is_active", isActive)
-                    btn.classList.toggle("is_empty", isMissing)
-                    btn.setAttribute("aria-pressed", String(isActive))
-                    btn.disabled = personal_ghost_locked
-                    btn.title = isMissing ? "完賽一次後解鎖此紀錄" : ""
-                })
+            const speedRow = document.getElementById("ghost_speed_row")
+            const isPersonalMode = personal_ghost_mode === "last" || personal_ghost_mode === "best"
+            if(speedRow){
+                speedRow.classList.toggle("is_disabled", !isPersonalMode)
             }
+            const speedBtns = document.querySelectorAll("#ghost_speed_switch .mode_toggle_btn")
+            speedBtns.forEach(function(btn){
+                const sp = Number(btn.getAttribute("data-ghost-speed"))
+                btn.classList.toggle("active", sp === personal_ghost_speed)
+                btn.disabled = !isPersonalMode
+            })
 
-            hud.classList.toggle("is_personal", Boolean(vis && vis.kind === "personal"))
-            hud.classList.toggle("is_locked", personal_ghost_locked)
-            hud.classList.toggle("is_ghost_off", !vis)
-
-            if(personal_ghost_locked && !vis){
-                hud.style.display = "none"
-                Apply_Ghost_Cursor_Span()
-                return
-            }
-
-            hud.style.display = (ghost_pacer_active || personal_ghost_supported) ? "flex" : "none"
-
-            if(labelEl && titleEl){
-                if(vis && vis.kind === "personal"){
-                    const tag = personal_ghost_mode === "best" ? "最佳" : "上次"
-                    titleEl.textContent = `${tag} ${vis.wpm} WPM`
-                    labelEl.style.display = "inline-flex"
-                } else if(vis && vis.kind === "system"){
-                    titleEl.textContent = `幽靈 ${vis.wpm} WPM`
-                    labelEl.style.display = "inline-flex"
+            const lastValEl = document.getElementById("ghost_record_last_val")
+            const bestValEl = document.getElementById("ghost_record_best_val")
+            if(lastValEl){
+                if(personal_ghost_bundle.last && window.TCTC_GhostReplay){
+                    const r = personal_ghost_bundle.last
+                    lastValEl.textContent = `${r.wpm} WPM · ${r.acc}% · ${Format_Ghost_Duration(window.TCTC_GhostReplay.getDurationMs(r))}`
+                    lastValEl.classList.remove("is_muted")
                 } else {
-                    titleEl.textContent = hasAnyReplay ? "個人幽靈" : "個人幽靈"
-                    labelEl.style.display = personal_ghost_locked ? "inline-flex" : "none"
+                    lastValEl.textContent = "尚無紀錄（完賽一次後解鎖）"
+                    lastValEl.classList.add("is_muted")
+                }
+            }
+            if(bestValEl){
+                if(personal_ghost_bundle.best && window.TCTC_GhostReplay){
+                    const r = personal_ghost_bundle.best
+                    bestValEl.textContent = `${r.wpm} WPM · ${r.acc}% · ${Format_Ghost_Duration(window.TCTC_GhostReplay.getDurationMs(r))}`
+                    bestValEl.classList.remove("is_muted")
+                } else {
+                    bestValEl.textContent = "尚無紀錄（過關且達 80% 解鎖）"
+                    bestValEl.classList.add("is_muted")
                 }
             }
 
-            Apply_Ghost_Cursor_Span()
-            Update_Ghost_Pacer_HUD()
+            const hintEl = document.getElementById("ghost_modal_hint")
+            if(hintEl){
+                const lines = []
+                if(personal_ghost_mode === "timer"){
+                    const w = Get_Timer_Ghost_Wpm(stage)
+                    if(stage && stage.mode === "pacer"){
+                        lines.push(`目前為本關系統領跑配速：${w} WPM（金實線）`)
+                    } else {
+                        lines.push(`目前跟隨配速計時：${w} WPM（金色實線，於倒數設定調整）`)
+                    }
+                } else if(personal_ghost_mode === "last" || personal_ghost_mode === "best"){
+                    const tag = personal_ghost_mode === "best" ? "個人最佳" : "上一次"
+                    const rec = Resolve_Personal_Ghost_Record(personal_ghost_mode, personal_ghost_bundle)
+                    if(rec){
+                        const speedTag = personal_ghost_speed > 1 ? ` × ${personal_ghost_speed}x` : ""
+                        lines.push(`目前對戰：${tag} ${rec.wpm} WPM${speedTag}（藍虛線）`)
+                    } else {
+                        lines.push(`本關尚無${tag}紀錄，完賽一次後將自動啟用`)
+                    }
+                } else {
+                    lines.push("幽靈游標已關閉（完賽後仍會自動紀錄個人軌跡）")
+                }
+                if(stage && stage.mode === "pacer" && personal_ghost_mode !== "timer"){
+                    lines.push("※ 幽靈領跑關卡的系統配速仍會於背景計時以判定過關")
+                }
+                hintEl.innerHTML = lines.join("<br>")
+            }
         }
 
-        function Bind_Personal_Ghost_Switcher(){
-            if(personal_ghost_switcher_bound) return
-            const switcher = document.getElementById("personal_ghost_switcher")
-            if(!switcher) return
-            personal_ghost_switcher_bound = true
-            switcher.addEventListener("click", function(event){
-                const btn = event.target.closest(".pacer_ghost_seg")
-                if(!btn || personal_ghost_locked || isRunning) return
-                const nextMode = btn.getAttribute("data-ghost-mode")
-                if(!nextMode) return
-                personal_ghost_mode = window.TCTC_GhostReplay
-                    ? window.TCTC_GhostReplay.setMode(nextMode)
-                    : nextMode
-                Refresh_Personal_Ghost_Controls()
-                const input_el = document.getElementById("game_container_input_id")
-                if(input_el && !input_el.disabled) input_el.focus()
+        function Refresh_Personal_Ghost_Controls(){
+            const stage = typeof FindStage === "function" ? FindStage(stageId) : null
+            personal_ghost_record = Resolve_Personal_Ghost_Record(personal_ghost_mode, personal_ghost_bundle)
+            personal_ghost_playing = Boolean(personal_ghost_supported && personal_ghost_record)
+
+            // 選「配速計時」時，所有中文直接輸入關卡皆可啟用勻速暖金領跑游標
+            if(personal_ghost_mode === "timer" && personal_ghost_supported){
+                ghost_pacer_active = true
+                ghost_pacer_wpm = Get_Timer_Ghost_Wpm(stage)
+            } else {
+                const sysCfg = Get_Ghost_Pacer_Config(stage)
+                ghost_pacer_active = Boolean(sysCfg.active)
+                ghost_pacer_wpm = sysCfg.active ? sysCfg.wpm : 0
+            }
+
+            const vis = Get_Active_Visual_Ghost()
+            const ghostBtn = document.getElementById("ghost_settings_btn")
+            if(ghostBtn){
+                ghostBtn.style.display = (ghost_pacer_active || personal_ghost_supported) ? "flex" : "none"
+                ghostBtn.classList.toggle("is_active", Boolean(vis && vis.kind === "system"))
+                ghostBtn.classList.toggle("is_personal_active", Boolean(vis && vis.kind === "personal"))
+            }
+
+            Sync_Ghost_Modal_Fields()
+            Apply_Ghost_Cursor_Span()
+        }
+
+        function Open_Ghost_Modal(){
+            Sync_Ghost_Modal_Fields()
+            const overlay = document.getElementById("ghost_modal_overlay")
+            if(overlay) overlay.classList.add("show")
+        }
+
+        function Close_Ghost_Modal(){
+            const overlay = document.getElementById("ghost_modal_overlay")
+            if(overlay) overlay.classList.remove("show")
+            const input_el = document.getElementById("game_container_input_id")
+            if(input_el && !input_el.disabled && !game_over) input_el.focus()
+        }
+
+        function Bind_Ghost_Modal_Events(){
+            if(ghost_modal_bound) return
+            ghost_modal_bound = true
+            const openBtn = document.getElementById("ghost_settings_btn")
+            const closeBtn = document.getElementById("ghost_modal_close")
+            const overlay = document.getElementById("ghost_modal_overlay")
+            const modeSwitch = document.getElementById("ghost_mode_switch")
+            const speedSwitch = document.getElementById("ghost_speed_switch")
+
+            if(openBtn) openBtn.addEventListener("click", Open_Ghost_Modal)
+            if(closeBtn) closeBtn.addEventListener("click", Close_Ghost_Modal)
+            if(overlay){
+                overlay.addEventListener("click", function(event){
+                    if(event.target.id === "ghost_modal_overlay") Close_Ghost_Modal()
+                })
+            }
+            if(modeSwitch){
+                modeSwitch.addEventListener("click", function(event){
+                    const btn = event.target.closest(".mode_toggle_btn")
+                    if(!btn) return
+                    const nextMode = btn.getAttribute("data-ghost-mode")
+                    if(!nextMode || nextMode === personal_ghost_mode) return
+                    personal_ghost_mode = window.TCTC_GhostReplay
+                        ? window.TCTC_GhostReplay.setMode(nextMode)
+                        : nextMode
+                    if(isRunning && !game_over){
+                        Init()
+                        Sync_Ghost_Modal_Fields()
+                    } else {
+                        Refresh_Personal_Ghost_Controls()
+                    }
+                })
+            }
+            if(speedSwitch){
+                speedSwitch.addEventListener("click", function(event){
+                    const btn = event.target.closest(".mode_toggle_btn")
+                    if(!btn || btn.disabled) return
+                    const nextSpeed = Number(btn.getAttribute("data-ghost-speed"))
+                    if(!nextSpeed || nextSpeed === personal_ghost_speed) return
+                    personal_ghost_speed = window.TCTC_GhostReplay
+                        ? window.TCTC_GhostReplay.setSpeedMultiplier(nextSpeed)
+                        : nextSpeed
+                    if(isRunning && !game_over){
+                        Init()
+                        Sync_Ghost_Modal_Fields()
+                    } else {
+                        Refresh_Personal_Ghost_Controls()
+                    }
+                })
+            }
+            document.addEventListener("keydown", function(event){
+                if(event.key === "Escape"){
+                    const ov = document.getElementById("ghost_modal_overlay")
+                    if(ov && ov.classList.contains("show")) Close_Ghost_Modal()
+                }
             })
         }
 
         function Update_Ghost_Pacer_HUD(){
-            if(!ghost_pacer_active && !personal_ghost_supported) return
-            const vis = Get_Active_Visual_Ghost()
-            const playerFill = document.getElementById("pacer_track_player_fill")
-            const ghostPip = document.getElementById("pacer_track_ghost_pip")
-            const deltaEl = document.getElementById("pacer_hud_delta")
-            const total = Math.max(1, ghost_pacer_total)
-
-            const playerPct = Math.min(100, Math.max(0, (ghost_pacer_player_idx / total) * 100))
-            const ghostPct = vis ? Math.min(100, Math.max(0, (vis.pos / total) * 100)) : 0
-            if(playerFill) playerFill.style.width = playerPct.toFixed(1) + "%"
-            if(ghostPip){
-                ghostPip.style.display = vis ? "block" : "none"
-                ghostPip.style.left = ghostPct.toFixed(1) + "%"
-            }
-
-            if(deltaEl){
-                deltaEl.classList.remove("is_ahead", "is_behind", "is_even")
-                if(!vis){
-                    if(personal_ghost_mode === "off"){
-                        deltaEl.textContent = "個人幽靈已關閉"
-                    } else if(personal_ghost_mode === "best" && personal_ghost_bundle.last && !personal_ghost_bundle.best){
-                        deltaEl.textContent = "過關一次後解鎖最佳幽靈"
-                    } else {
-                        deltaEl.textContent = "完賽一次後解鎖幽靈"
-                    }
-                    return
-                }
-
-                if(!isRunning){
-                    if(vis.kind === "system" && personal_ghost_supported && personal_ghost_mode !== "off"){
-                        deltaEl.textContent = "完賽一次後解鎖個人幽靈"
-                    } else {
-                        deltaEl.textContent = "準備開始"
-                    }
-                } else if(vis.finished){
-                    if(vis.kind === "personal"){
-                        const tag = personal_ghost_mode === "best" ? "最佳" : "上次"
-                        deltaEl.textContent = `${tag}幽靈已抵終點`
-                    } else {
-                        deltaEl.textContent = ghost_pacer_mode === "pacer" ? "已被超車・請完成結算" : "幽靈已抵終點"
-                    }
-                    deltaEl.classList.add("is_behind")
-                } else {
-                    const diff = ghost_pacer_player_idx - vis.idx
-                    const prefix = vis.kind === "personal" ? (personal_ghost_mode === "best" ? "最佳" : "上次") : ""
-                    if(diff > 0){
-                        deltaEl.textContent = prefix ? `領先${prefix} +${diff} 字` : `領先 +${diff} 字`
-                        deltaEl.classList.add("is_ahead")
-                    } else if(diff < 0){
-                        deltaEl.textContent = prefix ? `落後${prefix} -${Math.abs(diff)} 字` : `落後 ${Math.abs(diff)} 字`
-                        deltaEl.classList.add("is_behind")
-                    } else {
-                        deltaEl.textContent = prefix ? `與${prefix}並肩` : "與幽靈並肩"
-                        deltaEl.classList.add("is_even")
-                    }
-                }
-            }
+            // 極簡模式已移除水平進度條，此處保留空函式維持既有關卡呼叫相容性
         }
 
-        function Tick_Ghost_Pacer(nowTs){
+        function Tick_Ghost_Pacer(){
             if((!ghost_pacer_active && !personal_ghost_playing) || !isRunning || !startTime || game_over || time_up){
                 ghost_pacer_raf = null
                 return
             }
             const elapsedMs = Math.max(0, Date.now() - startTime)
 
-            // 系統領跑即使畫面由個人幽靈取代，仍在背景更新以維持中級 pacer 過關判定
+            // 系統領跑即使畫面切為個人幽靈或關閉，在中級 pacer 仍於背景計時以維持過關判定
             if(ghost_pacer_active && !ghost_pacer_finished){
                 const exactPos = (elapsedMs / 1000) * (ghost_pacer_wpm / 60)
                 if(exactPos >= ghost_pacer_total){
@@ -3454,7 +3547,7 @@
             }
 
             if(personal_ghost_playing && personal_ghost_record && !personal_ghost_finished && window.TCTC_GhostReplay){
-                const sample = window.TCTC_GhostReplay.interpolateCharPos(personal_ghost_record, elapsedMs)
+                const sample = window.TCTC_GhostReplay.interpolateCharPos(personal_ghost_record, elapsedMs, personal_ghost_speed)
                 personal_ghost_pos = sample.pos
                 personal_ghost_idx = Math.floor(sample.pos)
                 personal_ghost_finished = sample.finished
@@ -3462,15 +3555,9 @@
 
             Apply_Ghost_Cursor_Span()
 
-            if(!ghost_last_hud_ts || (nowTs - ghost_last_hud_ts) >= 90){
-                ghost_last_hud_ts = nowTs || Date.now()
-                Update_Ghost_Pacer_HUD()
-            }
-
             const sysDone = !ghost_pacer_active || ghost_pacer_finished
             const perDone = !personal_ghost_playing || personal_ghost_finished
             if(sysDone && perDone){
-                Update_Ghost_Pacer_HUD()
                 Stop_Ghost_Pacer()
                 return
             }
@@ -3479,7 +3566,7 @@
         }
 
         function Setup_Ghost_Pacer(stage){
-            Bind_Personal_Ghost_Switcher()
+            Bind_Ghost_Modal_Events()
             const cfg = Get_Ghost_Pacer_Config(stage)
             const supportsPersonal = Is_Personal_Ghost_Supported(stage) && Boolean(window.TCTC_GhostReplay)
             if(!cfg.active && !supportsPersonal){
@@ -3505,7 +3592,10 @@
             personal_ghost_pos = 0
             personal_ghost_idx = 0
             personal_ghost_finished = false
-            personal_ghost_mode = supportsPersonal ? window.TCTC_GhostReplay.getMode() : "off"
+            // 尚未設定過偏好時：高級／pacer 預設為配速計時，一般中文關卡預設為上一次
+            const defaultMode = cfg.active ? "timer" : "last"
+            personal_ghost_mode = supportsPersonal ? window.TCTC_GhostReplay.getMode(defaultMode) : (cfg.active ? "timer" : "off")
+            personal_ghost_speed = supportsPersonal ? window.TCTC_GhostReplay.getSpeedMultiplier() : 1
             personal_ghost_recorder = supportsPersonal ? window.TCTC_GhostReplay.createRecorder(cleanLen) : null
             personal_ghost_bundle = { last: null, best: null }
 
@@ -3529,7 +3619,6 @@
                     capturedStageId,
                     cleanLen,
                     function(merged){
-                        // 僅在尚未開打且仍停留同一關卡時套用雲端同步結果，避免途中跳變
                         if(personal_ghost_stage_id !== capturedStageId || personal_ghost_locked || isRunning) return
                         personal_ghost_bundle = merged
                         Refresh_Personal_Ghost_Controls()
@@ -3548,7 +3637,6 @@
                 if(personal_ghost_recorder){
                     personal_ghost_recorder.start(startTime || Date.now())
                 }
-                Refresh_Personal_Ghost_Controls()
             }
             if((!ghost_pacer_active && !personal_ghost_playing) || ghost_pacer_raf) return
             ghost_pacer_raf = requestAnimationFrame(Tick_Ghost_Pacer)
@@ -4263,7 +4351,10 @@
             const countdown_modal_is_open = document
                 .getElementById("countdown_modal_overlay")
                 .classList.contains("show")
-            if(!countdown_modal_is_open){
+            const ghost_modal_is_open = document
+                .getElementById("ghost_modal_overlay")
+                .classList.contains("show")
+            if(!countdown_modal_is_open && !ghost_modal_is_open){
                 game_container_input.focus()
                 Auto_Grow_Textarea()
 
@@ -5297,9 +5388,11 @@
                                 : "打破個人最佳紀錄！"
                             duelEl.classList.add("show", "is_best")
                         } else if(rivalRec){
-                            const rivalMs = window.TCTC_GhostReplay.getDurationMs(rivalRec)
+                            const mult = personal_ghost_speed || 1
+                            const rivalMs = window.TCTC_GhostReplay.getDurationMs(rivalRec) / mult
                             const diffSec = (rivalMs - curMs) / 1000
-                            const tag = rivalMode === "best" ? "個人最佳" : "上一次"
+                            const baseTag = rivalMode === "best" ? "個人最佳" : "上一次"
+                            const tag = mult > 1 ? `${baseTag}（${mult}x）` : baseTag
                             if(diffSec >= 0.05){
                                 duelEl.textContent = `比${tag}快了 ${diffSec.toFixed(1)} 秒`
                                 duelEl.classList.add("show", "is_win")

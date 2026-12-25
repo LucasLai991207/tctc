@@ -4,9 +4,11 @@
 (function (global) {
     const STEP = 5
     const MODE_STORAGE_KEY = "tctc_ghost_mode"
+    const SPEED_STORAGE_KEY = "tctc_ghost_speed"
     const LOCAL_KEY_PREFIX = "tctc_ghost_"
     const CLOUD_ROOT = "ghost_replays"
-    const VALID_MODES = ["off", "last", "best"]
+    const VALID_MODES = ["off", "timer", "last", "best"]
+    const VALID_SPEEDS = [1, 1.05, 1.1]
 
     function getLoggedInUid() {
         let user = null
@@ -23,11 +25,12 @@
         return user.uid
     }
 
-    function getMode() {
+    function getMode(defaultFallback) {
         try {
             const raw = localStorage.getItem(MODE_STORAGE_KEY)
             if (VALID_MODES.indexOf(raw) !== -1) return raw
         } catch (e) {}
+        if (VALID_MODES.indexOf(defaultFallback) !== -1) return defaultFallback
         return "last"
     }
 
@@ -35,6 +38,23 @@
         const safe = VALID_MODES.indexOf(mode) !== -1 ? mode : "last"
         try {
             localStorage.setItem(MODE_STORAGE_KEY, safe)
+        } catch (e) {}
+        return safe
+    }
+
+    function getSpeedMultiplier() {
+        try {
+            const raw = Number(localStorage.getItem(SPEED_STORAGE_KEY))
+            if (VALID_SPEEDS.indexOf(raw) !== -1) return raw
+        } catch (e) {}
+        return 1
+    }
+
+    function setSpeedMultiplier(val) {
+        const num = Number(val)
+        const safe = VALID_SPEEDS.indexOf(num) !== -1 ? num : 1
+        try {
+            localStorage.setItem(SPEED_STORAGE_KEY, String(safe))
         } catch (e) {}
         return safe
     }
@@ -295,23 +315,25 @@
         }
     }
 
-    // 依歷史真實取樣點線性插值出精確浮點字元位置，忠實重現卡字停頓與尾段不足 5 字區間
-    function interpolateCharPos(record, elapsedMs) {
+    // 依歷史真實取樣點線性插值出精確浮點字元位置，並支援速度倍率等比例微調
+    function interpolateCharPos(record, elapsedMs, speedMultiplier) {
         if (!record || !Array.isArray(record.points) || record.points.length < 2) {
             return { pos: 0, finished: false }
         }
+        const mult = (typeof speedMultiplier === "number" && speedMultiplier > 0) ? speedMultiplier : 1
+        const scaledMs = elapsedMs * mult
         const pts = record.points
         const totalMs = pts[pts.length - 1]
-        if (elapsedMs <= 0) return { pos: 0, finished: false }
-        if (elapsedMs >= totalMs) return { pos: record.len, finished: true }
+        if (scaledMs <= 0) return { pos: 0, finished: false }
+        if (scaledMs >= totalMs) return { pos: record.len, finished: true }
 
         let lo = 0
         let hi = pts.length - 2
         while (lo <= hi) {
             const mid = (lo + hi) >> 1
-            if (elapsedMs < pts[mid]) {
+            if (scaledMs < pts[mid]) {
                 hi = mid - 1
-            } else if (elapsedMs > pts[mid + 1]) {
+            } else if (scaledMs > pts[mid + 1]) {
                 lo = mid + 1
             } else {
                 lo = mid
@@ -324,7 +346,7 @@
         const charA = k * record.step
         const charB = Math.min(record.len, (k + 1) * record.step)
         if (tB <= tA) return { pos: charB, finished: false }
-        const ratio = Math.max(0, Math.min(1, (elapsedMs - tA) / (tB - tA)))
+        const ratio = Math.max(0, Math.min(1, (scaledMs - tA) / (tB - tA)))
         return { pos: charA + (charB - charA) * ratio, finished: false }
     }
 
@@ -336,11 +358,14 @@
     global.TCTC_GhostReplay = {
         STEP: STEP,
         MODE_STORAGE_KEY: MODE_STORAGE_KEY,
+        SPEED_STORAGE_KEY: SPEED_STORAGE_KEY,
         LOCAL_KEY_PREFIX: LOCAL_KEY_PREFIX,
         CLOUD_ROOT: CLOUD_ROOT,
         getLoggedInUid: getLoggedInUid,
         getMode: getMode,
         setMode: setMode,
+        getSpeedMultiplier: getSpeedMultiplier,
+        setSpeedMultiplier: setSpeedMultiplier,
         isValidRecord: isValidRecord,
         loadStageReplays: loadStageReplays,
         saveStageRun: saveStageRun,
