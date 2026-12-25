@@ -16,7 +16,7 @@
     <link rel="icon" href="/favicon-48x48.png?v=3" type="image/png" sizes="48x48">
     <link rel="icon" href="/favicon-96x96.png?v=3" type="image/png" sizes="96x96">
     <link rel="apple-touch-icon" href="/favicon-192x192.png?v=3" sizes="192x192">
-    <link rel="canonical" href="https://tctc-typing.com/TCTC2-0-main.html">
+    <link rel="canonical" href="https://tctc-typing.com/TCTC2-0-main">
     <meta property="og:site_name" content="TCTC 繁體中文打字練習中心">
     <meta property="og:image" content="https://tctc-typing.com/os_image.png">
     <meta property="og:title" content="TCTC 繁體中文打字中心">
@@ -350,7 +350,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
-    <script src="TCTC2-0-firebase.js?v=16"></script>
+    <script src="TCTC2-0-firebase.js?v=17"></script>
     <script src="TCTC2-0-auth_ui.js?v=3"></script>
     <script src="TCTC2-0-xp_display.js"></script>
     <script src="TCTC2-0-online_time.js"></script>
@@ -379,7 +379,10 @@
                 inputEl.focus()
             }
             const warningEl = document.getElementById("nickname_setup_warning")
-            if(warningEl) warningEl.textContent = ""
+            if(warningEl){
+                warningEl.classList.remove("is_ok", "is_bad", "is_checking")
+                warningEl.textContent = ""
+            }
         }
 
         function Close_Nickname_Setup(){
@@ -396,7 +399,10 @@
             const warningEl = document.getElementById("nickname_setup_warning")
             const confirmBtn = document.getElementById("nickname_setup_confirm_btn")
             if(!inputEl) return
-            if(warningEl) warningEl.textContent = ""
+            if(warningEl){
+                warningEl.classList.remove("is_ok", "is_bad", "is_checking")
+                warningEl.textContent = ""
+            }
             const raw_value = inputEl.value
             if(typeof Validate_Username_Format !== "function" || typeof Claim_Username !== "function"){
                 if(warningEl) warningEl.textContent = "系統暫時無法確認名字，可以先跳過，之後再到設定頁面補設定"
@@ -436,7 +442,7 @@
             const inputEl = document.getElementById("nickname_setup_input")
             if(inputEl){
                 inputEl.addEventListener("keydown", function(event){
-                    if(event.key === "Enter"){
+                    if(event.key === "Enter" && !event.isComposing){
                         event.preventDefault()
                         Confirm_Nickname_Setup()
                     }
@@ -444,6 +450,10 @@
                         Skip_Nickname_Setup()
                     }
                 })
+                const nickWarningEl = document.getElementById("nickname_setup_warning")
+                if(nickWarningEl && typeof Attach_Username_Live_Check === "function"){
+                    Attach_Username_Live_Check(inputEl, nickWarningEl)
+                }
             }
         })
 

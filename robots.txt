@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /TCTC2-0-admin
 Disallow: /TCTC2-0-admin.html
 
 Sitemap: https://tctc-typing.com/sitemap.xml
