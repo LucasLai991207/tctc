@@ -57,7 +57,10 @@ function Update_profile(){
 
     const warningEl = document.getElementById("profile_username_warning")
     const btnEl = document.getElementById("profile_update_btn")
-    if(warningEl) warningEl.textContent = ""
+    if(warningEl){
+        warningEl.classList.remove("is_ok", "is_bad", "is_checking")
+        warningEl.textContent = ""
+    }
 
     const raw_username_value = profile_input_block.value
     const trimmed_username_value = raw_username_value.trim()
@@ -482,7 +485,60 @@ document.addEventListener("DOMContentLoaded", function(){
     Init_Typing_Sound_Toggle()
     Init_Typing_Prefs()
     Init_Theme_Picker()
+    Init_Hero_Edit_Shortcuts()
 })
+
+function Init_Hero_Edit_Shortcuts(){
+    function jumpToField(inputEl){
+        if(!inputEl) return
+        const generalTab = document.querySelector('[data-profile-tab="general"]')
+        if(generalTab && !generalTab.classList.contains("is_active")){
+            generalTab.click()
+        }
+        inputEl.scrollIntoView({ behavior: "smooth", block: "center" })
+        setTimeout(function(){
+            inputEl.focus({ preventScroll: true })
+            if(typeof inputEl.select === "function") inputEl.select()
+            inputEl.classList.remove("is_shortcut_flash")
+            void inputEl.offsetWidth
+            inputEl.classList.add("is_shortcut_flash")
+            setTimeout(function(){ inputEl.classList.remove("is_shortcut_flash") }, 950)
+        }, 120)
+    }
+
+    const nameShortcutBtn = document.getElementById("profile_hero_name_shortcut")
+    if(nameShortcutBtn){
+        nameShortcutBtn.addEventListener("click", function(){
+            jumpToField(profile_input_block)
+        })
+    }
+
+    const introShortcutEl = document.getElementById("profile_hero_intro")
+    if(introShortcutEl){
+        introShortcutEl.addEventListener("click", function(){
+            jumpToField(profile_intro_input_block)
+        })
+        introShortcutEl.addEventListener("keydown", function(e){
+            if(e.key === "Enter" || e.key === " "){
+                e.preventDefault()
+                jumpToField(profile_intro_input_block)
+            }
+        })
+    }
+
+    if(profile_input_block){
+        profile_input_block.addEventListener("keydown", function(e){
+            if(e.key === "Enter" && !e.isComposing){
+                e.preventDefault()
+                Update_profile()
+            }
+        })
+        const warningEl = document.getElementById("profile_username_warning")
+        if(warningEl && typeof Attach_Username_Live_Check === "function"){
+            Attach_Username_Live_Check(profile_input_block, warningEl)
+        }
+    }
+}
 
 function Init_Profile_Tabs(){
     const btns = Array.from(document.querySelectorAll("[data-profile-tab]"))

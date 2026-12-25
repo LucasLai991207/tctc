@@ -324,6 +324,113 @@ function _Username_To_Key(name) {
     return name.trim().toLowerCase().replace(/[.#$\[\]\/]/g, "_")
 }
 
+const _username_avail_cache = {}
+const _USERNAME_CACHE_TTL_MS = 30000
+
+function Check_Username_Availability(raw_name, callback) {
+    if (typeof callback !== "function") return
+    if (typeof raw_name !== "string" || raw_name.trim().length === 0) {
+        callback({ status: "empty", reason: "" })
+        return
+    }
+
+    const validation = Validate_Username_Format(raw_name)
+    if (!validation.valid) {
+        callback({ status: "invalid", reason: validation.reason })
+        return
+    }
+
+    const key = _Username_To_Key(raw_name)
+    const saved = (localStorage.getItem("username") || "").trim()
+    if (saved && _Username_To_Key(saved) === key) {
+        callback({ status: "current", reason: "" })
+        return
+    }
+
+    const cached = _username_avail_cache[key]
+    if (cached && (Date.now() - cached.ts) < _USERNAME_CACHE_TTL_MS) {
+        callback(cached.result)
+        return
+    }
+
+    if (typeof tctc_db === "undefined" || !tctc_db) {
+        callback({ status: "error", reason: "" })
+        return
+    }
+
+    tctc_db.ref(`usernames/${key}`).once("value").then(function (snap) {
+        const val = snap.val()
+        const curUser = (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) || null
+        const curUid = curUser ? curUser.uid : null
+        const curAnon = typeof Get_Anon_Id === "function" ? Get_Anon_Id() : null
+        const isFree = (val === null)
+            || (curUid && val.owner_uid === curUid)
+            || (curAnon && val.anon_id === curAnon)
+        const result = isFree
+            ? { status: "available", reason: "這個名稱可以使用" }
+            : { status: "taken", reason: "這個名稱已經有人使用了" }
+        _username_avail_cache[key] = { ts: Date.now(), result: result }
+        callback(result)
+    }).catch(function () {
+        callback({ status: "error", reason: "" })
+    })
+}
+
+function Attach_Username_Live_Check(inputEl, statusEl) {
+    if (!inputEl || !statusEl || inputEl.dataset.liveCheckBound) return
+    inputEl.dataset.liveCheckBound = "1"
+
+    let timer = null
+    let seq = 0
+
+    function setStatus(stateClass, text) {
+        statusEl.classList.remove("is_ok", "is_bad", "is_checking")
+        if (stateClass) statusEl.classList.add(stateClass)
+        statusEl.textContent = text || ""
+    }
+
+    function runCheck(delayMs) {
+        if (timer) clearTimeout(timer)
+        const raw = inputEl.value
+        const mySeq = ++seq
+
+        if (!raw || raw.trim().length === 0) {
+            setStatus("", "")
+            return
+        }
+
+        const validation = Validate_Username_Format(raw)
+        if (!validation.valid) {
+            setStatus("is_bad", validation.reason)
+            return
+        }
+
+        const saved = (localStorage.getItem("username") || "").trim()
+        if (saved && _Username_To_Key(saved) === _Username_To_Key(raw)) {
+            setStatus("", "")
+            return
+        }
+
+        setStatus("is_checking", "檢查名稱中...")
+        timer = setTimeout(function () {
+            Check_Username_Availability(raw, function (res) {
+                if (mySeq !== seq) return
+                if (res.status === "available") setStatus("is_ok", "✓ " + res.reason)
+                else if (res.status === "taken" || res.status === "invalid") setStatus("is_bad", res.reason)
+                else setStatus("", "")
+            })
+        }, delayMs)
+    }
+
+    inputEl.addEventListener("input", function (e) {
+        if (e && e.isComposing) return
+        runCheck(450)
+    })
+    inputEl.addEventListener("compositionend", function () {
+        runCheck(200)
+    })
+}
+
 function Claim_Username(name, callback) {
     if (typeof Wait_For_Auth_Ready !== "function") {
         callback(false, "系統尚未準備好，請稍後再試")
@@ -357,6 +464,8 @@ function Claim_Username(name, callback) {
 
             const old_name = (localStorage.getItem("username") || "").trim()
             const old_key = old_name ? _Username_To_Key(old_name) : null
+            delete _username_avail_cache[key]
+            if (old_key) delete _username_avail_cache[old_key]
             if (old_key && old_key !== key) {
                 tctc_db.ref(`usernames/${old_key}`).transaction(function (current) {
 

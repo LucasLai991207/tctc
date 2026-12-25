@@ -1363,6 +1363,26 @@ body.paper_lobby .nickname_setup_warning {
     color: var(--error-red);
 }
 
+.profile_username_warning.is_ok,
+body.paper_lobby .nickname_setup_warning.is_ok {
+    color: #3E7B46 !important;
+}
+
+:root[data-theme="dark"] .profile_username_warning.is_ok,
+:root[data-theme="dark"] body.paper_lobby .nickname_setup_warning.is_ok {
+    color: #77BC7F !important;
+}
+
+.profile_username_warning.is_checking,
+body.paper_lobby .nickname_setup_warning.is_checking {
+    color: var(--ink-muted) !important;
+}
+
+.profile_username_warning.is_bad,
+body.paper_lobby .nickname_setup_warning.is_bad {
+    color: var(--error-red) !important;
+}
+
 body.paper_lobby .nickname_setup_actions {
     display: flex;
     gap: 10px;
@@ -6158,6 +6178,36 @@ html[data-focus-hide-live="true"] .arena_my_live_stats {
     gap: 8px;
     margin-bottom: 6px;
 }
+.profile_hero_name_btn {
+    appearance: none;
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 2px 8px 2px 4px;
+    margin-left: -4px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
+    touch-action: manipulation;
+}
+.profile_hero_name_btn:hover {
+    background: var(--bg-warm);
+    border-color: var(--border-hairline);
+}
+.profile_hero_edit_icon {
+    width: 14px;
+    height: 14px;
+    color: var(--ink-muted);
+    opacity: 0.65;
+    flex-shrink: 0;
+    transition: color 140ms ease, opacity 140ms ease;
+}
+.profile_hero_name_btn:hover .profile_hero_edit_icon {
+    color: var(--accent-gold);
+    opacity: 1;
+}
 .profile_hero_name {
     margin: 0;
     font-family: var(--font-display, "Noto Serif TC", serif);
@@ -6165,6 +6215,19 @@ html[data-focus-hide-live="true"] .arena_my_live_stats {
     font-weight: 700;
     color: var(--ink-primary);
     line-height: 1.2;
+}
+.profile_hero_intro[role="button"] {
+    cursor: pointer;
+    border-radius: 6px;
+    transition: color 140ms ease;
+}
+.profile_hero_intro[role="button"]:hover {
+    color: var(--ink-primary);
+}
+.profile_input.is_shortcut_flash,
+.profile_textarea.is_shortcut_flash {
+    border-color: var(--accent-gold) !important;
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18) !important;
 }
 .profile_hero_level_badge {
     display: inline-flex;
