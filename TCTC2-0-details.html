@@ -99,6 +99,7 @@
             border: 1px solid var(--border-hairline);
             border-radius: 14px;
             padding: 18px 22px;
+            scroll-margin-top: 86px;
         }
         .faq_category summary.detail_h2 {
             color: var(--accent-gold);
@@ -349,6 +350,31 @@
         </div>
         </details>
 
+        <details class="faq_category" id="classroom">
+        <summary class="detail_h2">我的教室模式（老師與班級管理）</summary>
+
+        <div class="faq_item">
+            <h3>Q: 「我的教室」是什麼？老師和學生分別可以做什麼？</h3>
+            <p class="detail_ans">
+                「我的教室」是為電腦課老師與練習團體設計的班級追蹤工具：
+                <ul>
+                    <li><strong>老師端</strong>：可建立多間班級教室（不同班級分開管理）、產生 6 碼邀請代碼、一鍵複製加入連結或全螢幕投影邀請碼；隨時查看全班成員的主線進度、平均 WPM、正確率與在線時長，也能一鍵匯出 CSV 成績表。</li>
+                    <li><strong>學生端</strong>：登入後輸入 6 碼代碼（或直接點老師給的邀請連結）即可加入班級，平時在站內的練習數據會自動同步給老師檢視。</li>
+                </ul>
+            </p>
+        </div>
+
+        <div class="faq_item">
+            <h3>Q: 為什麼使用「我的教室」必須先登入正式帳號？</h3>
+            <p class="detail_ans">未登入訪客的紀錄僅儲存在單一台電腦的瀏覽器裡，換座位或清除瀏覽資料就會消失，在老師名單上會變成找不到真人的幽靈紀錄。使用 Google 或 Email 免費帳號登入後，學生身份與成績才能跨裝置穩定同步。</p>
+        </div>
+
+        <div class="faq_item">
+            <h3>Q: 老師可以指派班級任務嗎？支援哪些目標指標？</h3>
+            <p class="detail_ans">可以！在單一教室儀表板中可建立「個人達標」或「全班合力」任務並設定截止日期，支援追蹤<strong>練習字數、注音敲擊數、練習場次、在線分鐘數、平均速度（WPM）與平均正確率</strong>，學生練習時進度條會即時更新。</p>
+        </div>
+        </details>
+
         <details class="faq_category">
         <summary class="detail_h2">隱私與其他功能</summary>
 
@@ -358,12 +384,14 @@
         </div>
 
         <div class="faq_item">
-            <h3>Q: 「我的教室」是什麼？如何投稿或回報問題？</h3>
-            <p class="detail_ans">「我的教室」提供老師或團體查看成員練習進度與速度表現。若想投稿文章、提供建議或回報錯誤，歡迎使用「回報問題」頁面或來信 tctc.official.tw@gmail.com。</p>
+            <h3>Q: 如何投稿文章、提供建議或回報問題？</h3>
+            <p class="detail_ans">歡迎透過「回報問題」頁面留言，或直接來信 tctc.official.tw@gmail.com 與我們聯絡。</p>
         </div>
         </details>
 
-    </div>
+        </div>
+            </section>
+        </main>
 
     <footer class="site_footer">
         <div class="footer_inner">
@@ -396,7 +424,7 @@
                 <div>
                     <h3 class="footer_col_head">聯絡與支援</h3>
                     <div class="footer_col_links">
-                        <a href=\"TCTC2-0-zhuyin_guide.html\">注音指法教學</a>
+                        <a href="TCTC2-0-zhuyin_guide.html">注音指法教學</a>
                         <a href="TCTC2-0-details.html">常見問題</a>
                         <a href="TCTC2-0-feedback.html">回報問題</a>
                         <a href="mailto:tctc.official.tw@gmail.com">tctc.official.tw@gmail.com</a>
@@ -436,6 +464,20 @@
                     }
                 });
             }
+
+            function openHashFaqCategory() {
+                const hash = (window.location.hash || "").replace(/^#/, "");
+                if (!hash) return;
+                const target = document.getElementById(hash);
+                if (target && target.tagName === "DETAILS") {
+                    target.open = true;
+                    setTimeout(function () {
+                        target.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }, 60);
+                }
+            }
+            openHashFaqCategory();
+            window.addEventListener("hashchange", openHashFaqCategory);
         })();
     </script>
 

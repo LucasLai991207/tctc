@@ -99,9 +99,12 @@
             <div class="cls_container">
                 <div class="lobby_top_bar">
                     <h1 class="lobby_page_title">我的教室</h1>
-                    <div class="main_lobby_back_to_intro_button" onclick="window.history.back()">
-                        <img src="back_pointer_gold.png" alt="返回">
-                        <span>返回</span>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <a href="TCTC2-0-details.html#classroom" class="cls_secondary_btn" style="text-decoration:none; height:38px; padding:0 14px; font-size:0.86rem; display:inline-flex; align-items:center;">使用說明</a>
+                        <div class="main_lobby_back_to_intro_button" onclick="window.history.back()">
+                            <img src="back_pointer_gold.png" alt="返回">
+                            <span>返回</span>
+                        </div>
                     </div>
                 </div>
 
@@ -124,6 +127,9 @@
                         <button type="button" class="cls_primary_btn" id="cls_intro_login_btn">立即登入 / 老師入口</button>
                         <button type="button" class="cls_secondary_btn" id="cls_intro_register_btn">建立免費帳號</button>
                     </div>
+                    <p style="margin:1.1rem 0 0; font-size:0.86rem;">
+                        <a href="TCTC2-0-details.html#classroom" style="color:var(--ink-muted); text-decoration:underline; text-underline-offset:3px;">想先了解功能？查看「我的教室」使用說明 →</a>
+                    </p>
                 </div>
 
                 <!-- ===== 【新增】老師視角：教室列表（根目錄，一師多室）=====
