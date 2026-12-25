@@ -1107,7 +1107,7 @@
             background-color: rgba(var(--accent-rgb), 0.18) !important;
         }
     </style>
-    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=3">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=4">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7RDBG8PMXQ"></script>
     <script>
@@ -1312,6 +1312,33 @@
             opacity: 0.8;
             ">
 
+            <div class="pacer_hud" id="pacer_hud" style="display: none;" aria-live="polite">
+                <div class="pacer_ghost_switcher" id="personal_ghost_switcher" role="group" aria-label="個人幽靈模式">
+                    <button type="button" class="pacer_ghost_seg" data-ghost-mode="off">關閉</button>
+                    <button type="button" class="pacer_ghost_seg" data-ghost-mode="last">上次</button>
+                    <button type="button" class="pacer_ghost_seg" data-ghost-mode="best">最佳</button>
+                </div>
+                <div class="pacer_hud_label" id="pacer_hud_label"><span class="pacer_hud_dot" aria-hidden="true"></span><span id="pacer_hud_title">幽靈配速</span></div>
+                <div class="pacer_track" id="pacer_track" aria-hidden="true">
+                    <div class="pacer_track_player_fill" id="pacer_track_player_fill"></div>
+                    <div class="pacer_track_ghost_pip" id="pacer_track_ghost_pip"></div>
+                </div>
+                <div class="pacer_hud_delta" id="pacer_hud_delta">準備開始</div>
+            </div>
+
+            <div class="burst_hud" id="burst_hud" style="display: none;" aria-live="polite">
+                <div class="burst_hud_top">
+                    <div class="burst_hearts" id="burst_hearts" aria-label="剩餘血量"></div>
+                    <div class="burst_meta_group">
+                        <span class="burst_wave_badge" id="burst_wave_badge">第 1 / 6 波</span>
+                        <span class="burst_wave_sec" id="burst_wave_sec">0.0s</span>
+                    </div>
+                </div>
+                <div class="burst_timer_rail" aria-hidden="true">
+                    <div class="burst_timer_fill" id="burst_timer_fill"></div>
+                </div>
+            </div>
+
             <div class="game_stage_target1" id="game_stage_target1" style="display: none;">
                 目標文字
             </div>
@@ -1331,6 +1358,7 @@
 
             <div class="game_result_status" id="game_result_status"></div>
             <p class="game_result_fail_hint" id="game_result_fail_hint"></p>
+            <div class="game_result_ghost_duel" id="game_result_ghost_duel"></div>
             <div class="game_result_wpm" id="result_wpm">0<span>WPM</span></div>
             <div class="game_result_row">
                 <div class="game_result_stat">
@@ -1521,6 +1549,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
     <script src="TCTC2-0-firebase.js?v=16"></script>
+    <script src="TCTC2-0-ghost_replay.js?v=1"></script>
     <script src="TCTC2-0-xp_display.js"></script>
 
     <script src="TCTC2-0-auth_ui.js?v=3"></script>
@@ -2568,9 +2597,10 @@
 
         function Is_Box_Input_Stage(stage){
             if(!stage) return false
+            if(stage.mode === "pacer" || stage.mode === "burst_rush") return true
             if(stage.type === "基礎輸入") return true
             if(stage.type === "速度挑戰") return true
-            if(stage.type === "綜合練習" && (medium_input_mode === "box" || Is_Mobile_Device())) return true
+            if(stage.type === "綜合練習" && (!stage.target || medium_input_mode === "box" || Is_Mobile_Device())) return true
             return false
         }
 
@@ -2584,6 +2614,11 @@
 
         // ===== 【新增】算出這一關「總按鍵/總字數」，跟 WPM 計算的基準保持一致 =====
         function Get_Stage_Total_Units(stage){
+            if(stage && stage.mode === "burst_rush" && Array.isArray(stage.waves)){
+                return stage.waves.reduce(function(sum, w){
+                    return sum + Clean_Target1_For_Typing(w).trim().length
+                }, 0)
+            }
             // 直接輸入模式（IME 選字）：target_get 算的是「真正字數」，
             // 所以這裡也要用清理過的目標句子字數，才能對齊
             if(Is_Box_Input_Stage(stage)){
@@ -2715,12 +2750,26 @@
 
             const input_el = document.getElementById("game_container_input_id")
             const typed_text = input_el ? input_el.value : ""
-            const target_text = Clean_Target1_For_Typing(stage.target1).trim()
 
-            const alignment = Align_Typed_To_Target(typed_text, target_text)
             let correct_count = 0
-            for(let i = 0; i < alignment.status.length; i++){
-                if(alignment.status[i] === "correct") correct_count++
+            let acc_attempts = 0
+
+            if(burst_active){
+                const wave_text = (burst_waves[burst_wave_idx] || "").trim()
+                const alignment = Align_Typed_To_Target(typed_text, wave_text)
+                let cur_ok = 0
+                for(let i = 0; i < alignment.status.length; i++){
+                    if(alignment.status[i] === "correct") cur_ok++
+                }
+                correct_count = burst_total_correct + cur_ok
+                acc_attempts = burst_total_attempts + Math.max(typed_text.length, alignment.targetPointer)
+            } else {
+                const target_text = Clean_Target1_For_Typing(stage.target1).trim()
+                const alignment = Align_Typed_To_Target(typed_text, target_text)
+                for(let i = 0; i < alignment.status.length; i++){
+                    if(alignment.status[i] === "correct") correct_count++
+                }
+                acc_attempts = Math.max(typed_text.length, alignment.targetPointer)
             }
 
             const elapsedMin = (isRunning && startTime)
@@ -2730,7 +2779,6 @@
             let wpm = Math.ceil((correct_count / 3) / elapsedMin)
             wpm = Math.ceil(wpm * 3)
 
-            const acc_attempts = Math.max(typed_text.length, alignment.targetPointer)
             const acc = acc_attempts > 0 ? Math.min(100, Math.round((correct_count / acc_attempts) * 100)) : 100
 
             wpmEl.textContent = String(wpm)
@@ -2785,6 +2833,12 @@
             if(time_up) return   // 防止重複觸發（例如 interval 剛好卡在邊界多跑一次）
             time_up = true
             Stop_Timer()
+            Stop_Ghost_Pacer()
+            Stop_Burst_Wave_Timer()
+            const pacerHudEnd = document.getElementById("pacer_hud")
+            if(pacerHudEnd) pacerHudEnd.style.display = "none"
+            const burstHudEnd = document.getElementById("burst_hud")
+            if(burstHudEnd) burstHudEnd.style.display = "none"
 
             // 【修正】直接輸入模式（基礎輸入／速度挑戰／中級box模式）的 target_get，
             // 原本只有在 Check_Text_Input_Match() 判斷「玩家已經打滿全部字數」時才會被寫入，
@@ -3082,6 +3136,745 @@
         // 選字的過程中會觸發很多次瀏覽器的 input 事件（這叫做 IME 組字/composition），
         // 沒辦法像其他關卡一樣「按一鍵就知道對不對」，只能等玩家打完，
         // 直接比對「整個輸入框的內容」跟「這關的目標句子（target1）」是否完全一樣。
+        // ===== 幽靈領跑（中級 pacer）＆ 高級模式幽靈追趕引擎（60fps 獨立直線平滑滑動） =====
+        let ghost_pacer_active = false
+        let ghost_pacer_mode = ""
+        let ghost_pacer_wpm = 0
+        let ghost_pacer_total = 0
+        let ghost_pacer_pos = 0
+        let ghost_pacer_idx = 0
+        let ghost_pacer_player_idx = 0
+        let ghost_pacer_finished = false
+        let ghost_pacer_raf = null
+        let ghost_caret_el = null
+        let ghost_char_spans = []
+        let ghost_last_hud_ts = 0
+
+        // 個人幽靈重播狀態（僅適用於中文直接輸入關卡，與系統領跑共用單一軌道與游標）
+        let personal_ghost_supported = false
+        let personal_ghost_stage_id = ""
+        let personal_ghost_mode = "last"
+        let personal_ghost_bundle = { last: null, best: null }
+        let personal_ghost_record = null
+        let personal_ghost_playing = false
+        let personal_ghost_locked = false
+        let personal_ghost_pos = 0
+        let personal_ghost_idx = 0
+        let personal_ghost_finished = false
+        let personal_ghost_recorder = null
+        let personal_ghost_switcher_bound = false
+
+        function Get_Ghost_Pacer_Config(stage){
+            if(!stage) return { active: false }
+            if(stage.mode === "pacer"){
+                return { active: true, mode: "pacer", wpm: Number(stage.pacer_wpm) || 40 }
+            }
+            if(get_difficulty_by_stageid(stage.id) === "hard" && stage.type === "速度挑戰"){
+                return { active: true, mode: "hard", wpm: Number(countdown_wpm) || Get_Stage_Default_Wpm(stage) }
+            }
+            return { active: false }
+        }
+
+        function Is_Personal_Ghost_Supported(stage){
+            if(!stage) return false
+            if(stage.mode === "burst_rush") return false
+            if(stage.type === "基本介紹" || stage.id === "1-8-1" || stage.id === "2-1-0") return false
+            return Is_Box_Input_Stage(stage) && typeof stage.target1 === "string" && stage.target1.trim().length > 0
+        }
+
+        function Resolve_Personal_Ghost_Record(mode, bundle){
+            if(!bundle || mode === "off") return null
+            if(mode === "best") return bundle.best || null
+            if(mode === "last") return bundle.last || null
+            return null
+        }
+
+        function Stop_Ghost_Pacer(){
+            if(ghost_pacer_raf){
+                cancelAnimationFrame(ghost_pacer_raf)
+                ghost_pacer_raf = null
+            }
+        }
+
+        function Reset_Ghost_Pacer_UI(){
+            Stop_Ghost_Pacer()
+            ghost_pacer_active = false
+            ghost_pacer_mode = ""
+            ghost_pacer_wpm = 0
+            ghost_pacer_total = 0
+            ghost_pacer_pos = 0
+            ghost_pacer_idx = 0
+            ghost_pacer_player_idx = 0
+            ghost_pacer_finished = false
+            ghost_char_spans = []
+            ghost_last_hud_ts = 0
+
+            personal_ghost_supported = false
+            personal_ghost_stage_id = ""
+            personal_ghost_bundle = { last: null, best: null }
+            personal_ghost_record = null
+            personal_ghost_playing = false
+            personal_ghost_locked = false
+            personal_ghost_pos = 0
+            personal_ghost_idx = 0
+            personal_ghost_finished = false
+            if(personal_ghost_recorder){
+                personal_ghost_recorder.reset()
+                personal_ghost_recorder = null
+            }
+
+            if(ghost_caret_el && ghost_caret_el.parentNode){
+                ghost_caret_el.parentNode.removeChild(ghost_caret_el)
+            }
+            ghost_caret_el = null
+            const hud = document.getElementById("pacer_hud")
+            if(hud){
+                hud.style.display = "none"
+                hud.classList.remove("is_personal", "is_locked", "is_ghost_off")
+            }
+            const duelEl = document.getElementById("game_result_ghost_duel")
+            if(duelEl){
+                duelEl.textContent = ""
+                duelEl.classList.remove("show", "is_win", "is_best")
+            }
+        }
+
+        function Get_Active_Visual_Ghost(){
+            if(personal_ghost_playing && personal_ghost_record){
+                return {
+                    kind: "personal",
+                    mode: personal_ghost_mode,
+                    pos: personal_ghost_pos,
+                    idx: personal_ghost_idx,
+                    finished: personal_ghost_finished,
+                    wpm: personal_ghost_record.wpm
+                }
+            }
+            if(ghost_pacer_active){
+                return {
+                    kind: "system",
+                    mode: ghost_pacer_mode,
+                    pos: ghost_pacer_pos,
+                    idx: ghost_pacer_idx,
+                    finished: ghost_pacer_finished,
+                    wpm: ghost_pacer_wpm
+                }
+            }
+            return null
+        }
+
+        function Apply_Ghost_Cursor_Span(){
+            const vis = Get_Active_Visual_Ghost()
+            if(!ghost_caret_el) return
+            if(!vis || ghost_char_spans.length === 0){
+                ghost_caret_el.style.display = "none"
+                return
+            }
+            ghost_caret_el.style.display = "block"
+            ghost_caret_el.classList.toggle("is_personal", vis.kind === "personal")
+
+            const total = ghost_char_spans.length
+            let x = 0
+            let y = 0
+            let h = 26
+
+            if(vis.pos >= total){
+                const lastSpan = ghost_char_spans[total - 1]
+                x = lastSpan.offsetLeft + lastSpan.offsetWidth
+                y = lastSpan.offsetTop + 4
+                h = Math.max(18, lastSpan.offsetHeight - 8)
+            } else {
+                const idx = Math.max(0, Math.min(total - 1, Math.floor(vis.pos)))
+                const frac = Math.max(0, Math.min(1, vis.pos - idx))
+                const span = ghost_char_spans[idx]
+                x = span.offsetLeft + span.offsetWidth * frac
+                y = span.offsetTop + 4
+                h = Math.max(18, span.offsetHeight - 8)
+            }
+
+            ghost_caret_el.style.height = h + "px"
+            ghost_caret_el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`
+        }
+
+        function Refresh_Personal_Ghost_Controls(){
+            const hud = document.getElementById("pacer_hud")
+            const switcher = document.getElementById("personal_ghost_switcher")
+            const titleEl = document.getElementById("pacer_hud_title")
+            const labelEl = document.getElementById("pacer_hud_label")
+            if(!hud) return
+
+            personal_ghost_record = Resolve_Personal_Ghost_Record(personal_ghost_mode, personal_ghost_bundle)
+            personal_ghost_playing = Boolean(personal_ghost_supported && personal_ghost_record)
+
+            const vis = Get_Active_Visual_Ghost()
+            const hasAnyReplay = Boolean(personal_ghost_bundle && (personal_ghost_bundle.last || personal_ghost_bundle.best))
+
+            if(switcher){
+                switcher.style.display = personal_ghost_supported ? "inline-flex" : "none"
+                const btns = switcher.querySelectorAll(".pacer_ghost_seg")
+                btns.forEach(function(btn){
+                    const m = btn.getAttribute("data-ghost-mode")
+                    const isActive = m === personal_ghost_mode
+                    const isMissing = (m === "last" && !personal_ghost_bundle.last) || (m === "best" && !personal_ghost_bundle.best)
+                    btn.classList.toggle("is_active", isActive)
+                    btn.classList.toggle("is_empty", isMissing)
+                    btn.setAttribute("aria-pressed", String(isActive))
+                    btn.disabled = personal_ghost_locked
+                    btn.title = isMissing ? "完賽一次後解鎖此紀錄" : ""
+                })
+            }
+
+            hud.classList.toggle("is_personal", Boolean(vis && vis.kind === "personal"))
+            hud.classList.toggle("is_locked", personal_ghost_locked)
+            hud.classList.toggle("is_ghost_off", !vis)
+
+            if(personal_ghost_locked && !vis){
+                hud.style.display = "none"
+                Apply_Ghost_Cursor_Span()
+                return
+            }
+
+            hud.style.display = (ghost_pacer_active || personal_ghost_supported) ? "flex" : "none"
+
+            if(labelEl && titleEl){
+                if(vis && vis.kind === "personal"){
+                    const tag = personal_ghost_mode === "best" ? "最佳" : "上次"
+                    titleEl.textContent = `${tag} ${vis.wpm} WPM`
+                    labelEl.style.display = "inline-flex"
+                } else if(vis && vis.kind === "system"){
+                    titleEl.textContent = `幽靈 ${vis.wpm} WPM`
+                    labelEl.style.display = "inline-flex"
+                } else {
+                    titleEl.textContent = hasAnyReplay ? "個人幽靈" : "個人幽靈"
+                    labelEl.style.display = personal_ghost_locked ? "inline-flex" : "none"
+                }
+            }
+
+            Apply_Ghost_Cursor_Span()
+            Update_Ghost_Pacer_HUD()
+        }
+
+        function Bind_Personal_Ghost_Switcher(){
+            if(personal_ghost_switcher_bound) return
+            const switcher = document.getElementById("personal_ghost_switcher")
+            if(!switcher) return
+            personal_ghost_switcher_bound = true
+            switcher.addEventListener("click", function(event){
+                const btn = event.target.closest(".pacer_ghost_seg")
+                if(!btn || personal_ghost_locked || isRunning) return
+                const nextMode = btn.getAttribute("data-ghost-mode")
+                if(!nextMode) return
+                personal_ghost_mode = window.TCTC_GhostReplay
+                    ? window.TCTC_GhostReplay.setMode(nextMode)
+                    : nextMode
+                Refresh_Personal_Ghost_Controls()
+                const input_el = document.getElementById("game_container_input_id")
+                if(input_el && !input_el.disabled) input_el.focus()
+            })
+        }
+
+        function Update_Ghost_Pacer_HUD(){
+            if(!ghost_pacer_active && !personal_ghost_supported) return
+            const vis = Get_Active_Visual_Ghost()
+            const playerFill = document.getElementById("pacer_track_player_fill")
+            const ghostPip = document.getElementById("pacer_track_ghost_pip")
+            const deltaEl = document.getElementById("pacer_hud_delta")
+            const total = Math.max(1, ghost_pacer_total)
+
+            const playerPct = Math.min(100, Math.max(0, (ghost_pacer_player_idx / total) * 100))
+            const ghostPct = vis ? Math.min(100, Math.max(0, (vis.pos / total) * 100)) : 0
+            if(playerFill) playerFill.style.width = playerPct.toFixed(1) + "%"
+            if(ghostPip){
+                ghostPip.style.display = vis ? "block" : "none"
+                ghostPip.style.left = ghostPct.toFixed(1) + "%"
+            }
+
+            if(deltaEl){
+                deltaEl.classList.remove("is_ahead", "is_behind", "is_even")
+                if(!vis){
+                    if(personal_ghost_mode === "off"){
+                        deltaEl.textContent = "個人幽靈已關閉"
+                    } else if(personal_ghost_mode === "best" && personal_ghost_bundle.last && !personal_ghost_bundle.best){
+                        deltaEl.textContent = "過關一次後解鎖最佳幽靈"
+                    } else {
+                        deltaEl.textContent = "完賽一次後解鎖幽靈"
+                    }
+                    return
+                }
+
+                if(!isRunning){
+                    if(vis.kind === "system" && personal_ghost_supported && personal_ghost_mode !== "off"){
+                        deltaEl.textContent = "完賽一次後解鎖個人幽靈"
+                    } else {
+                        deltaEl.textContent = "準備開始"
+                    }
+                } else if(vis.finished){
+                    if(vis.kind === "personal"){
+                        const tag = personal_ghost_mode === "best" ? "最佳" : "上次"
+                        deltaEl.textContent = `${tag}幽靈已抵終點`
+                    } else {
+                        deltaEl.textContent = ghost_pacer_mode === "pacer" ? "已被超車・請完成結算" : "幽靈已抵終點"
+                    }
+                    deltaEl.classList.add("is_behind")
+                } else {
+                    const diff = ghost_pacer_player_idx - vis.idx
+                    const prefix = vis.kind === "personal" ? (personal_ghost_mode === "best" ? "最佳" : "上次") : ""
+                    if(diff > 0){
+                        deltaEl.textContent = prefix ? `領先${prefix} +${diff} 字` : `領先 +${diff} 字`
+                        deltaEl.classList.add("is_ahead")
+                    } else if(diff < 0){
+                        deltaEl.textContent = prefix ? `落後${prefix} -${Math.abs(diff)} 字` : `落後 ${Math.abs(diff)} 字`
+                        deltaEl.classList.add("is_behind")
+                    } else {
+                        deltaEl.textContent = prefix ? `與${prefix}並肩` : "與幽靈並肩"
+                        deltaEl.classList.add("is_even")
+                    }
+                }
+            }
+        }
+
+        function Tick_Ghost_Pacer(nowTs){
+            if((!ghost_pacer_active && !personal_ghost_playing) || !isRunning || !startTime || game_over || time_up){
+                ghost_pacer_raf = null
+                return
+            }
+            const elapsedMs = Math.max(0, Date.now() - startTime)
+
+            // 系統領跑即使畫面由個人幽靈取代，仍在背景更新以維持中級 pacer 過關判定
+            if(ghost_pacer_active && !ghost_pacer_finished){
+                const exactPos = (elapsedMs / 1000) * (ghost_pacer_wpm / 60)
+                if(exactPos >= ghost_pacer_total){
+                    ghost_pacer_pos = ghost_pacer_total
+                    ghost_pacer_idx = ghost_pacer_total
+                    ghost_pacer_finished = true
+                } else {
+                    ghost_pacer_pos = exactPos
+                    ghost_pacer_idx = Math.floor(exactPos)
+                }
+            }
+
+            if(personal_ghost_playing && personal_ghost_record && !personal_ghost_finished && window.TCTC_GhostReplay){
+                const sample = window.TCTC_GhostReplay.interpolateCharPos(personal_ghost_record, elapsedMs)
+                personal_ghost_pos = sample.pos
+                personal_ghost_idx = Math.floor(sample.pos)
+                personal_ghost_finished = sample.finished
+            }
+
+            Apply_Ghost_Cursor_Span()
+
+            if(!ghost_last_hud_ts || (nowTs - ghost_last_hud_ts) >= 90){
+                ghost_last_hud_ts = nowTs || Date.now()
+                Update_Ghost_Pacer_HUD()
+            }
+
+            const sysDone = !ghost_pacer_active || ghost_pacer_finished
+            const perDone = !personal_ghost_playing || personal_ghost_finished
+            if(sysDone && perDone){
+                Update_Ghost_Pacer_HUD()
+                Stop_Ghost_Pacer()
+                return
+            }
+
+            ghost_pacer_raf = requestAnimationFrame(Tick_Ghost_Pacer)
+        }
+
+        function Setup_Ghost_Pacer(stage){
+            Bind_Personal_Ghost_Switcher()
+            const cfg = Get_Ghost_Pacer_Config(stage)
+            const supportsPersonal = Is_Personal_Ghost_Supported(stage) && Boolean(window.TCTC_GhostReplay)
+            if(!cfg.active && !supportsPersonal){
+                Reset_Ghost_Pacer_UI()
+                return
+            }
+            Stop_Ghost_Pacer()
+
+            const cleanLen = Clean_Target1_For_Typing(stage.target1 || "").trim().length
+            ghost_pacer_active = Boolean(cfg.active)
+            ghost_pacer_mode = cfg.active ? cfg.mode : ""
+            ghost_pacer_wpm = cfg.active ? cfg.wpm : 0
+            ghost_pacer_total = cleanLen
+            ghost_pacer_pos = 0
+            ghost_pacer_idx = 0
+            ghost_pacer_player_idx = 0
+            ghost_pacer_finished = false
+            ghost_last_hud_ts = 0
+
+            personal_ghost_supported = supportsPersonal
+            personal_ghost_stage_id = stage.id || ""
+            personal_ghost_locked = false
+            personal_ghost_pos = 0
+            personal_ghost_idx = 0
+            personal_ghost_finished = false
+            personal_ghost_mode = supportsPersonal ? window.TCTC_GhostReplay.getMode() : "off"
+            personal_ghost_recorder = supportsPersonal ? window.TCTC_GhostReplay.createRecorder(cleanLen) : null
+            personal_ghost_bundle = { last: null, best: null }
+
+            const target_box = document.getElementById("game_stage_target1")
+            if(target_box){
+                ghost_char_spans = Array.from(target_box.querySelectorAll(".target1_char"))
+                if(ghost_caret_el && ghost_caret_el.parentNode){
+                    ghost_caret_el.parentNode.removeChild(ghost_caret_el)
+                }
+                const caret = document.createElement("span")
+                caret.id = "ghost_caret_line"
+                caret.className = "ghost_caret_line"
+                caret.setAttribute("aria-hidden", "true")
+                target_box.appendChild(caret)
+                ghost_caret_el = caret
+            }
+
+            if(supportsPersonal){
+                const capturedStageId = stage.id
+                personal_ghost_bundle = window.TCTC_GhostReplay.loadStageReplays(
+                    capturedStageId,
+                    cleanLen,
+                    function(merged){
+                        // 僅在尚未開打且仍停留同一關卡時套用雲端同步結果，避免途中跳變
+                        if(personal_ghost_stage_id !== capturedStageId || personal_ghost_locked || isRunning) return
+                        personal_ghost_bundle = merged
+                        Refresh_Personal_Ghost_Controls()
+                    }
+                )
+            }
+
+            requestAnimationFrame(function(){
+                Refresh_Personal_Ghost_Controls()
+            })
+        }
+
+        function Start_Ghost_Pacer(){
+            if(personal_ghost_supported && !personal_ghost_locked){
+                personal_ghost_locked = true
+                if(personal_ghost_recorder){
+                    personal_ghost_recorder.start(startTime || Date.now())
+                }
+                Refresh_Personal_Ghost_Controls()
+            }
+            if((!ghost_pacer_active && !personal_ghost_playing) || ghost_pacer_raf) return
+            ghost_pacer_raf = requestAnimationFrame(Tick_Ghost_Pacer)
+        }
+
+        window.addEventListener("pagehide", Stop_Ghost_Pacer)
+
+        // ===== 限時目標句扣血模式（burst_rush） =====
+        let burst_active = false
+        let burst_waves = []
+        let burst_wave_idx = 0
+        let burst_hp = 3
+        let burst_max_hp = 3
+        let burst_target_wpm = 40
+        let burst_grace_sec = 1.8
+        let burst_wave_start = null
+        let burst_wave_limit_sec = 0
+        let burst_wave_raf = null
+        let burst_total_correct = 0
+        let burst_total_attempts = 0
+        let burst_waves_cleared = 0
+        let burst_waves_failed = 0
+
+        function Stop_Burst_Wave_Timer(){
+            if(burst_wave_raf){
+                cancelAnimationFrame(burst_wave_raf)
+                burst_wave_raf = null
+            }
+        }
+
+        function Reset_Burst_Rush_UI(){
+            Stop_Burst_Wave_Timer()
+            burst_active = false
+            burst_waves = []
+            burst_wave_idx = 0
+            burst_hp = 3
+            burst_max_hp = 3
+            burst_wave_start = null
+            burst_wave_limit_sec = 0
+            burst_total_correct = 0
+            burst_total_attempts = 0
+            burst_waves_cleared = 0
+            burst_waves_failed = 0
+            const hud = document.getElementById("burst_hud")
+            if(hud){
+                hud.style.display = "none"
+                hud.classList.remove("is_damage_flash")
+            }
+            const target_box = document.getElementById("game_stage_target1")
+            if(target_box) target_box.classList.remove("is_burst_wave")
+        }
+
+        function Render_Burst_Hearts(){
+            const wrap = document.getElementById("burst_hearts")
+            if(!wrap) return
+            let html = ""
+            for(let i = 0; i < burst_max_hp; i++){
+                const lost = i >= burst_hp
+                html += `<span class="burst_heart${lost ? " is_lost" : ""}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20.6C12 20.6 3.5 15.2 3.5 9.1C3.5 6.2 5.7 4 8.5 4C10.2 4 11.4 4.9 12 6C12.6 4.9 13.8 4 15.5 4C18.3 4 20.5 6.2 20.5 9.1C20.5 15.2 12 20.6 12 20.6Z"/></svg></span>`
+            }
+            html += `<span class="burst_hp_count">${burst_hp} / ${burst_max_hp}</span>`
+            wrap.innerHTML = html
+            wrap.setAttribute("aria-label", `剩餘血量 ${burst_hp} / ${burst_max_hp}`)
+        }
+
+        function Compute_Burst_Wave_Limit(waveText){
+            const len = Math.max(1, waveText.length)
+            const wpm = Math.max(10, burst_target_wpm)
+            return Number(((len / (wpm / 60)) + burst_grace_sec).toFixed(2))
+        }
+
+        function Load_Burst_Wave(waveIdx, startImmediately){
+            const waveText = Clean_Target1_For_Typing(burst_waves[waveIdx] || "").trim()
+            burst_wave_limit_sec = Compute_Burst_Wave_Limit(waveText)
+            burst_wave_start = null
+
+            const badgeEl = document.getElementById("burst_wave_badge")
+            if(badgeEl) badgeEl.textContent = `第 ${waveIdx + 1} / ${burst_waves.length} 波`
+
+            const secEl = document.getElementById("burst_wave_sec")
+            const fillEl = document.getElementById("burst_timer_fill")
+            if(secEl){
+                secEl.textContent = burst_wave_limit_sec.toFixed(1) + "s"
+                secEl.classList.remove("is_urgent")
+            }
+            if(fillEl){
+                fillEl.style.width = "100%"
+                fillEl.classList.remove("is_urgent")
+            }
+
+            const target_box = document.getElementById("game_stage_target1")
+            if(target_box){
+                target_box.classList.remove("is_burst_wave")
+                void target_box.offsetWidth
+                target_box.classList.add("is_burst_wave")
+                target_box.innerHTML = Build_Target1_Spans_Html(waveText)
+                Update_Target1_Highlight("", waveText)
+                target_box.scrollTop = 0
+            }
+
+            const input_el = document.getElementById("game_container_input_id")
+            if(input_el){
+                input_el.value = ""
+                input_el.style.height = "auto"
+                input_el.focus()
+            }
+
+            Update_Stage_Progress_Bar(waveIdx, burst_waves.length)
+
+            if(startImmediately){
+                Start_Burst_Wave_Timer()
+            }
+        }
+
+        function Tick_Burst_Wave(){
+            if(!burst_active || !burst_wave_start || game_over || time_up) return
+            const elapsed = (Date.now() - burst_wave_start) / 1000
+            const remaining = Math.max(0, burst_wave_limit_sec - elapsed)
+            const pct = burst_wave_limit_sec > 0 ? Math.max(0, Math.min(100, (remaining / burst_wave_limit_sec) * 100)) : 0
+            const isUrgent = pct <= 30
+
+            const secEl = document.getElementById("burst_wave_sec")
+            const fillEl = document.getElementById("burst_timer_fill")
+            if(secEl){
+                secEl.textContent = remaining.toFixed(1) + "s"
+                secEl.classList.toggle("is_urgent", isUrgent)
+            }
+            if(fillEl){
+                fillEl.style.width = pct.toFixed(2) + "%"
+                fillEl.classList.toggle("is_urgent", isUrgent)
+            }
+
+            if(remaining <= 0){
+                On_Burst_Wave_Timeout()
+                return
+            }
+            burst_wave_raf = requestAnimationFrame(Tick_Burst_Wave)
+        }
+
+        function Start_Burst_Wave_Timer(){
+            Stop_Burst_Wave_Timer()
+            burst_wave_start = Date.now()
+            burst_wave_raf = requestAnimationFrame(Tick_Burst_Wave)
+        }
+
+        function On_Burst_Wave_Timeout(){
+            if(!burst_active || game_over) return
+            Stop_Burst_Wave_Timer()
+
+            const waveText = Clean_Target1_For_Typing(burst_waves[burst_wave_idx] || "").trim()
+            const input_el = document.getElementById("game_container_input_id")
+            const typed_text = input_el ? input_el.value : ""
+            const alignment = Align_Typed_To_Target(typed_text, waveText)
+            let cur_ok = 0
+            const mistake_chars = []
+            for(let i = 0; i < waveText.length; i++){
+                if(alignment.status[i] === "correct") cur_ok++
+                else mistake_chars.push(waveText[i])
+            }
+            burst_total_correct += cur_ok
+            burst_total_attempts += Math.max(waveText.length, typed_text.length)
+            if(typeof Queue_Char_Mistakes === "function") Queue_Char_Mistakes(mistake_chars)
+
+            burst_hp = Math.max(0, burst_hp - 1)
+            burst_waves_failed++
+            Render_Burst_Hearts()
+            Play_Wrong_Sound()
+
+            const hud = document.getElementById("burst_hud")
+            if(hud){
+                hud.classList.remove("is_damage_flash")
+                void hud.offsetWidth
+                hud.classList.add("is_damage_flash")
+            }
+
+            if(burst_hp <= 0){
+                target_get = burst_total_correct
+                if(input_el) input_el.disabled = true
+                ShowResult()
+                return
+            }
+
+            burst_wave_idx++
+            if(burst_wave_idx >= burst_waves.length){
+                target_get = burst_total_correct
+                if(input_el) input_el.disabled = true
+                Update_Stage_Progress_Bar(burst_waves.length, burst_waves.length)
+                ShowResult()
+                return
+            }
+
+            Load_Burst_Wave(burst_wave_idx, true)
+        }
+
+        function Check_Burst_Input_Match(event){
+            if(!burst_active || time_up || game_over) return
+            const input_el = document.getElementById("game_container_input_id")
+            if(!input_el) return
+
+            if(!isRunning){
+                isRunning = true
+                startTime = Date.now()
+                Start_Timer()
+            }
+            if(!burst_wave_start){
+                Start_Burst_Wave_Timer()
+            }
+
+            const waveText = Clean_Target1_For_Typing(burst_waves[burst_wave_idx] || "").trim()
+            const typed_text = input_el.value
+            const alignment = Align_Typed_To_Target(typed_text, waveText)
+            Update_Target1_Highlight(typed_text, waveText, alignment)
+            Update_Live_Box_Stats()
+
+            if(event && event.isComposing) return
+
+            if(waveText.length > 0 && typed_text.trim() === waveText){
+                Stop_Burst_Wave_Timer()
+                Play_Enter_Sound()
+                burst_total_correct += waveText.length
+                burst_total_attempts += Math.max(waveText.length, typed_text.trim().length)
+                burst_waves_cleared++
+
+                burst_wave_idx++
+                if(burst_wave_idx >= burst_waves.length){
+                    target_get = burst_total_correct
+                    input_el.disabled = true
+                    Update_Stage_Progress_Bar(burst_waves.length, burst_waves.length)
+                    ShowResult()
+                } else {
+                    Load_Burst_Wave(burst_wave_idx, true)
+                }
+            }
+        }
+
+        function Render_Burst_Rush_Stage(stage){
+            burst_active = true
+            burst_waves = Array.isArray(stage.waves) ? stage.waves.slice() : []
+            burst_wave_idx = 0
+            burst_max_hp = Number(stage.max_hp) || 3
+            burst_hp = burst_max_hp
+            burst_target_wpm = Number(stage.target_wpm) || 40
+            burst_grace_sec = typeof stage.grace_sec === "number" ? stage.grace_sec : 1.8
+            burst_total_correct = 0
+            burst_total_attempts = 0
+            burst_waves_cleared = 0
+            burst_waves_failed = 0
+
+            const hud = document.getElementById("burst_hud")
+            if(hud){
+                hud.style.display = "flex"
+                hud.classList.remove("is_damage_flash")
+            }
+            Render_Burst_Hearts()
+
+            const game_container = document.querySelector(".game_char_container")
+            game_container.style.display = "block"
+            game_container.style.width = "100%"
+            game_container.style.maxWidth = "900px"
+            game_container.style.margin = "1.2rem auto 0"
+            game_container.style.backgroundColor = "var(--dark-blue)"
+            game_container.style.border = "1px solid rgba(var(--accent-rgb),0.25)"
+            game_container.style.borderRadius = "12px"
+            game_container.style.boxShadow = "none"
+            game_container.style.padding = "0.2rem 1rem"
+
+            const target_box = document.getElementById("game_stage_target1")
+            if(target_box){
+                target_box.style.display = "flex"
+                target_box.style.setProperty("--target1-max-height", "calc(1.48rem * 2.1 * 3)")
+                target_box.style.setProperty("--target1-overflow", "hidden")
+                target_box.style.justifyContent = "center"
+                target_box.style.alignItems = "center"
+                target_box.scrollTop = 0
+            }
+
+            const game_container_input = document.createElement("textarea")
+            game_container_input.id = "game_container_input_id"
+            game_container_input.rows = 1
+            game_container_input.placeholder = "倒數歸零前打完目標句即自動送出"
+            game_container_input.setAttribute("autocomplete", "off")
+            game_container_input.setAttribute("spellcheck", "false")
+            game_container.appendChild(game_container_input)
+
+            game_container_input.style.width = "100%"
+            game_container_input.style.backgroundColor = "transparent"
+            game_container_input.style.border = "none"
+            game_container_input.style.fontSize = "1.35rem"
+            game_container_input.style.color = "var(--ink-primary, #141414)"
+            game_container_input.style.letterSpacing = "1px"
+            game_container_input.style.padding = "0.3rem 0.2rem"
+            game_container_input.style.resize = "none"
+            game_container_input.style.lineHeight = "2.3"
+            game_container_input.style.fontFamily = "inherit"
+            game_container_input.style.boxSizing = "border-box"
+            game_container_input.style.maxHeight = "calc(1.35rem * 2.3 * 3)"
+            game_container_input.style.overflowY = "auto"
+
+            function Auto_Grow_Burst_Textarea(){
+                game_container_input.style.height = "auto"
+                game_container_input.style.height = game_container_input.scrollHeight + "px"
+                game_container_input.scrollTop = game_container_input.scrollHeight
+            }
+
+            game_container_input.addEventListener("input", Check_Burst_Input_Match)
+            game_container_input.addEventListener("input", Auto_Grow_Burst_Textarea)
+            game_container_input.addEventListener("compositionend", Check_Burst_Input_Match)
+            game_container_input.addEventListener("compositionend", Auto_Grow_Burst_Textarea)
+            game_container_input.addEventListener("keydown", function(event){
+                if(event.key === "Enter") event.preventDefault()
+                if(event.key === "Backspace" && !game_over) wrong_key_times++
+            })
+            game_container_input.addEventListener("keydown", Play_Typing_Feedback_Sound)
+            game_container_input.addEventListener("paste", function(event){
+                event.preventDefault()
+                alert("作弊得來的成績真的有意義嗎?")
+            })
+            game_container_input.addEventListener("drop", function(event){
+                event.preventDefault()
+                alert("看來你想得很周全 但可惜我想的更甚於你")
+            })
+
+            Load_Burst_Wave(0, false)
+            Auto_Grow_Burst_Textarea()
+        }
+
         function Check_Text_Input_Match(event){
 
             if(time_up) return   // 【新增】時間到了，忽略後續輸入事件
@@ -3099,6 +3892,7 @@
                 isRunning = true
                 startTime = Date.now()
                 Start_Timer()
+                if(ghost_pacer_active || personal_ghost_supported) Start_Ghost_Pacer()
             }
 
             // trim() 去掉頭尾空白：避免玩家不小心多打一個空格，導致永遠比對不到、卡關
@@ -3109,6 +3903,15 @@
             const alignment = Align_Typed_To_Target(typed_text, target_text)
 
             Update_Target1_Highlight(typed_text, target_text, alignment)
+
+            if(ghost_pacer_active || personal_ghost_supported){
+                ghost_pacer_player_idx = alignment.targetPointer
+                if(personal_ghost_recorder && !(event && event.isComposing)){
+                    personal_ghost_recorder.recordProgress(alignment.targetPointer, Date.now())
+                }
+                Apply_Ghost_Cursor_Span()
+                Update_Ghost_Pacer_HUD()
+            }
 
             Scroll_Target1_Char_Into_View(alignment.targetPointer)
 
@@ -3207,7 +4010,7 @@
 
             const is_medium = get_difficulty_by_stageid(stage.id) === "medium"
 
-            if(!is_medium || stage.type !== "綜合練習" || Is_Mobile_Device()){
+            if(!is_medium || stage.type !== "綜合練習" || !stage.target || stage.mode === "pacer" || stage.mode === "burst_rush" || Is_Mobile_Device()){
                 wrap.classList.remove("show")
                 wrap.innerHTML = ""
                 return
@@ -3238,6 +4041,28 @@
             })
         }
 
+        const MAX_COUNTDOWN_WPM = 300
+
+        function Save_Stage_Countdown_Pref(stage_id, on, wpm){
+            if(!stage_id) return
+            try {
+                sessionStorage.setItem("tctc_countdown_pref:" + stage_id, JSON.stringify({
+                    on: Boolean(on),
+                    wpm: Number(wpm)
+                }))
+            } catch(e){}
+        }
+
+        function Load_Stage_Countdown_Pref(stage_id){
+            if(!stage_id) return null
+            try {
+                const raw = sessionStorage.getItem("tctc_countdown_pref:" + stage_id)
+                return raw ? JSON.parse(raw) : null
+            } catch(e){
+                return null
+            }
+        }
+
         // ===== 【新增】把目前狀態同步進彈出視窗的 UI（不會主動打開視窗）=====
         function Sync_Countdown_Modal_Fields(stage){
             const off_btn = document.getElementById("countdown_off_btn")
@@ -3255,10 +4080,10 @@
 
             wpm_input.value = countdown_wpm
 
-            // 【新增】這一關能設定的最低 WPM（有 wpm_min 就用它，沒有就是系統預設 40）
-            // 同時設定 input 的 min 屬性，讓瀏覽器內建的上下箭頭/驗證也會擋住過低的數字
+            // 【新增】這一關能設定的最低 / 最高 WPM
             const min_wpm = Get_Stage_Default_Wpm(stage)
             wpm_input.min = min_wpm
+            wpm_input.max = MAX_COUNTDOWN_WPM
 
             if(hint){
                 // 用 innerHTML + <br> 拆成兩行呈現，右對齊時比較不會擠成一整塊
@@ -3266,7 +4091,7 @@
                     ? `這一關約需 ${Get_Stage_Total_Units(stage)} 個按鍵單位<br>將倒數 ${countdown_target_seconds} 秒`
                     : "倒數模式關閉時<br>計時器只會正常往上累計，不會強制結算"
                 const forced_hint = countdown_forced ? "<br>⚠ 高級關卡強制倒數，無法關閉" : ""
-                hint.innerHTML = base_hint + `<br>本關最低可設定 ${min_wpm} WPM` + forced_hint
+                hint.innerHTML = base_hint + `<br>本關可設定範圍 ${min_wpm} ～ ${MAX_COUNTDOWN_WPM} WPM` + forced_hint
             }
         }
 
@@ -3299,6 +4124,7 @@
 
         function Set_Countdown_Mode(on){
             countdown_mode_on = on
+            Save_Stage_Countdown_Pref(stageId, countdown_mode_on, countdown_wpm)
             Init()
         }
 
@@ -3321,11 +4147,14 @@
                 const stage = FindStage(stageId)
                 const min_wpm = Get_Stage_Default_Wpm(stage)
 
-                let val = parseInt(event.target.value) || min_wpm
+                let val = parseInt(event.target.value, 10)
+                if(Number.isNaN(val)) val = min_wpm
                 if(val < min_wpm) val = min_wpm
+                if(val > MAX_COUNTDOWN_WPM) val = MAX_COUNTDOWN_WPM
 
                 countdown_wpm = val
                 event.target.value = countdown_wpm
+                Save_Stage_Countdown_Pref(stageId, countdown_mode_on, countdown_wpm)
                 Init()
             })
         }
@@ -3688,6 +4517,7 @@
 
         window.addEventListener("resize", function(){
             if(lane_drill_active) Layout_Lane_Drill()
+            if(ghost_pacer_active) Apply_Ghost_Cursor_Span()
         })
 
         // ===== 單行自動換頁方塊練習（row_drill）與無框多行統整練習（flow_drill） =====
@@ -4009,16 +4839,25 @@
             if(live_acc_el) live_acc_el.textContent = "100%"
 
             const stage_difficulty = get_difficulty_by_stageid(stage.id)
-            const supports_countdown = !is_tutorial_stage && (stage_difficulty === "medium" || stage_difficulty === "hard")
+            const supports_countdown = !is_tutorial_stage && stage.mode !== "pacer" && stage.mode !== "burst_rush" && (stage_difficulty === "medium" || stage_difficulty === "hard")
 
             countdown_forced = stage_difficulty === "hard"
-            if(countdown_forced){
-                countdown_mode_on = true
+            if(supports_countdown && stage.id !== countdown_wpm_stage_id){
+                const min_wpm = Get_Stage_Default_Wpm(stage)
+                const saved_pref = Load_Stage_Countdown_Pref(stage.id)
+                if(saved_pref && typeof saved_pref.wpm === "number" && !Number.isNaN(saved_pref.wpm)){
+                    countdown_wpm = Math.max(min_wpm, Math.min(MAX_COUNTDOWN_WPM, Math.round(saved_pref.wpm)))
+                    if(!countdown_forced && typeof saved_pref.on === "boolean"){
+                        countdown_mode_on = saved_pref.on
+                    }
+                } else {
+                    countdown_wpm = min_wpm
+                }
+                countdown_wpm_stage_id = stage.id
             }
 
-            if(supports_countdown && stage.id !== countdown_wpm_stage_id){
-                countdown_wpm = Get_Stage_Default_Wpm(stage)
-                countdown_wpm_stage_id = stage.id
+            if(countdown_forced){
+                countdown_mode_on = true
             }
 
             countdown_enabled = countdown_mode_on && supports_countdown
@@ -4068,6 +4907,8 @@
             flow_drill_active = false
             flow_drill_finishing = false
             flow_drill_chars = []
+            Reset_Ghost_Pacer_UI()
+            Reset_Burst_Rush_UI()
 
             const reset_hint_el = document.querySelector(".game_input_hint")
             if(reset_hint_el) reset_hint_el.style.display = ""
@@ -4176,9 +5017,13 @@
                 }
 
             }
-            else if(stage.type === "基礎輸入" || stage.type === "速度挑戰"){
+            else if(stage.mode === "burst_rush"){
+                Render_Burst_Rush_Stage(stage)
+            }
+            else if(stage.mode === "pacer" || stage.type === "基礎輸入" || stage.type === "速度挑戰"){
 
                 Render_Text_Input_Stage(stage)
+                Setup_Ghost_Pacer(stage)
             }
             else if(stage.type === "綜合練習"){
                 const typing_img_1 = document.getElementById("typing_img_1")
@@ -4207,6 +5052,7 @@
 
                 if(Is_Box_Input_Stage(stage)){
                     Render_Text_Input_Stage(stage)
+                    Setup_Ghost_Pacer(stage)
                 }
                 else{
 
@@ -4288,12 +5134,18 @@
             if(kb_wrap_end) kb_wrap_end.classList.add("kb_hidden")
 
             Stop_Timer()
+            Stop_Ghost_Pacer()
+            Stop_Burst_Wave_Timer()
+            const pacerHudEnd = document.getElementById("pacer_hud")
+            if(pacerHudEnd) pacerHudEnd.style.display = "none"
+            const burstHudEnd = document.getElementById("burst_hud")
+            if(burstHudEnd) burstHudEnd.style.display = "none"
 
             if(typeof Sync_Char_Mistakes === "function") Sync_Char_Mistakes()
 
             const stage = FindStage(stageId)
 
-            const timeUsed = (Date.now() - startTime) / 1000
+            const timeUsed = Math.max(0.5, (Date.now() - (startTime || Date.now())) / 1000)
 
             let wpm = Math.ceil((target_get / 3) / (timeUsed / 60))
 
@@ -4305,7 +5157,12 @@
                 ? Math.round((1 - wrong_key_times / (target_get + wrong_key_times)) * 100)
                 : 0
 
-            if(Is_Box_Input_Stage(stage)){
+            if(stage.mode === "burst_rush"){
+                acc = burst_total_attempts > 0
+                    ? Math.min(100, Math.round((burst_total_correct / burst_total_attempts) * 100))
+                    : 0
+            }
+            else if(Is_Box_Input_Stage(stage)){
                 const target_text_for_acc = Clean_Target1_For_Typing(stage.target1).trim()
                 const input_el_for_acc = document.getElementById("game_container_input_id")
                 const typed_len_for_acc = input_el_for_acc ? input_el_for_acc.value.length : 0
@@ -4315,9 +5172,21 @@
                     : 0
             }
 
-            const stage_is_passed = get_difficulty_by_stageid(stage.id) === "hard"
-                ? (wpm >= Get_Stage_Default_Wpm(stage) && acc >= (typeof stage.acc_min === "number" && stage.acc_min > 0 ? stage.acc_min : 80))
-                : acc >= 80
+            let stage_is_passed = false
+            if(stage.mode === "pacer"){
+                const reqWpm = Number(stage.pacer_wpm) || 40
+                const reqAcc = typeof stage.acc_min === "number" && stage.acc_min > 0 ? stage.acc_min : 90
+                stage_is_passed = !ghost_pacer_finished && wpm >= reqWpm && acc >= reqAcc
+            }
+            else if(stage.mode === "burst_rush"){
+                stage_is_passed = burst_hp > 0 && burst_wave_idx >= burst_waves.length
+            }
+            else if(get_difficulty_by_stageid(stage.id) === "hard"){
+                stage_is_passed = wpm >= Get_Stage_Default_Wpm(stage) && acc >= (typeof stage.acc_min === "number" && stage.acc_min > 0 ? stage.acc_min : 80)
+            }
+            else{
+                stage_is_passed = acc >= 80
+            }
 
             if(stage_is_passed && acc >= 80){
                 Play_Complete_Sound()
@@ -4385,6 +5254,10 @@
                 if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
                     Sync_XP(XP_CONFIG.actions.stage_clear, { action: "stage_clear", stageId: stage.id })
                 }
+            } else if(!voice_suspect && stage_is_passed && (stage.mode === "pacer" || stage.mode === "burst_rush")){
+                if(typeof Sync_XP === "function" && typeof XP_CONFIG !== "undefined"){
+                    Sync_XP(XP_CONFIG.actions.stage_clear, { action: "stage_clear", stageId: stage.id })
+                }
             }
 
             if(counts_for_accumulation){
@@ -4395,6 +5268,53 @@
 
                 if(!Is_Box_Input_Stage(stage) && typeof Sync_Zhuyin_Keys_Typed === "function"){
                     Sync_Zhuyin_Keys_Typed(target_get)
+                }
+            }
+
+            const duelEl = document.getElementById("game_result_ghost_duel")
+            if(duelEl){
+                duelEl.textContent = ""
+                duelEl.classList.remove("show", "is_win", "is_best")
+            }
+
+            // 個人幽靈存檔與對決摘要：語音作弊與倒數超時未完賽皆不寫入，best 需過關且 acc >= 80%
+            if(personal_ghost_supported && personal_ghost_recorder && window.TCTC_GhostReplay && !voice_suspect && !time_up && target_get > 0){
+                const finishedRec = personal_ghost_recorder.finish(Date.now(), wpm, acc)
+                if(finishedRec){
+                    const rivalRec = personal_ghost_playing ? personal_ghost_record : null
+                    const rivalMode = personal_ghost_mode
+                    const saveRes = window.TCTC_GhostReplay.saveStageRun(stageId, finishedRec, {
+                        allowBest: stage_is_passed && acc >= 80
+                    })
+
+                    if(duelEl){
+                        const curMs = window.TCTC_GhostReplay.getDurationMs(finishedRec)
+                        if(saveRes.brokeBest){
+                            const prevBestMs = saveRes.prevBest ? window.TCTC_GhostReplay.getDurationMs(saveRes.prevBest) : 0
+                            const secDiff = prevBestMs > 0 ? ((prevBestMs - curMs) / 1000) : 0
+                            duelEl.textContent = secDiff >= 0.05
+                                ? `打破個人最佳紀錄！比原最佳快了 ${secDiff.toFixed(1)} 秒`
+                                : "打破個人最佳紀錄！"
+                            duelEl.classList.add("show", "is_best")
+                        } else if(rivalRec){
+                            const rivalMs = window.TCTC_GhostReplay.getDurationMs(rivalRec)
+                            const diffSec = (rivalMs - curMs) / 1000
+                            const tag = rivalMode === "best" ? "個人最佳" : "上一次"
+                            if(diffSec >= 0.05){
+                                duelEl.textContent = `比${tag}快了 ${diffSec.toFixed(1)} 秒`
+                                duelEl.classList.add("show", "is_win")
+                            } else if(diffSec <= -0.05){
+                                duelEl.textContent = `比${tag}慢了 ${Math.abs(diffSec).toFixed(1)} 秒`
+                                duelEl.classList.add("show")
+                            } else {
+                                duelEl.textContent = `與${tag}成績平手`
+                                duelEl.classList.add("show", "is_win")
+                            }
+                        } else if(!saveRes.hadPrevLast){
+                            duelEl.textContent = "已紀錄本關個人幽靈，下場即可挑戰這次的自己"
+                            duelEl.classList.add("show")
+                        }
+                    }
                 }
             }
 
@@ -4412,9 +5332,13 @@
                 wpm: wpm,
                 acc: acc,
                 label: (stage.name || stageId) + "",
-                sub_label: get_difficulty_by_stageid(stage.id) === "hard"
-                    ? "高級關卡・速度挑戰"
-                    : (Is_Box_Input_Stage(stage) ? "基礎輸入練習" : "主線模式"),
+                sub_label: stage.mode === "pacer"
+                    ? "中級支線・幽靈領跑"
+                    : (stage.mode === "burst_rush"
+                        ? "中級支線・限時急件"
+                        : (get_difficulty_by_stageid(stage.id) === "hard"
+                            ? "高級關卡・速度挑戰"
+                            : (Is_Box_Input_Stage(stage) ? "基礎輸入練習" : "主線模式"))),
                 details: [
                     { label: "關卡編號", value: stageId },
                     { label: "關卡類型", value: stage.type || "－" },
@@ -4430,7 +5354,11 @@
                 errors_label.textContent = Is_Box_Input_Stage(stage) ? "修正次數" : "錯誤次數"
             }
 
-            const resultStars = !stage_is_passed ? 0 : (acc >= 95 ? 3 : (acc >= 90 ? 2 : 1))
+            const resultStars = !stage_is_passed
+                ? 0
+                : (stage.mode === "burst_rush"
+                    ? (burst_hp >= burst_max_hp ? 3 : (burst_hp >= burst_max_hp - 1 ? 2 : 1))
+                    : (acc >= 95 ? 3 : (acc >= 90 ? 2 : 1)))
             const resultGradeTitle = !stage_is_passed
                 ? "未過關"
                 : (resultStars === 3 ? "完美通關" : (resultStars === 2 ? "表現優秀" : "關卡通過"))
@@ -4506,9 +5434,15 @@
                     resultStatusEl.className = "game_result_status show game_result_status_pass"
                 }
                 if(resultFailHintEl){
-                    resultFailHintEl.textContent = resultStars < 3
-                        ? (resultStars === 2 ? "正確率達 95% 以上即可獲得三星評價" : "正確率達 90% 得二星、95% 以上得三星")
-                        : ""
+                    if(stage.mode === "burst_rush"){
+                        resultFailHintEl.textContent = resultStars < 3
+                            ? `滿血通關（剩餘 ${burst_max_hp} ♥）即可獲得三星評價`
+                            : ""
+                    } else {
+                        resultFailHintEl.textContent = resultStars < 3
+                            ? (resultStars === 2 ? "正確率達 95% 以上即可獲得三星評價" : "正確率達 90% 得二星、95% 以上得三星")
+                            : ""
+                    }
                     resultFailHintEl.classList.toggle("show", resultStars < 3)
                 }
                 if(resultRetrySecondaryBtn) resultRetrySecondaryBtn.style.display = "inline-flex"
@@ -4543,9 +5477,22 @@
                 }
 
                 if(resultFailHintEl){
-                    resultFailHintEl.textContent = get_difficulty_by_stageid(stage.id) === "hard"
-                        ? `這關需要達到 ${Get_Stage_Default_Wpm(stage)} WPM 以上、正確率 ${(typeof stage.acc_min === "number" && stage.acc_min > 0 ? stage.acc_min : 80)}% 以上才算過關，再挑戰一次吧！`
-                        : "正確率需達到 80% 以上才算過關，再挑戰一次吧！"
+                    if(stage.mode === "pacer"){
+                        const reqWpm = Number(stage.pacer_wpm) || 40
+                        const reqAcc = typeof stage.acc_min === "number" && stage.acc_min > 0 ? stage.acc_min : 90
+                        resultFailHintEl.textContent = ghost_pacer_finished
+                            ? `已被幽靈超車！本關需在幽靈抵達終點前完成（${reqWpm} WPM 以上、正確率 ${reqAcc}% 以上），再挑戰一次吧！`
+                            : `這關需要達到幽靈配速 ${reqWpm} WPM 以上、正確率 ${reqAcc}% 以上才算過關，再挑戰一次吧！`
+                    }
+                    else if(stage.mode === "burst_rush"){
+                        resultFailHintEl.textContent = `血量已歸零！請在每波倒數歸零前打完目標句（本場通過 ${burst_waves_cleared} / ${burst_waves.length} 波），再挑戰一次吧！`
+                    }
+                    else if(get_difficulty_by_stageid(stage.id) === "hard"){
+                        resultFailHintEl.textContent = `這關需要達到 ${Get_Stage_Default_Wpm(stage)} WPM 以上、正確率 ${(typeof stage.acc_min === "number" && stage.acc_min > 0 ? stage.acc_min : 80)}% 以上才算過關，再挑戰一次吧！`
+                    }
+                    else{
+                        resultFailHintEl.textContent = "正確率需達到 80% 以上才算過關，再挑戰一次吧！"
+                    }
                     resultFailHintEl.classList.add("show")
                 }
                 if(resultRetrySecondaryBtn) resultRetrySecondaryBtn.style.display = "none"

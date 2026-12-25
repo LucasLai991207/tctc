@@ -3168,6 +3168,284 @@ body.paper_game .flow_drill_char.is_shake {
     75% { transform: translateX(-2px); }
 }
 
+/* ===== 幽靈領跑／高級幽靈追趕游標與配速列（pacer & hard） ===== */
+body.paper_game .pacer_hud {
+    width: 100%;
+    max-width: 900px;
+    margin: 0.9rem auto 0;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-sizing: border-box;
+    font-family: "Noto Sans TC", sans-serif;
+}
+
+body.paper_game .pacer_hud_label {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--accent-gold);
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+}
+
+body.paper_game .pacer_hud_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-gold);
+    display: inline-block;
+}
+
+body.paper_game .pacer_track {
+    position: relative;
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--bg-warm);
+    overflow: visible;
+}
+
+body.paper_game .pacer_track_player_fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--ink-primary);
+    opacity: 0.72;
+    transition: width 120ms linear;
+}
+
+body.paper_game .pacer_track_ghost_pip {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent-gold);
+    border: 2px solid var(--bg-surface);
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.5);
+    transform: translate(-50%, -50%);
+    transition: left 100ms linear;
+    z-index: 2;
+}
+
+body.paper_game .pacer_hud_delta {
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg-warm);
+    color: var(--ink-secondary);
+    white-space: nowrap;
+}
+
+body.paper_game .pacer_hud_delta.is_ahead {
+    background: var(--char-ok-bg);
+    color: var(--char-ok-ink);
+}
+
+body.paper_game .pacer_hud_delta.is_behind {
+    background: var(--char-wrong-bg);
+    color: var(--char-wrong-ink);
+}
+
+body.paper_game .pacer_hud_delta.is_even {
+    background: rgba(var(--accent-rgb), 0.14);
+    color: var(--accent-gold);
+}
+
+body.paper_game .game_stage_target1 {
+    position: relative;
+}
+
+body.paper_game .ghost_caret_line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2.5px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--accent-gold);
+    pointer-events: none;
+    z-index: 5;
+    will-change: transform;
+    opacity: 0.92;
+}
+
+/* ===== 限時急件扣血模式（burst_rush） ===== */
+body.paper_game .burst_hud {
+    width: 100%;
+    max-width: 900px;
+    margin: 0.9rem auto 0;
+    padding: 12px 16px 11px;
+    border-radius: 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+    font-family: "Noto Sans TC", sans-serif;
+    transition: border-color 180ms ease;
+}
+
+body.paper_game .burst_hud.is_damage_flash {
+    border-color: var(--char-wrong-ink);
+    animation: burst_hud_shake 280ms ease;
+}
+
+@keyframes burst_hud_shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-3px); }
+}
+
+body.paper_game .burst_hud_top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+body.paper_game .burst_hearts {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+body.paper_game .burst_heart {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    transition: opacity 220ms ease, transform 220ms ease;
+}
+
+body.paper_game .burst_heart svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+    fill: var(--feedback-bad);
+    stroke: var(--feedback-bad);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    transition: fill 200ms ease, stroke 200ms ease;
+}
+
+body.paper_game .burst_heart.is_lost {
+    opacity: 0.36;
+    transform: scale(0.88);
+}
+
+body.paper_game .burst_heart.is_lost svg {
+    fill: none;
+    stroke: var(--ink-muted);
+}
+
+body.paper_game .burst_hp_count {
+    margin-left: 4px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-secondary);
+}
+
+body.paper_game .burst_meta_group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+body.paper_game .burst_wave_badge {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+body.paper_game .burst_wave_sec {
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(var(--accent-rgb), 0.14);
+    color: var(--accent-gold);
+    min-width: 48px;
+    text-align: center;
+}
+
+body.paper_game .burst_wave_sec.is_urgent {
+    background: var(--char-wrong-bg);
+    color: var(--char-wrong-ink);
+}
+
+body.paper_game .burst_timer_rail {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--bg-warm);
+    overflow: hidden;
+}
+
+body.paper_game .burst_timer_fill {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent-gold);
+    transform-origin: left center;
+    transition: background-color 180ms ease;
+}
+
+body.paper_game .burst_timer_fill.is_urgent {
+    background: var(--char-wrong-ink);
+}
+
+body.paper_game .game_stage_target1.is_burst_wave {
+    justify-content: center;
+    font-size: 1.48rem;
+    letter-spacing: 0.03em;
+    min-height: 76px;
+    animation: burst_wave_fade 150ms ease;
+}
+
+@keyframes burst_wave_fade {
+    from { opacity: 0.35; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+body.paper_game.is_result_mode .pacer_hud,
+body.paper_game.is_result_mode .burst_hud {
+    display: none !important;
+}
+
+@media (max-width: 640px) {
+    body.paper_game .pacer_hud {
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        padding: 10px 12px;
+    }
+    body.paper_game .pacer_track {
+        order: 3;
+        flex: 1 1 100%;
+    }
+}
+
 /* 新鍵互動教學：兩段式紙墨卡片（句中鍵帽＋確認卡＋鍵盤展開開關） */
 body.paper_game .ki_stage {
     width: 100%;
@@ -8512,5 +8790,133 @@ body.paper_subpage .cls_sort_btn.is_active[data-dir="desc"]::after {
     body.paper_subpage .cls_search_input {
         max-width: 100%;
         width: 100%;
+    }
+}
+
+/* ============================================================
+   個人幽靈重播（切換器、石板藍個人游標、結算對決提示）— 沿用站內 CSS 變數
+   ============================================================ */
+body.paper_game .pacer_ghost_switcher {
+    flex-shrink: 0;
+    display: none;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--bg-warm);
+    border: 1px solid var(--border-hairline);
+}
+
+body.paper_game .pacer_hud.is_locked .pacer_ghost_switcher {
+    display: none !important;
+}
+
+body.paper_game .pacer_ghost_seg {
+    border: none;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;
+    white-space: nowrap;
+}
+
+body.paper_game .pacer_ghost_seg:hover:not(:disabled) {
+    color: var(--ink-primary);
+}
+
+body.paper_game .pacer_ghost_seg.is_active {
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    box-shadow: 0 1px 3px rgba(20, 20, 20, 0.08);
+}
+
+body.paper_game .pacer_ghost_seg.is_empty:not(.is_active) {
+    opacity: 0.52;
+}
+
+body.paper_game .pacer_hud.is_personal .pacer_hud_label {
+    color: var(--tier-platinum);
+}
+
+body.paper_game .pacer_hud.is_personal .pacer_hud_dot {
+    background: var(--tier-platinum);
+}
+
+body.paper_game .pacer_hud.is_personal .pacer_track_ghost_pip {
+    background: var(--tier-platinum);
+    box-shadow: 0 0 0 1px rgba(var(--tier-platinum-rgb), 0.55);
+}
+
+body.paper_game .pacer_hud.is_personal .pacer_hud_delta.is_even {
+    background: rgba(var(--tier-platinum-rgb), 0.14);
+    color: var(--tier-platinum);
+}
+
+body.paper_game .pacer_hud.is_ghost_off .pacer_track {
+    opacity: 0.35;
+}
+
+/* 個人幽靈游標：以石板藍虛線與暖金系統領跑游標清楚區隔 */
+body.paper_game .ghost_caret_line.is_personal {
+    width: 2.5px;
+    background: repeating-linear-gradient(
+        to bottom,
+        var(--tier-platinum) 0px,
+        var(--tier-platinum) 5px,
+        transparent 5px,
+        transparent 8px
+    );
+    opacity: 0.94;
+}
+
+body.paper_game .game_result_ghost_duel {
+    display: none;
+    margin: 2px auto 12px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+    background: var(--bg-warm);
+    border: 1px solid var(--border-hairline);
+}
+
+body.paper_game .game_result_ghost_duel.show {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.paper_game .game_result_ghost_duel.is_win {
+    color: var(--tier-platinum);
+    background: rgba(var(--tier-platinum-rgb), 0.12);
+    border-color: rgba(var(--tier-platinum-rgb), 0.32);
+}
+
+body.paper_game .game_result_ghost_duel.is_best {
+    color: var(--accent-gold);
+    background: rgba(var(--accent-rgb), 0.14);
+    border-color: rgba(var(--accent-rgb), 0.36);
+}
+
+@media (max-width: 720px) {
+    body.paper_game .pacer_hud {
+        flex-wrap: wrap;
+        gap: 8px 10px;
+        padding: 9px 12px;
+    }
+    body.paper_game .pacer_ghost_seg {
+        font-size: 0.7rem;
+        padding: 4px 8px;
+    }
+    body.paper_game .pacer_track {
+        min-width: 120px;
     }
 }
