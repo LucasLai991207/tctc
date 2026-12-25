@@ -4633,31 +4633,33 @@
                     else if(pressedKey === "Enter") Play_Enter_Sound()
                     else Play_Correct_Sound()
                     if(tile){
+                        tile.classList.remove("is_wrong", "is_shake")
                         tile.innerHTML = LANE_CHECK_SVG
                         tile.classList.add("is_correct")
                     }
                     target_get++
+                    current++
+                    Update_Lane_Drill_View()
+                    Sync_Live_Keyboard()
+                    Update_Stage_Progress_Bar(current, target.length)
+
+                    if(current >= target.length){
+                        lane_drill_finishing = true
+                        setTimeout(function(){
+                            ShowResult()
+                        }, 200)
+                    }
                 } else {
                     Flash_Keyboard_Key(pressedKey, false)
                     Play_Wrong_Sound()
                     wrong_key_times++
                     if(target[current]) stage_mistake_map[target[current]] = (stage_mistake_map[target[current]] || 0) + 1
                     if(tile){
-                        tile.innerHTML = LANE_CROSS_SVG
                         tile.classList.add("is_wrong")
+                        tile.classList.remove("is_shake")
+                        void tile.offsetWidth
+                        tile.classList.add("is_shake")
                     }
-                }
-
-                current++
-                Update_Lane_Drill_View()
-                Sync_Live_Keyboard()
-                Update_Stage_Progress_Bar(current, target.length)
-
-                if(current >= target.length){
-                    lane_drill_finishing = true
-                    setTimeout(function(){
-                        ShowResult()
-                    }, 200)
                 }
                 return
             }

@@ -2847,12 +2847,23 @@ body.paper_game .lane_drill_tile.is_correct {
 }
 
 body.paper_game .lane_drill_tile.is_wrong {
-    opacity: 0.95;
+    opacity: 1;
     background: var(--char-wrong-bg);
     color: var(--char-wrong-ink);
     border-color: var(--char-wrong-ink);
-    box-shadow: none;
-    transform: scale(0.96);
+    box-shadow: 0 4px 12px rgba(var(--error-rgb, 184, 58, 45), 0.18);
+    transform: scale(1.06);
+}
+
+body.paper_game .lane_drill_tile.is_shake {
+    animation: lane_tile_shake 240ms ease;
+}
+
+@keyframes lane_tile_shake {
+    0%, 100% { transform: scale(1.06) translateX(0); }
+    25% { transform: scale(1.06) translateX(-5px); }
+    50% { transform: scale(1.06) translateX(5px); }
+    75% { transform: scale(1.06) translateX(-3px); }
 }
 
 body.paper_game .lane_drill_tile svg {
