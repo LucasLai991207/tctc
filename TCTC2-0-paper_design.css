@@ -8936,3 +8936,1082 @@ body.paper_game .game_result_ghost_duel.is_best {
     background: rgba(var(--accent-rgb), 0.14);
     border-color: rgba(var(--accent-rgb), 0.36);
 }
+
+/* ============================================================
+   TQC 中文輸入模擬檢定專頁（tqc.html）與挑戰大廳入口橫幅
+   全數沿用紙墨／深色主題變數，附專屬 @media print 列印成績單
+   ============================================================ */
+body.paper_challenge .cg_tqc_banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 18px;
+    padding: 14px 20px;
+    border-radius: 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    text-decoration: none;
+    color: var(--ink-primary);
+    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+body.paper_challenge .cg_tqc_banner:hover {
+    border-color: var(--accent-gold);
+    box-shadow: 0 8px 22px rgba(var(--accent-rgb), 0.12);
+    transform: translateY(-1px);
+}
+
+body.paper_challenge .cg_tqc_banner_left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+body.paper_challenge .cg_tqc_banner_title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+}
+
+body.paper_challenge .cg_tqc_banner_tag {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(var(--accent-rgb), 0.14);
+    color: var(--accent-gold);
+    letter-spacing: 0.04em;
+}
+
+body.paper_challenge .cg_tqc_banner_desc {
+    font-size: 0.84rem;
+    color: var(--ink-secondary);
+}
+
+body.paper_challenge .cg_tqc_banner_cta {
+    flex-shrink: 0;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-ink);
+    white-space: nowrap;
+}
+
+body.paper_tqc .tqc_main {
+    width: 100%;
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 36px 20px 72px;
+    box-sizing: border-box;
+}
+
+body.paper_tqc .tqc_section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+body.paper_tqc .tqc_header {
+    text-align: left;
+}
+
+body.paper_tqc .tqc_header h1 {
+    margin: 0 0 8px;
+    font-family: "Noto Serif TC", serif;
+    font-size: clamp(1.65rem, 3vw, 2.1rem);
+    font-weight: 700;
+    color: var(--ink-primary);
+    letter-spacing: 0.02em;
+}
+
+body.paper_tqc .tqc_subtitle {
+    margin: 0;
+    font-size: 0.94rem;
+    color: var(--ink-secondary);
+    line-height: 1.7;
+}
+
+body.paper_tqc .tqc_card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 16px;
+    padding: 24px 26px;
+    box-sizing: border-box;
+    box-shadow: 0 6px 20px rgba(20, 20, 20, 0.03);
+}
+
+body.paper_tqc .tqc_card h2 {
+    margin: 0 0 14px;
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+}
+
+body.paper_tqc .tqc_setup_card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+body.paper_tqc .tqc_field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.paper_tqc .tqc_field_label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+}
+
+body.paper_tqc .tqc_seg_group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+body.paper_tqc .tqc_seg_btn {
+    flex: 1 1 180px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-canvas);
+    color: var(--ink-secondary);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+body.paper_tqc .tqc_seg_btn:hover {
+    border-color: rgba(var(--accent-rgb), 0.55);
+    color: var(--ink-primary);
+}
+
+body.paper_tqc .tqc_seg_btn.is_active {
+    background: var(--bg-surface);
+    border-color: var(--accent-gold);
+    color: var(--ink-primary);
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+}
+
+body.paper_tqc .tqc_select,
+body.paper_tqc .tqc_custom_textarea,
+body.paper_tqc .tqc_examinee_input {
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 10px;
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.92rem;
+    padding: 10px 13px;
+    outline: none;
+    transition: border-color 150ms ease;
+}
+
+body.paper_tqc .tqc_select:focus,
+body.paper_tqc .tqc_custom_textarea:focus,
+body.paper_tqc .tqc_examinee_input:focus {
+    border-color: var(--accent-gold);
+}
+
+body.paper_tqc .tqc_custom_textarea {
+    resize: vertical;
+    line-height: 1.7;
+}
+
+body.paper_tqc .tqc_custom_meta {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+body.paper_tqc .tqc_custom_meta.is_warn {
+    color: var(--feedback-bad);
+}
+
+body.paper_tqc .tqc_setup_error {
+    margin: 0;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--char-wrong-bg);
+    color: var(--char-wrong-ink);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+body.paper_tqc .tqc_setup_actions,
+body.paper_tqc .tqc_exam_actions,
+body.paper_tqc .tqc_break_actions,
+body.paper_tqc .tqc_result_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+body.paper_tqc .tqc_btn_primary,
+body.paper_tqc .tqc_btn_secondary,
+body.paper_tqc .tqc_btn_ghost_sm {
+    font-family: "Noto Sans TC", sans-serif;
+    font-weight: 600;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: opacity 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+body.paper_tqc .tqc_btn_primary {
+    border: none;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-ink);
+    padding: 11px 26px;
+    font-size: 0.92rem;
+}
+
+body.paper_tqc .tqc_btn_primary:hover {
+    opacity: 0.88;
+}
+
+body.paper_tqc .tqc_btn_secondary {
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    padding: 10px 20px;
+    font-size: 0.88rem;
+}
+
+body.paper_tqc .tqc_btn_secondary:hover {
+    border-color: var(--accent-gold);
+}
+
+body.paper_tqc .tqc_btn_ghost_sm {
+    border: 1px solid var(--border-hairline);
+    background: transparent;
+    color: var(--ink-muted);
+    padding: 5px 12px;
+    font-size: 0.78rem;
+}
+
+body.paper_tqc .tqc_btn_ghost_sm:hover {
+    color: var(--feedback-bad);
+    border-color: var(--feedback-bad);
+}
+
+body.paper_tqc .tqc_card_head_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+body.paper_tqc .tqc_card_head_row h2 {
+    margin: 0;
+}
+
+body.paper_tqc .tqc_table_wrap {
+    overflow-x: auto;
+}
+
+body.paper_tqc .tqc_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+}
+
+body.paper_tqc .tqc_table th,
+body.paper_tqc .tqc_table td {
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--border-hairline);
+    text-align: left;
+    white-space: nowrap;
+}
+
+body.paper_tqc .tqc_table th {
+    color: var(--ink-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+body.paper_tqc .tqc_table .is_num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+body.paper_tqc .tqc_table .is_danger {
+    color: var(--feedback-bad);
+    font-weight: 600;
+}
+
+body.paper_tqc .tqc_hist_badge,
+body.paper_tqc .tqc_grade_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+body.paper_tqc .tqc_hist_badge.is_pass,
+body.paper_tqc .tqc_grade_pill.is_pass {
+    background: var(--char-ok-bg);
+    color: var(--char-ok-ink);
+}
+
+body.paper_tqc .tqc_hist_badge.is_fail,
+body.paper_tqc .tqc_grade_pill.is_fail {
+    background: var(--char-wrong-bg);
+    color: var(--char-wrong-ink);
+}
+
+body.paper_tqc .tqc_tier_grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+body.paper_tqc .tqc_tier_box {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+}
+
+body.paper_tqc .tqc_tier_box.is_top {
+    border-color: rgba(var(--accent-rgb), 0.45);
+    background: var(--done-card-bg);
+}
+
+body.paper_tqc .tqc_tier_code {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    margin-bottom: 4px;
+}
+
+body.paper_tqc .tqc_tier_box.is_top .tqc_tier_code {
+    color: var(--accent-gold);
+}
+
+body.paper_tqc .tqc_tier_speed {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+body.paper_tqc .tqc_tier_speed span {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+}
+
+body.paper_tqc .tqc_tier_box p {
+    margin: 4px 0 0;
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+
+body.paper_tqc .tqc_rule_list {
+    margin: 0;
+    padding-left: 1.2rem;
+    color: var(--ink-secondary);
+    font-size: 0.88rem;
+    line-height: 1.8;
+}
+
+body.paper_tqc .tqc_disclaimer {
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border-hairline);
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+
+/* ===== 考場作答畫面 ===== */
+body.paper_tqc .tqc_exam_topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+body.paper_tqc .tqc_exam_meta_left,
+body.paper_tqc .tqc_exam_meta_right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+body.paper_tqc .tqc_exam_badge {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+}
+
+body.paper_tqc .tqc_exam_badge.is_subtle {
+    background: var(--bg-warm);
+    color: var(--ink-secondary);
+}
+
+body.paper_tqc .tqc_exam_timer {
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 1.55rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: var(--ink-primary);
+    padding: 4px 16px;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+}
+
+body.paper_tqc .tqc_exam_timer.is_urgent {
+    color: var(--feedback-bad);
+    border-color: rgba(var(--error-rgb), 0.45);
+}
+
+body.paper_tqc .tqc_live_pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    font-size: 0.82rem;
+    color: var(--ink-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+body.paper_tqc .tqc_live_pill strong {
+    color: var(--ink-primary);
+}
+
+body.paper_tqc .tqc_live_pill .is_danger {
+    color: var(--feedback-bad);
+}
+
+body.paper_tqc .tqc_icon_btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+body.paper_tqc .tqc_icon_btn svg {
+    width: 17px;
+    height: 17px;
+}
+
+body.paper_tqc .tqc_icon_btn .icon_sound_off {
+    display: none;
+}
+
+body.paper_tqc .tqc_icon_btn.is_muted .icon_sound_on {
+    display: none;
+}
+
+body.paper_tqc .tqc_icon_btn.is_muted .icon_sound_off {
+    display: block;
+    color: var(--ink-muted);
+}
+
+body.paper_tqc .tqc_exam_passage_title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+    margin-bottom: -10px;
+}
+
+body.paper_tqc .tqc_passage_box {
+    position: relative;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    padding: 18px 24px;
+    font-family: "Noto Serif TC", serif;
+    font-size: 1.32rem;
+    line-height: 2.15;
+    letter-spacing: 0.05em;
+    color: var(--ink-primary);
+    max-height: calc(1.32rem * 2.15 * 4 + 36px);
+    overflow-y: hidden;
+    box-sizing: border-box;
+    user-select: none;
+}
+
+body.paper_tqc .tqc_char {
+    border-radius: 4px;
+    padding: 1px 0;
+}
+
+body.paper_tqc .tqc_char.is_current {
+    background: var(--kb-key-current-bg);
+    outline: 1.5px solid var(--accent-gold);
+}
+
+body.paper_tqc .tqc_char.is_typed_blind {
+    color: var(--ink-muted);
+}
+
+body.paper_tqc .tqc_char.is_correct {
+    color: var(--char-ok-ink);
+    background: var(--char-ok-bg);
+}
+
+body.paper_tqc .tqc_char.is_wrong,
+body.paper_tqc .tqc_char.is_missed {
+    color: var(--char-wrong-ink);
+    background: var(--char-wrong-bg);
+}
+
+body.paper_tqc .tqc_input_wrap {
+    background: var(--bg-surface);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
+    border-radius: 14px;
+    padding: 10px 16px;
+}
+
+body.paper_tqc .tqc_input_textarea {
+    width: 100%;
+    border: none;
+    outline: none;
+    resize: none;
+    background: transparent;
+    color: var(--ink-primary);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 1.24rem;
+    line-height: 2;
+    letter-spacing: 0.04em;
+    box-sizing: border-box;
+}
+
+body.paper_tqc .tqc_exam_notice {
+    min-height: 20px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--feedback-bad);
+    opacity: 0;
+    transition: opacity 160ms ease;
+}
+
+body.paper_tqc .tqc_exam_notice.is_show {
+    opacity: 1;
+}
+
+/* ===== 雙回中場休息 ===== */
+body.paper_tqc .tqc_break_card {
+    text-align: center;
+    padding: 32px 28px;
+}
+
+body.paper_tqc .tqc_break_eyebrow {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent-gold);
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+}
+
+body.paper_tqc .tqc_break_stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 20px 0 16px;
+}
+
+body.paper_tqc .tqc_break_stat {
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+body.paper_tqc .tqc_break_stat_label {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+
+body.paper_tqc .tqc_break_stat strong {
+    font-size: 1.2rem;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+body.paper_tqc .tqc_break_stat strong.is_danger {
+    color: var(--feedback-bad);
+}
+
+body.paper_tqc .tqc_break_detail {
+    margin: 0 0 8px;
+    font-size: 0.86rem;
+    color: var(--ink-secondary);
+}
+
+body.paper_tqc .tqc_break_tip {
+    margin: 0 0 22px;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+}
+
+body.paper_tqc .tqc_break_actions {
+    justify-content: center;
+}
+
+/* ===== 結算成績單與逐字批改 ===== */
+body.paper_tqc .tqc_report_header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-hairline);
+}
+
+body.paper_tqc .tqc_report_brand {
+    font-family: "Noto Serif TC", serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+}
+
+body.paper_tqc .tqc_report_meta,
+body.paper_tqc .tqc_report_date {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+body.paper_tqc .tqc_examinee_bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0;
+    font-size: 0.88rem;
+    color: var(--ink-secondary);
+}
+
+body.paper_tqc .tqc_examinee_bar label {
+    flex-shrink: 0;
+    font-weight: 600;
+}
+
+body.paper_tqc .tqc_examinee_input {
+    max-width: 300px;
+    padding: 7px 12px;
+}
+
+body.paper_tqc .tqc_grade_hero {
+    text-align: center;
+    padding: 16px 0 18px;
+}
+
+body.paper_tqc .tqc_result_grade_stamp {
+    display: inline-block;
+    padding: 8px 24px;
+    border-radius: 12px;
+    font-family: "Noto Serif TC", serif;
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    border: 2px solid var(--border-hairline);
+}
+
+body.paper_tqc .tqc_result_grade_stamp.is_pass {
+    color: var(--accent-gold);
+    border-color: var(--accent-gold);
+    background: rgba(var(--accent-rgb), 0.10);
+}
+
+body.paper_tqc .tqc_result_grade_stamp.is_fail {
+    color: var(--feedback-bad);
+    border-color: var(--feedback-bad);
+    background: var(--char-wrong-bg);
+}
+
+body.paper_tqc .tqc_result_grade_reason {
+    margin: 10px 0 0;
+    font-size: 0.88rem;
+    color: var(--ink-secondary);
+}
+
+body.paper_tqc .tqc_rounds_compare {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+body.paper_tqc .tqc_round_card {
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+}
+
+body.paper_tqc .tqc_round_card.is_adopted {
+    border-color: var(--accent-gold);
+    background: var(--done-card-bg);
+}
+
+body.paper_tqc .tqc_round_card_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+}
+
+body.paper_tqc .tqc_adopted_tag {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-gold);
+    color: #fff;
+    font-size: 0.72rem;
+}
+
+body.paper_tqc .tqc_round_card_val {
+    margin: 6px 0 2px;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+body.paper_tqc .tqc_round_card_val em {
+    font-style: normal;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+}
+
+body.paper_tqc .tqc_round_card_sub {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+}
+
+body.paper_tqc .tqc_metrics_grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+body.paper_tqc .tqc_metric_box {
+    padding: 14px 12px;
+    border-radius: 12px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    text-align: center;
+}
+
+body.paper_tqc .tqc_metric_val {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+body.paper_tqc .tqc_metric_val.is_ok {
+    color: var(--feedback-ok);
+}
+
+body.paper_tqc .tqc_metric_val.is_danger {
+    color: var(--feedback-bad);
+}
+
+body.paper_tqc .tqc_metric_label {
+    margin-top: 4px;
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+}
+
+body.paper_tqc .tqc_breakdown_row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+body.paper_tqc .tqc_bd_chip {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--bg-warm);
+    font-size: 0.8rem;
+    color: var(--ink-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+body.paper_tqc .tqc_bd_chip strong {
+    color: var(--ink-primary);
+}
+
+body.paper_tqc .tqc_diff_section {
+    border-top: 1px solid var(--border-hairline);
+    padding-top: 18px;
+}
+
+body.paper_tqc .tqc_diff_toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+body.paper_tqc .tqc_diff_toolbar h3 {
+    margin: 0;
+    font-size: 0.98rem;
+    color: var(--ink-primary);
+}
+
+body.paper_tqc .tqc_diff_controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+body.paper_tqc .tqc_diff_tabs {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--bg-warm);
+    border: 1px solid var(--border-hairline);
+}
+
+body.paper_tqc .tqc_diff_tab {
+    border: none;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+body.paper_tqc .tqc_diff_tab.is_active {
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    box-shadow: 0 1px 3px rgba(20, 20, 20, 0.08);
+}
+
+body.paper_tqc .tqc_diff_legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 12px;
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+
+body.paper_tqc .tqc_leg_swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 5px;
+    vertical-align: -1px;
+}
+
+body.paper_tqc .tqc_leg_swatch.is_wrong { background: var(--char-wrong-bg); border: 1px solid var(--char-wrong-border); }
+body.paper_tqc .tqc_leg_swatch.is_missed { background: rgba(var(--accent-rgb), 0.25); border: 1px dashed var(--accent-gold); }
+body.paper_tqc .tqc_leg_swatch.is_extra { background: var(--bg-warm); border: 1px solid var(--ink-muted); }
+body.paper_tqc .tqc_leg_swatch.is_transposed { background: rgba(var(--tier-platinum-rgb), 0.22); border: 1px solid var(--tier-platinum); }
+
+body.paper_tqc .tqc_diff_box {
+    max-height: 360px;
+    overflow-y: auto;
+    border-radius: 12px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    padding: 12px 14px;
+    font-family: "Noto Serif TC", serif;
+    font-size: 1rem;
+    line-height: 2;
+}
+
+body.paper_tqc .tqc_diff_line {
+    display: flex;
+    gap: 12px;
+    padding: 3px 6px;
+    border-radius: 6px;
+}
+
+body.paper_tqc .tqc_diff_line.has_err {
+    background: rgba(var(--error-rgb), 0.04);
+}
+
+body.paper_tqc .tqc_diff_lineno {
+    flex-shrink: 0;
+    width: 52px;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    padding-top: 3px;
+}
+
+body.paper_tqc .tqc_diff_text {
+    word-break: break-all;
+}
+
+body.paper_tqc .tqc_diff_wrong {
+    background: var(--char-wrong-bg);
+    color: var(--char-wrong-ink);
+    padding: 0 3px;
+    border-radius: 4px;
+    margin: 0 1px;
+}
+
+body.paper_tqc .tqc_diff_wrong del {
+    opacity: 0.72;
+    margin-right: 2px;
+}
+
+body.paper_tqc .tqc_diff_wrong ins {
+    text-decoration: none;
+    font-weight: 700;
+}
+
+body.paper_tqc .tqc_diff_missed {
+    background: rgba(var(--accent-rgb), 0.20);
+    border: 1px dashed var(--accent-gold);
+    color: var(--ink-primary);
+    padding: 0 3px;
+    border-radius: 4px;
+    margin: 0 1px;
+}
+
+body.paper_tqc .tqc_diff_extra {
+    background: var(--bg-warm);
+    color: var(--ink-secondary);
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.85em;
+    padding: 0 4px;
+    border-radius: 4px;
+    margin: 0 1px;
+}
+
+body.paper_tqc .tqc_diff_transposed {
+    background: rgba(var(--tier-platinum-rgb), 0.22);
+    border-bottom: 2px solid var(--tier-platinum);
+    padding: 0 3px;
+    border-radius: 4px;
+    margin: 0 1px;
+}
+
+body.paper_tqc .tqc_diff_empty {
+    margin: 8px 0;
+    text-align: center;
+    font-family: "Noto Sans TC", sans-serif;
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+}
+
+@media (max-width: 720px) {
+    body.paper_challenge .cg_tqc_banner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    body.paper_tqc .tqc_main {
+        padding: 22px 14px 56px;
+    }
+    body.paper_tqc .tqc_card {
+        padding: 18px 16px;
+    }
+    body.paper_tqc .tqc_tier_grid,
+    body.paper_tqc .tqc_break_stats,
+    body.paper_tqc .tqc_rounds_compare {
+        grid-template-columns: 1fr;
+    }
+    body.paper_tqc .tqc_metrics_grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    body.paper_tqc .tqc_examinee_bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    body.paper_tqc .tqc_examinee_input {
+        max-width: 100%;
+    }
+    body.paper_tqc .tqc_passage_box {
+        font-size: 1.12rem;
+        padding: 14px 16px;
+    }
+}
+
+/* 專屬列印樣式：輸出乾淨純白黑墨 A4 成績單供繳交老師 */
+@media print {
+    body.paper_tqc {
+        background: #ffffff !important;
+        color: #141414 !important;
+    }
+    body.paper_tqc .site_nav,
+    body.paper_tqc .site_footer,
+    body.paper_tqc #tqc_setup_view,
+    body.paper_tqc #tqc_exam_view,
+    body.paper_tqc #tqc_round1_break,
+    body.paper_tqc .tqc_result_actions,
+    body.paper_tqc .tqc_diff_controls {
+        display: none !important;
+    }
+    body.paper_tqc .tqc_main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    body.paper_tqc .tqc_report_sheet {
+        border: 1px solid #cccccc !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        color: #141414 !important;
+    }
+    body.paper_tqc .tqc_examinee_input {
+        border: none !important;
+        border-bottom: 1px solid #888888 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        padding: 2px 4px !important;
+    }
+    body.paper_tqc .tqc_diff_box {
+        max-height: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+    }
+}
