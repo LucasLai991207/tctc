@@ -331,7 +331,7 @@
         const s = Math.max(0, Math.ceil(sec))
         const mm = String(Math.floor(s / 60)).padStart(2, "0")
         const ss = String(s % 60).padStart(2, "0")
-        return `${mm}：${ss}`
+        return `${mm}:${ss}`
     }
 
     function formatDateTime(ts) {
@@ -363,14 +363,34 @@
 
     const setupView = document.getElementById("tqc_setup_view")
     const examView = document.getElementById("tqc_exam_view")
+    const waitingView = document.getElementById("tqc_popup_waiting")
     const breakView = document.getElementById("tqc_round1_break")
     const resultView = document.getElementById("tqc_result_view")
+    const iframeOverlay = document.getElementById("tqc_iframe_overlay")
+    const iframeExam = document.getElementById("tqc_iframe_exam")
+
+    const POPUP_SESSION_KEY = "tctc_tqc_popup_session"
+    let activePopupWin = null
+    let activePopupSessionId = null
+
+    function closePopupOrIframe() {
+        if (activePopupWin && !activePopupWin.closed) {
+            try { activePopupWin.close() } catch (e) {}
+        }
+        activePopupWin = null
+        activePopupSessionId = null
+        if (iframeOverlay) iframeOverlay.classList.add("is_hidden")
+        if (iframeExam) iframeExam.src = "about:blank"
+        document.body.classList.remove("tqc_real_exam_active")
+    }
 
     function showOnlyView(viewName) {
         if (setupView) setupView.classList.toggle("is_hidden", viewName !== "setup")
         if (examView) examView.classList.toggle("is_hidden", viewName !== "exam")
+        if (waitingView) waitingView.classList.toggle("is_hidden", viewName !== "waiting")
         if (breakView) breakView.classList.toggle("is_hidden", viewName !== "break")
         if (resultView) resultView.classList.toggle("is_hidden", viewName !== "result")
+        if (viewName !== "waiting") closePopupOrIframe()
         window.scrollTo({ top: 0, behavior: "instant" })
     }
 
@@ -442,29 +462,30 @@
     function updateExamDisplay(alignment) {
         const box = document.getElementById("tqc_passage_box")
         if (!box || !examState) return
-        const spans = box.children
         const isBlind = prefs.hintMode === "blind"
 
-        for (let i = 0; i < spans.length; i++) {
-            const span = spans[i]
-            const st = alignment.status[i]
-            span.classList.remove("is_current", "is_correct", "is_wrong", "is_missed", "is_typed_blind")
-            if (st === "current") {
-                span.classList.add("is_current")
-            } else if (isBlind) {
-                if (st === "correct" || st === "wrong" || st === "missed" || st === "transposed") {
-                    span.classList.add("is_typed_blind")
+        // 擬真考場模式不做任何逐字高亮或自動捲動，完全模擬陽春考場環境
+        if (!isBlind) {
+            const spans = box.children
+            for (let i = 0; i < spans.length; i++) {
+                const span = spans[i]
+                const st = alignment.status[i]
+                span.classList.remove("is_current", "is_correct", "is_wrong", "is_missed", "is_typed_blind")
+                if (st === "current") {
+                    span.classList.add("is_current")
+                } else if (st === "correct") {
+                    span.classList.add("is_correct")
+                } else if (st === "wrong" || st === "transposed") {
+                    span.classList.add("is_wrong")
+                } else if (st === "missed") {
+                    span.classList.add("is_missed")
                 }
-            } else {
-                if (st === "correct") span.classList.add("is_correct")
-                else if (st === "wrong" || st === "transposed") span.classList.add("is_wrong")
-                else if (st === "missed") span.classList.add("is_missed")
             }
-        }
 
-        if (alignment.targetPointer !== prevTargetPointer) {
-            prevTargetPointer = alignment.targetPointer
-            scrollPassageToIndex(alignment.targetPointer)
+            if (alignment.targetPointer !== prevTargetPointer) {
+                prevTargetPointer = alignment.targetPointer
+                scrollPassageToIndex(alignment.targetPointer)
+            }
         }
 
         const typedStatEl = document.getElementById("tqc_live_typed")
@@ -538,13 +559,57 @@
         const hintBadgeEl = document.getElementById("tqc_exam_hint_badge")
         const liveAssistGroup = document.getElementById("tqc_live_assist_stats")
 
+        // 擬真考場（blind）：另開完全獨立的傳統陽春測驗視窗（遭攔截時自動降級滿版 iframe）
+        if (prefs.hintMode === "blind") {
+            const sessionId = "tqc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8)
+            activePopupSessionId = sessionId
+            const roundLabel = meta.rounds === 2
+                ? `第 ${roundNumber} / 2 回（10 分鐘）`
+                : meta.label
+            const payload = {
+                sessionId: sessionId,
+                roundLabel: roundLabel,
+                plannedSec: meta.seconds,
+                source: prefs.source,
+                passage: passage
+            }
+            try {
+                const raw = JSON.stringify(payload)
+                sessionStorage.setItem(POPUP_SESSION_KEY, raw)
+                localStorage.setItem(POPUP_SESSION_KEY, raw)
+            } catch (e) {}
+
+            const w = Math.min(1160, Math.max(880, (window.screen && window.screen.availWidth ? window.screen.availWidth - 120 : 1080)))
+            const h = Math.min(820, Math.max(640, (window.screen && window.screen.availHeight ? window.screen.availHeight - 100 : 740)))
+            const left = Math.max(0, Math.round(((window.screen && window.screen.availWidth ? window.screen.availWidth : 1280) - w) / 2))
+            const top = Math.max(0, Math.round(((window.screen && window.screen.availHeight ? window.screen.availHeight : 800) - h) / 2))
+            const features = `width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=no`
+
+            let popup = null
+            try {
+                popup = window.open("tqc_exam_window.html", "tctc_tqc_exam_window", features)
+            } catch (e) {}
+
+            if (popup && !popup.closed) {
+                activePopupWin = popup
+                showOnlyView("waiting")
+                try { popup.focus() } catch (e) {}
+            } else if (iframeOverlay && iframeExam) {
+                // 若瀏覽器攔截彈出視窗，無縫退回滿版獨立 iframe，同樣不吃主站紙墨樣式
+                iframeExam.src = "tqc_exam_window.html"
+                iframeOverlay.classList.remove("is_hidden")
+                document.body.classList.add("tqc_real_exam_active")
+            }
+            return
+        }
+
         if (badgeEl) {
             badgeEl.textContent = meta.rounds === 2
                 ? `第 ${roundNumber} / 2 回・10 分鐘`
                 : `${meta.label}`
         }
         if (hintBadgeEl) {
-            hintBadgeEl.textContent = prefs.hintMode === "blind" ? "考場盲打" : "練習輔助"
+            hintBadgeEl.textContent = "練習輔助"
         }
         if (passageTitleEl) {
             passageTitleEl.textContent = `${passage.code}｜${passage.title}`
@@ -614,26 +679,13 @@
         }
     }
 
-    function finishCurrentRound(isEarlySubmit) {
+    function completeRoundWithSegments(allSegments, elapsedSec, isEarlySubmit) {
         if (!examState || examState.roundFinished) return
         examState.roundFinished = true
         stopTimer()
+        closePopupOrIframe()
 
-        const inputEl = document.getElementById("tqc_input_textarea")
-        const typedText = inputEl ? inputEl.value : ""
-        if (inputEl) inputEl.disabled = true
-
-        const elapsedSec = examState.roundStartTs
-            ? Math.max(1, (Date.now() - examState.roundStartTs) / 1000)
-            : 1
-
-        const allSegments = examState.completedSegments.concat([{
-            target: examState.currentPassage.text,
-            typed: typedText,
-            completed: false
-        }])
-
-        const score = scoreExamSegments(allSegments, elapsedSec, examState.plannedSec, isEarlySubmit)
+        const score = scoreExamSegments(allSegments, Math.max(1, elapsedSec || 1), examState.plannedSec, isEarlySubmit)
         score.passage = examState.currentPassage
         score.roundNumber = examState.currentRound
         examState.rounds.push(score)
@@ -650,6 +702,26 @@
         }
 
         finalizeExamResult()
+    }
+
+    function finishCurrentRound(isEarlySubmit) {
+        if (!examState || examState.roundFinished) return
+
+        const inputEl = document.getElementById("tqc_input_textarea")
+        const typedText = inputEl ? inputEl.value : ""
+        if (inputEl) inputEl.disabled = true
+
+        const elapsedSec = examState.roundStartTs
+            ? Math.max(1, (Date.now() - examState.roundStartTs) / 1000)
+            : 1
+
+        const allSegments = examState.completedSegments.concat([{
+            target: examState.currentPassage.text,
+            typed: typedText,
+            completed: false
+        }])
+
+        completeRoundWithSegments(allSegments, elapsedSec, isEarlySubmit)
     }
 
     function renderRound1Break(r1) {
@@ -1093,6 +1165,42 @@
                 diffFilterErrorsOnly = btn.dataset.filter === "errors"
                 renderResultDiff()
             })
+        })
+
+        const focusPopupBtn = document.getElementById("tqc_focus_popup_btn")
+        if (focusPopupBtn) {
+            focusPopupBtn.addEventListener("click", function () {
+                if (activePopupWin && !activePopupWin.closed) {
+                    try { activePopupWin.focus() } catch (e) {}
+                }
+            })
+        }
+
+        const cancelPopupBtn = document.getElementById("tqc_cancel_popup_btn")
+        if (cancelPopupBtn) {
+            cancelPopupBtn.addEventListener("click", function () {
+                closePopupOrIframe()
+                examState = null
+                showOnlyView("setup")
+            })
+        }
+
+        window.addEventListener("message", function (ev) {
+            if (ev.origin !== window.location.origin && ev.origin !== "null") return
+            const data = ev.data
+            if (!data || typeof data !== "object") return
+            if (!activePopupSessionId || data.sessionId !== activePopupSessionId) return
+            if (data.type === "tctc_tqc_round_done" && data.payload) {
+                completeRoundWithSegments(
+                    data.payload.segments || [],
+                    data.payload.elapsedSec || 1,
+                    !!data.payload.isEarlySubmit
+                )
+            } else if (data.type === "tctc_tqc_round_aborted") {
+                closePopupOrIframe()
+                examState = null
+                showOnlyView("setup")
+            }
         })
 
         const clearHistBtn = document.getElementById("tqc_clear_history_btn")

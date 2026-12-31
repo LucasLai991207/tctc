@@ -268,7 +268,7 @@ function Populate_Stage_Select(difficulty, chapter_id) {
     stages.filter(Counts_For_Leaderboard).forEach(function (stage) {
         const option = document.createElement("option")
         option.value = stage.id
-        option.textContent = `${stage.id}　${stage.name}${stage.name2 || ""}`
+        option.textContent = `${stage.display_id || stage.id}　${stage.name}${stage.name2 || ""}`
         stage_select.appendChild(option)
     })
 }

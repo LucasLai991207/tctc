@@ -527,7 +527,7 @@
 
         .is_hidden{ display: none !important; }
     </style>
-    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=3">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=7">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7RDBG8PMXQ"></script>
     <script>
@@ -537,7 +537,7 @@
       gtag('config', 'G-7RDBG8PMXQ');
     </script>
 </head>
-<body class="paper_subpage">
+<body class="paper_subpage paper_custom_v2">
     <header class="site_nav">
         <div class="nav_inner">
             <a href="index.html" class="nav_brand">
@@ -599,39 +599,49 @@
 
         <div class="cus_setup_box" id="cus_setup_section">
             <div class="lobby_top_bar">
-                <h1 class="lobby_page_title">自訂練習</h1>
+                <h1 class="lobby_page_title">自訂模式</h1>
                 <div class="main_lobby_back_to_intro_button" onclick="CUS_Confirm_Leave()">
                     <img src="back_pointer_gold.png" alt="返回">
                     <span>返回</span>
                 </div>
             </div>
 
-            <div class="cus_textarea_box">
-                <textarea
-                    class="cus_textarea"
-                    id="cus_setup_textarea"
-                    placeholder="在這裡貼上或輸入你想練習的文字…"
-                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-                ></textarea>
-                <div class="cus_textarea_footer">
-                    <span class="cus_char_count" id="cus_char_count">0 字</span>
-                    <div class="cus_setup_actions">
-                        <button type="button" class="cus_btn" id="cus_start_btn" disabled>開始練習</button>
+            <div class="cus_workspace">
+                <div class="cus_editor_col">
+                    <div class="cus_textarea_box">
+                        <div class="cus_editor_head">
+                            <span class="cus_editor_label">練習文章內容</span>
+                            <span class="cus_char_count" id="cus_char_count">0 字</span>
+                        </div>
+                        <textarea
+                            class="cus_textarea"
+                            id="cus_setup_textarea"
+                            placeholder="在這裡貼上或輸入你想練習的文字…"
+                            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                        ></textarea>
+                        <div class="cus_textarea_footer">
+                            <div class="cus_save_row">
+                                <label>
+                                    <input type="checkbox" id="cus_save_checkbox">
+                                    存成常用文本（之後可重複使用）
+                                </label>
+                                <input type="text" class="cus_save_title_input is_hidden" id="cus_save_title_input" placeholder="幫這篇取個名字" maxlength="30">
+                            </div>
+                            <div class="cus_setup_actions">
+                                <button type="button" class="cus_btn" id="cus_start_btn" disabled>開始練習</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="cus_save_row">
-                    <label>
-                        <input type="checkbox" id="cus_save_checkbox">
-                        存成常用文本（之後可重複使用）
-                    </label>
-                    <input type="text" class="cus_save_title_input is_hidden" id="cus_save_title_input" placeholder="幫這篇取個名字" maxlength="30">
-                </div>
-            </div>
-
-            <div class="cus_saved_section">
-                <p class="cus_saved_title">常用文本</p>
-                <div class="cus_saved_list" id="cus_saved_list"></div>
+                <aside class="cus_saved_section" aria-label="常用文本">
+                    <div class="cus_saved_head">
+                        <p class="cus_saved_title">常用文本</p>
+                        <span class="cus_saved_hint">點選即可帶入</span>
+                    </div>
+                    <div class="cus_saved_list" id="cus_saved_list"></div>
+                    <p class="cus_saved_foot_note">常用文本僅儲存在此裝置瀏覽器中，清除瀏覽資料後會一併移除。</p>
+                </aside>
             </div>
         </div>
 
@@ -718,24 +728,24 @@
                 • Mac：直接按下鍵盤右上角的符號即可打出<br><br>
 
                 <span class="cus_punct_item_name">冒號：</span> <br>
-                • Windows：Ctrl + shift + ;（; 為注音ㄤ的按鍵）<br>
-                • Mac：shift + ;<br><br>
+                • Windows：Ctrl + Shift + ;（; 為注音ㄤ的按鍵）<br>
+                • Mac：Shift + ;<br><br>
 
                 <span class="cus_punct_item_name">問號？</span> <br>
-                • Windows：Ctrl + shift + /（/ 為注音ㄥ的按鍵）<br>
-                • Mac：shift + /<br><br>
+                • Windows：Ctrl + Shift + /（/ 為注音ㄥ的按鍵）<br>
+                • Mac：Shift + /<br><br>
 
                 <span class="cus_punct_item_name">驚嘆號！</span> <br>
-                • Windows：Ctrl + shift + 1（1 為注音ㄅ的按鍵）<br>
-                • Mac：shift + 1<br><br>
+                • Windows：Ctrl + Shift + 1（1 為注音ㄅ的按鍵）<br>
+                • Mac：Shift + 1<br><br>
 
                 <span class="cus_punct_item_name">逗號，</span> <br>
                 • Windows：Ctrl + ,（, 為注音ㄝ的按鍵）<br>
-                • Mac：shift + ,<br><br>
+                • Mac：Shift + ,<br><br>
 
                 <span class="cus_punct_item_name">句號。</span> <br>
                 • Windows：Ctrl + .（. 為注音ㄡ的按鍵）<br>
-                • Mac：shift + .<br><br>
+                • Mac：Shift + .<br><br>
             </div>
 
             <div class="cus_action_row">
@@ -743,6 +753,54 @@
             </div>
         </div>
     </div>
+
+    <footer class="site_footer">
+        <div class="footer_inner">
+            <div class="footer_top">
+                <div class="footer_brand_col">
+                    <a href="index.html" class="nav_brand">
+                        <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                        <span>TCTC.</span>
+                    </a>
+                    <p>專為繁體中文使用者設計的線上打字訓練與即時對戰平台。</p>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">練習模式</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-main.html">主線模式</a>
+                        <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+                        <a href="TCTC2-0-battle.html">多人對戰</a>
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                        <a href="tqc.html">TQC 模擬檢定</a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">更多功能</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-ranking.html">全站排行榜</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-achievements.html">我的成就</a>
+                        <a href="TCTC2-0-profile.html">外觀與設定</a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">聯絡與支援</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-zhuyin_guide.html">注音指法教學</a>
+                        <a href="TCTC2-0-details.html">常見問題</a>
+                        <a href="TCTC2-0-feedback.html">回報問題</a>
+                        <a href="mailto:tctc.official.tw@gmail.com">tctc.official.tw@gmail.com</a>
+                        <a href="https://discord.gg/PQJyqPN5R" target="_blank" rel="noopener">Discord</a>
+                        <a href="https://www.youtube.com/channel/UCIA5fwMrvGpvcQbG0ZX2ZLA" target="_blank" rel="noopener">YouTube</a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer_bottom">
+                <span>&copy; 2026 TCTC2.0 繁中打字中心. All Rights Reserved.</span>
+                <span>Traditional Chinese Typing Center</span>
+            </div>
+        </div>
+    </footer>
 
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>

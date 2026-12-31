@@ -229,56 +229,77 @@ function _Get_Effective_Current_Streak_Fb(entry) {
     return entry.streak_current
 }
 
-function Get_Guest_Number(callback) {
-    const anon_id = Get_Anon_Id()
+const _AUTO_GUEST_NAME_RE = /^訪客(#\d+|[0-9a-f]{4}|anon)$/
 
+function Is_Auto_Guest_Name(name) {
+    return typeof name === "string" && _AUTO_GUEST_NAME_RE.test(name.trim())
+}
+
+// 舊版會把系統配發的訪客名寫進 username，導致之後被當成玩家自取的名字永久顯示
+if (Is_Auto_Guest_Name(localStorage.getItem("username") || "")) {
+    localStorage.removeItem("username")
+}
+
+let _guest_number_pending = null
+
+function Get_Guest_Number(callback) {
     const cached = localStorage.getItem("tctc_guest_number")
     if (cached) {
         callback(Number(cached))
         return
     }
 
-    const assign_ref = tctc_db.ref(`guest_numbers/${anon_id}`)
-    assign_ref.once("value").then(function (snapshot) {
-        if (snapshot.exists()) {
-            const n = snapshot.val()
-            localStorage.setItem("tctc_guest_number", n)
-            callback(n)
-            return
-        }
-
-        tctc_db.ref("guest_counter").transaction(function (current) {
-            return (current || 0) + 1
-        }, function (error, committed, snap) {
-            if (error || !committed) {
-                callback(null)
-                return
+    // 同頁多處同時呼叫時共用一次請求，否則每處各跑一次 transaction 會讓 guest_counter 連跳
+    if (!_guest_number_pending) {
+        _guest_number_pending = new Promise(function (resolve) {
+            // guest_counter 規則要求 auth != null，匿名登入完成前寫入必定被拒
+            Wait_For_Auth_Ready(function (user) {
+                if (!user) {
+                    resolve(null)
+                    return
+                }
+                const assign_ref = tctc_db.ref(`guest_numbers/${Get_Anon_Id()}`)
+                assign_ref.once("value").then(function (snapshot) {
+                    if (snapshot.exists()) {
+                        resolve(snapshot.val())
+                        return
+                    }
+                    tctc_db.ref("guest_counter").transaction(function (current) {
+                        return (current || 0) + 1
+                    }, function (error, committed, snap) {
+                        if (error || !committed) {
+                            resolve(null)
+                            return
+                        }
+                        const n = snap.val()
+                        assign_ref.set(n)
+                        resolve(n)
+                    })
+                }).catch(function () {
+                    resolve(null)
+                })
+            })
+        }).then(function (n) {
+            if (n) {
+                localStorage.setItem("tctc_guest_number", n)
             }
-            const n = snap.val()
-            assign_ref.set(n)
-            localStorage.setItem("tctc_guest_number", n)
-            callback(n)
+            _guest_number_pending = null
+            return n
         })
-    }).catch(function (error) {
-        callback(null)
-    })
+    }
+    _guest_number_pending.then(callback)
 }
 
 function Get_Player_Display_Name(callback) {
     const saved_name = (localStorage.getItem("username") || "").trim()
-    if (saved_name) {
+    if (saved_name && !Is_Auto_Guest_Name(saved_name)) {
         callback(saved_name)
         return
     }
 
+    // 拿不到編號時回傳 null，由呼叫端略過寫入名字，避免把暫時性名稱寫進雲端
     Get_Guest_Number(function (n) {
-        if (n) {
-
-            callback("訪客#" + String(n).padStart(4, "0"))
-        } else {
-
-            callback("訪客" + Get_Anon_Id().slice(0, 4))
-        }
+        callback(n ? ("訪客#" + String(n).padStart(4, "0")) : null)
     })
 }
 
@@ -315,6 +336,10 @@ function Validate_Username_Format(raw_name) {
   const isForbidden = FORBIDDEN_WORDS.some(word => normalized.includes(word));
   if (isForbidden) {
     return { valid: false, reason: "名稱不雅" };
+  }
+
+  if (Is_Auto_Guest_Name(raw_name)) {
+    return { valid: false, reason: "此為系統保留的訪客名稱" };
   }
 
   return { valid: true };
@@ -548,6 +573,7 @@ function _Submit_Best_Score(node_path, id, wpm, acc, raw_stats) {
 
     return new Promise(function (resolve) {
         Get_Player_Display_Name(function (player_name) {
+            player_name = player_name || "訪客"
             const public_id = Get_Public_Id()
             const safe_acc = (typeof acc === "number" && !isNaN(acc)) ? acc : 0
             const apiAction = node_path === "challenge_leaderboard" ? "challenge_leaderboard" : "main_leaderboard"
@@ -751,7 +777,7 @@ function Sync_Player_Stats(wpm, acc) {
                 }
                 const base_ref = tctc_db.ref(`player_stats/${anon_id}`)
                 base_ref.child("public_id").set(public_id)
-                base_ref.child("name").set(player_name)
+                if (player_name) base_ref.child("name").set(player_name)
                 base_ref.child("wpm_sum").transaction(function (c) { return (c || 0) + wpm }).finally(resolve)
             })
         })
@@ -937,6 +963,10 @@ function Sync_Player_Points(points) {
 
     const name_promise = new Promise(function (resolve) {
         Get_Player_Display_Name(function (name) {
+            if (!name) {
+                resolve()
+                return
+            }
             base_ref.child("name").set(name).finally(resolve)
         })
     })
@@ -1067,7 +1097,7 @@ function Sync_Pending_Online_Time() {
     })
 
     Get_Player_Display_Name(function (name) {
-        tctc_db.ref(`player_stats/${anon_id}/name`).set(name)
+        if (name) tctc_db.ref(`player_stats/${anon_id}/name`).set(name)
     })
 }
 
@@ -1106,7 +1136,7 @@ function Sync_Pending_Page_Views() {
     })
 
     Get_Player_Display_Name(function (name) {
-        tctc_db.ref(`player_stats/${anon_id}/name`).set(name)
+        if (name) tctc_db.ref(`player_stats/${anon_id}/name`).set(name)
     })
 }
 
@@ -1934,7 +1964,7 @@ function Switch_Active_Identity(new_anon_id, callback) {
     tctc_db.ref(`player_stats/${new_anon_id}`).once("value").then(function (snapshot) {
         const cloud_stats = snapshot.val() || {}
 
-        if (cloud_stats.name) {
+        if (cloud_stats.name && !Is_Auto_Guest_Name(cloud_stats.name)) {
             localStorage.setItem("username", cloud_stats.name)
         } else {
             localStorage.removeItem("username")

@@ -4865,7 +4865,7 @@
 
             }
 
-            document.getElementById("game_stage_id").textContent = stage.id
+            document.getElementById("game_stage_id").textContent = stage.display_id || stage.id
             document.getElementById("game_stage_name").textContent = stage.name + (stage.name2 ? " " + stage.name2 : "")
 
             // 【新增】如果這一關有教新按鍵（level data 裡的 new_keys），
@@ -5435,7 +5435,7 @@
                             ? "高級關卡・速度挑戰"
                             : (Is_Box_Input_Stage(stage) ? "基礎輸入練習" : "主線模式"))),
                 details: [
-                    { label: "關卡編號", value: stageId },
+                    { label: "關卡編號", value: stage.display_id || stageId },
                     { label: "關卡類型", value: stage.type || "－" },
                     { label: "正確字數", value: String(target_get) },
                     { label: Is_Box_Input_Stage(stage) ? "修正次數" : "錯誤次數", value: String(wrong_key_times) },
@@ -5479,7 +5479,7 @@
 
             const resultMetaEl = document.getElementById("game_result_stage_meta")
             if(resultMetaEl){
-                resultMetaEl.textContent = `${stageId} · ${stage.name || ""}`
+                resultMetaEl.textContent = `${stage.display_id || stageId} · ${stage.name || ""}`
             }
 
             const weakKeysEl = document.getElementById("game_result_weak_keys")
@@ -5687,7 +5687,7 @@
                 const isDone = progress[st.id] === true
                 const rec = grades[st.id]
                 const stars = rec && rec.stars ? rec.stars : 0
-                const tip = `${st.id} ${st.name || ""}${stars > 0 ? `（${stars} 星）` : (isDone ? "（已完成）" : "")}`
+                const tip = `${st.display_id || st.id} ${st.name || ""}${stars > 0 ? `（${stars} 星）` : (isDone ? "（已完成）" : "")}`
                 return `<a class="game_result_chapter_dot ${isDone ? "is_done" : ""} ${isCurrent ? "is_current" : ""}" href="game.html?stage=${encodeURIComponent(st.id)}" title="${tip}">${idx + 1}</a>`
             }).join("")
         }
