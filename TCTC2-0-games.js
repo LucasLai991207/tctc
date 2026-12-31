@@ -130,6 +130,13 @@
         }
     }
 
+    const DIFF_META = {
+        normal:   { label: "標準", note: "一般航速與波次密度。" },
+        hard:     { label: "挑戰", note: "敵機 1.5 倍速、生成更密集。" },
+        veryhard: { label: "困難", note: "敵機 2 倍速、高壓波次。" },
+        extreme:  { label: "極限", note: "敵機 3 倍速、極速防線。" }
+    }
+
     const MODE_CONFIG = {
         zhuyin: {
             label: "注音模式",
@@ -148,6 +155,22 @@
                 minInterval: 0.48,
                 waveCountBase: 9,
                 waveCountAdd: 3
+            },
+            veryhard: {
+                baseSpeed: 60,
+                waveSpeedAdd: 6.8,
+                spawnInterval: 1.0,
+                minInterval: 0.36,
+                waveCountBase: 11,
+                waveCountAdd: 3
+            },
+            extreme: {
+                baseSpeed: 90,
+                waveSpeedAdd: 10.2,
+                spawnInterval: 0.78,
+                minInterval: 0.25,
+                waveCountBase: 14,
+                waveCountAdd: 4
             }
         },
         text: {
@@ -167,6 +190,22 @@
                 minInterval: 0.85,
                 waveCountBase: 8,
                 waveCountAdd: 2
+            },
+            veryhard: {
+                baseSpeed: 42,
+                waveSpeedAdd: 4.6,
+                spawnInterval: 1.5,
+                minInterval: 0.65,
+                waveCountBase: 10,
+                waveCountAdd: 3
+            },
+            extreme: {
+                baseSpeed: 63,
+                waveSpeedAdd: 6.9,
+                spawnInterval: 1.15,
+                minInterval: 0.48,
+                waveCountBase: 12,
+                waveCountAdd: 3
             }
         }
     }
@@ -447,6 +486,8 @@
                 y: y,
                 vx: 0,
                 vy: speed,
+                knockVx: 0,
+                knockVy: 0,
                 baseSpeed: speed,
                 angle: Math.PI / 2,
                 hitFlash: 0,
@@ -480,7 +521,7 @@
             hudBest.textContent = String(Math.max(score, getBest(selectedMode, selectedDiff)))
             hudCombo.textContent = combo >= 2 ? (combo + "x") : ""
             hudCombo.classList.toggle("is_active", combo >= 2)
-            hudModeTag.textContent = MODE_CONFIG[selectedMode].label + "・" + (selectedDiff === "hard" ? "挑戰" : "標準")
+            hudModeTag.textContent = MODE_CONFIG[selectedMode].label + "・" + ((DIFF_META[selectedDiff] && DIFF_META[selectedDiff].label) || "標準")
 
             const dots = empDots.children
             for (let i = 0; i < dots.length; i++) {
@@ -500,9 +541,7 @@
                     : "開啟中文輸入法，打完詞語即自動連發擊爆。"
             }
             if (menuDiffNoteEl) {
-                menuDiffNoteEl.textContent = selectedDiff === "hard"
-                    ? "敵機 1.5 倍速、生成更密集。"
-                    : "一般航速與波次密度。"
+                menuDiffNoteEl.textContent = (DIFF_META[selectedDiff] && DIFF_META[selectedDiff].note) || "一般航速與波次密度。"
             }
         }
 
@@ -738,9 +777,10 @@
                 y: noseY,
                 tx: enemy.x,
                 ty: enemy.y,
-                targetId: enemy.id,
+                target: enemy,
+                isKillShot: !!isKillingShot,
                 color: isKillingShot ? "#fef08a" : "#38bdf8",
-                speed: 1450
+                speed: 1750
             })
             SFX.laser(combo)
         }
@@ -772,22 +812,19 @@
 
         function applyCharHit(enemy) {
             enemy.remaining = enemy.remaining.slice(1)
-            enemy.hitFlash = 0.14
-            enemy.y = Math.max(-10, enemy.y - (enemy.type === "carrier" ? 7 : 15))
             hits++
             combo++
             if (combo > maxCombo) maxCombo = combo
             score += 5
 
             const willDie = enemy.remaining.length === 0
-            fireBoltAt(enemy, willDie)
-            spawnSparks(enemy.x, enemy.y, enemy.color, 7)
-
             if (willDie) {
-                destroyEnemy(enemy, false)
-            } else {
-                updateHUD()
+                enemy.dying = true
+                if (lockedEnemy === enemy) lockedEnemy = null
             }
+            // 等子彈實際命中目標後才觸發平滑擊退、火花與爆裂
+            fireBoltAt(enemy, willDie)
+            updateHUD()
         }
 
         function triggerEMP() {
@@ -927,11 +964,11 @@
                 return
             }
 
-            // 標記瀕死並鎖定，連發光束逐字擊退後引爆
+            // 標記瀕死並釋放鎖定，連發光束在命中敵機時逐發擊退並於最後一發引爆
             textInput.value = ""
             textInput.classList.remove("is_error")
             target.dying = true
-            lockedEnemy = target
+            if (lockedEnemy === target) lockedEnemy = null
             const charCount = target.remaining.length
 
             for (let step = 0; step < charCount; step++) {
@@ -944,17 +981,10 @@
                         if (combo > maxCombo) maxCombo = combo
                         score += 5
                         target.remaining = target.remaining.slice(1)
-                        target.hitFlash = 0.14
-                        target.y = Math.max(-10, target.y - 10)
                         fireBoltAt(target, isLast)
-                        spawnSparks(target.x, target.y, target.color, 6)
-                        if (isLast || target.remaining.length === 0) {
-                            destroyEnemy(target, false)
-                        } else {
-                            updateHUD()
-                        }
+                        updateHUD()
                     }, delay)
-                })(step === charCount - 1, step * 48)
+                })(step === charCount - 1, step * 52)
             }
         }
 
@@ -1149,12 +1179,29 @@
             }
             for (let i = bolts.length - 1; i >= 0; i--) {
                 const b = bolts[i]
+                const aliveTarget = b.target && enemies.indexOf(b.target) !== -1 ? b.target : null
+                if (aliveTarget) {
+                    b.tx = aliveTarget.x
+                    b.ty = aliveTarget.y
+                }
                 const dx = b.tx - b.x
                 const dy = b.ty - b.y
-                const dist = Math.hypot(dx, dy)
+                const dist = Math.hypot(dx, dy) || 1
                 const step = b.speed * dt
-                if (dist <= step + 8) {
+                const hitRange = aliveTarget ? aliveTarget.radius * 0.55 : 8
+
+                if (dist <= step + hitRange) {
                     bolts.splice(i, 1)
+                    if (aliveTarget) {
+                        aliveTarget.hitFlash = 0.14
+                        const impulse = aliveTarget.type === "carrier" ? 130 : (aliveTarget.type === "cruiser" ? 190 : 250)
+                        aliveTarget.knockVx += (dx / dist) * impulse
+                        aliveTarget.knockVy += (dy / dist) * impulse
+                        spawnSparks(aliveTarget.x, aliveTarget.y, aliveTarget.color, 7)
+                        if (b.isKillShot) {
+                            destroyEnemy(aliveTarget, false)
+                        }
+                    }
                 } else {
                     b.x += (dx / dist) * step
                     b.y += (dy / dist) * step
@@ -1188,10 +1235,18 @@
                 }
             }
 
-            // 敵機移動、母艦釋放無人機、碰撞判定
+            // 敵機移動、平滑擊退衰減、母艦釋放無人機、碰撞判定
+            const knockDecay = Math.pow(0.008, dt)
             for (let i = 0; i < enemies.length; i++) {
                 const e = enemies[i]
                 if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt)
+
+                if (Math.abs(e.knockVx) > 0.5 || Math.abs(e.knockVy) > 0.5) {
+                    e.x = Math.max(24, Math.min(width - 24, e.x + e.knockVx * dt))
+                    e.y = Math.max(-24, e.y + e.knockVy * dt)
+                    e.knockVx *= knockDecay
+                    e.knockVy *= knockDecay
+                }
                 if (e.dying) continue
 
                 const dx = player.x - e.x
