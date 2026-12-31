@@ -2456,7 +2456,10 @@ function Admin_Delete_Player_Data(target_anon_id, callback) {
 // =========================================================================
 // 小遊戲（星際打字防線）獨立排行榜節點：ztype_leaderboard/{bucketId}/{uid}
 // =========================================================================
-const ZTYPE_ALLOWED_BUCKETS = ["zhuyin_normal", "zhuyin_hard", "text_normal", "text_hard"]
+const ZTYPE_ALLOWED_BUCKETS = [
+    "zhuyin_normal", "zhuyin_hard", "zhuyin_veryhard", "zhuyin_extreme",
+    "text_normal", "text_hard", "text_veryhard", "text_extreme"
+]
 
 function Submit_ZType_Score(bucket_id, score, wave, acc, kills) {
     if (!tctc_db || ZTYPE_ALLOWED_BUCKETS.indexOf(bucket_id) === -1) return

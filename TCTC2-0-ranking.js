@@ -911,12 +911,24 @@ function Switch_Player_Metric(metric) {
 }
 
 const ZTYPE_BUCKET_LABELS = {
-    zhuyin_normal: "星際打字防線｜注音・標準",
-    zhuyin_hard: "星際打字防線｜注音・挑戰",
-    text_normal: "星際打字防線｜文字・標準",
-    text_hard: "星際打字防線｜文字・挑戰"
+    zhuyin_normal: "星際打字防線｜注音・標準（1x）",
+    zhuyin_hard: "星際打字防線｜注音・挑戰（1.5x）",
+    zhuyin_veryhard: "星際打字防線｜注音・困難（2x）",
+    zhuyin_extreme: "星際打字防線｜注音・極限（3x）",
+    text_normal: "星際打字防線｜文字・標準（1x）",
+    text_hard: "星際打字防線｜文字・挑戰（1.5x）",
+    text_veryhard: "星際打字防線｜文字・困難（2x）",
+    text_extreme: "星際打字防線｜文字・極限（3x）"
 }
 let ztype_bucket = "zhuyin_normal"
+
+function On_ZType_Select_Changed() {
+    const modeSel = document.getElementById("ranking_ztype_mode_select")
+    const diffSel = document.getElementById("ranking_ztype_diff_select")
+    const modeVal = modeSel ? modeSel.value : "zhuyin"
+    const diffVal = diffSel ? diffSel.value : "normal"
+    Switch_ZType_Bucket(`${modeVal}_${diffVal}`)
+}
 
 function Render_ZType_Leaderboard(list) {
     list_body_el.innerHTML = ""
@@ -985,10 +997,11 @@ function Switch_ZType_Bucket(bucket) {
     if (!ZTYPE_BUCKET_LABELS[bucket]) bucket = "zhuyin_normal"
     ztype_bucket = bucket
 
-    Object.keys(ZTYPE_BUCKET_LABELS).forEach(function (key) {
-        const btn = document.getElementById("ranking_ztype_" + key)
-        if (btn) btn.classList.toggle("ranking_select_active", key === bucket)
-    })
+    const parts = bucket.split("_")
+    const modeSel = document.getElementById("ranking_ztype_mode_select")
+    const diffSel = document.getElementById("ranking_ztype_diff_select")
+    if (modeSel && parts[0]) modeSel.value = parts[0]
+    if (diffSel && parts[1]) diffSel.value = parts[1]
 
     stage_label_el.textContent = ZTYPE_BUCKET_LABELS[bucket]
     stage_label_el2.style.display = "none"
