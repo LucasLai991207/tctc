@@ -2453,6 +2453,90 @@ function Admin_Delete_Player_Data(target_anon_id, callback) {
         })
 }
 
+// =========================================================================
+// 小遊戲（星際打字防線）獨立排行榜節點：ztype_leaderboard/{bucketId}/{uid}
+// =========================================================================
+const ZTYPE_ALLOWED_BUCKETS = ["zhuyin_normal", "zhuyin_hard", "text_normal", "text_hard"]
+
+function Submit_ZType_Score(bucket_id, score, wave, acc, kills) {
+    if (!tctc_db || ZTYPE_ALLOWED_BUCKETS.indexOf(bucket_id) === -1) return
+    const safeScore = Math.max(0, Math.min(500000, Math.floor(Number(score) || 0)))
+    const safeWave = Math.max(1, Math.min(999, Math.floor(Number(wave) || 1)))
+    const safeAcc = Math.max(0, Math.min(100, Math.round(Number(acc) || 0)))
+    const safeKills = Math.max(0, Math.min(100000, Math.floor(Number(kills) || 0)))
+    if (safeScore <= 0) return
+
+    const runWithUser = function (user) {
+        if (!user || !user.uid) return
+        const ref = tctc_db.ref(`ztype_leaderboard/${bucket_id}/${user.uid}`)
+        ref.child("score").once("value").then(function (snap) {
+            const prev = Number(snap.val()) || 0
+            if (safeScore <= prev) return
+            Get_Player_Display_Name(function (playerName) {
+                const safeName = String(playerName || "訪客").trim().slice(0, 20) || "訪客"
+                const pubId = (typeof Get_Public_Id === "function") ? String(Get_Public_Id() || "") : ""
+                const payload = {
+                    name: safeName,
+                    score: safeScore,
+                    wave: safeWave,
+                    acc: safeAcc,
+                    kills: safeKills,
+                    timestamp: firebase.database.ServerValue.TIMESTAMP
+                }
+                if (pubId.length === 32) payload.public_id = pubId
+                ref.set(payload).catch(function () {})
+            })
+        }).catch(function () {})
+    }
+
+    if (typeof firebase !== "undefined" && typeof firebase.auth === "function") {
+        const cur = firebase.auth().currentUser
+        if (cur) {
+            runWithUser(cur)
+        } else if (typeof _tctc_auth_waiters !== "undefined" && Array.isArray(_tctc_auth_waiters)) {
+            _tctc_auth_waiters.push(runWithUser)
+        }
+    }
+}
+
+function Get_ZType_Leaderboard(bucket_id, callback, limit) {
+    if (!tctc_db || ZTYPE_ALLOWED_BUCKETS.indexOf(bucket_id) === -1) {
+        callback([])
+        return
+    }
+    const max = limit || 50
+    tctc_db.ref(`ztype_leaderboard/${bucket_id}`)
+        .orderByChild("score")
+        .limitToLast(max)
+        .once("value")
+        .then(function (snapshot) {
+            const list = []
+            snapshot.forEach(function (child) {
+                const v = child.val()
+                if (!v || typeof v.score !== "number") return
+                list.push({
+                    _uid: child.key,
+                    public_id: v.public_id || "",
+                    name: v.name || "訪客",
+                    score: v.score,
+                    wave: v.wave || 1,
+                    acc: typeof v.acc === "number" ? v.acc : 100,
+                    kills: v.kills || 0,
+                    timestamp: v.timestamp || 0
+                })
+            })
+            list.sort(function (a, b) {
+                if (b.score !== a.score) return b.score - a.score
+                if (b.wave !== a.wave) return b.wave - a.wave
+                return (a.timestamp || 0) - (b.timestamp || 0)
+            })
+            callback(list)
+        })
+        .catch(function () {
+            callback([])
+        })
+}
+
 document.addEventListener("DOMContentLoaded", function(){
     TCTC_Migrate_Existing_Stage_Progress()
 })

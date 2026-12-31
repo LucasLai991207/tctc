@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <script src="TCTC2-0-domain_redirect.js?v=2"></script>
+    <title>星際打字防線｜繁體中文 ZType 射擊小遊戲｜TCTC</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="繁體中文版 ZType 太空射擊打字遊戲！支援免切輸入法的注音單鍵模式與中文詞語整詞連發模式，波次防衛、母艦攔截與 3 顆 EMP 清屏必殺技，完全免費免安裝。">
+    <meta name="keywords" content="中文打字遊戲, 注音打字遊戲, ZType 中文版, 繁體中文打字練習, 兒童打字遊戲, TCTC">
+    <meta name="robots" content="index, follow">
+
+    <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+    <link rel="icon" href="/favicon-32x32.png?v=3" type="image/png" sizes="32x32">
+    <link rel="icon" href="/favicon-48x48.png?v=3" type="image/png" sizes="48x48">
+    <link rel="icon" href="/favicon-96x96.png?v=3" type="image/png" sizes="96x96">
+    <link rel="apple-touch-icon" href="/favicon-192x192.png?v=3">
+    <link rel="canonical" href="https://tctc-typing.com/games">
+
+    <meta property="og:site_name" content="TCTC 繁體中文打字練習中心">
+    <meta property="og:title" content="星際打字防線｜繁體中文 ZType 射擊小遊戲｜TCTC">
+    <meta property="og:description" content="支援注音單鍵與中文詞語雙模式的太空射擊打字遊戲，波次防衛、母艦與 EMP 衝擊波，邊玩邊練打字速度。">
+    <meta property="og:image" content="https://tctc-typing.com/os_image.png">
+    <meta property="og:type" content="website">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=4">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=7">
+
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7RDBG8PMXQ"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7RDBG8PMXQ');
+    </script>
+
+    <style>
+        body.paper_games {
+            font-family: "Noto Sans TC", "PingFang TC", sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        body.paper_games .games_main {
+            flex: 1;
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 18px 20px 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-sizing: border-box;
+        }
+        .zt_stage {
+            position: relative;
+            width: 100%;
+            height: min(76vh, 720px);
+            min-height: 540px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            background: #060912;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48);
+            user-select: none;
+        }
+        .zt_canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* HUD 頂部資訊列（極精簡低遮擋） */
+        .zt_hud_top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 4;
+        }
+        .zt_hud_left,
+        .zt_hud_right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            pointer-events: auto;
+        }
+        .zt_wave_pill {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 5px;
+            background: rgba(6, 9, 18, 0.55);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: #94a3b8;
+        }
+        .zt_wave_pill strong {
+            font-size: 14px;
+            color: #38bdf8;
+            font-variant-numeric: tabular-nums;
+        }
+        .zt_mode_tag {
+            font-size: 11px;
+            font-weight: 600;
+            color: #cbd5e1;
+            padding: 3px 8px;
+            border-radius: 5px;
+            background: rgba(6, 9, 18, 0.5);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .zt_score_group {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            padding: 3px 9px;
+            border-radius: 5px;
+            background: rgba(6, 9, 18, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            font-variant-numeric: tabular-nums;
+        }
+        .zt_score_item {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 3px;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        .zt_score_item strong {
+            font-size: 13px;
+            color: #f8fafc;
+        }
+        .zt_combo_badge {
+            display: none;
+            font-size: 12px;
+            font-weight: 800;
+            color: #facc15;
+        }
+        .zt_combo_badge.is_active {
+            display: inline;
+        }
+        .zt_hud_btn {
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            color: #e2e8f0;
+            background: rgba(6, 9, 18, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.26);
+            border-radius: 5px;
+            padding: 3px 8px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .zt_hud_btn:hover:not(:disabled) {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: rgba(248, 250, 252, 0.55);
+        }
+        .zt_hud_btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .zt_hud_btn.is_muted {
+            color: #94a3b8;
+        }
+
+        /* 左下角 EMP 能量槽 */
+        .zt_emp_btn {
+            position: absolute;
+            left: 16px;
+            bottom: 16px;
+            z-index: 4;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7px 12px;
+            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.84);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: #e2e8f0;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.12s, border-color 0.15s, background 0.15s;
+        }
+        .zt_emp_btn:hover:not(:disabled) {
+            background: rgba(14, 116, 144, 0.35);
+            border-color: #38bdf8;
+            transform: translateY(-1px);
+        }
+        .zt_emp_btn:disabled {
+            opacity: 0.38;
+            cursor: not-allowed;
+        }
+        .zt_emp_dots {
+            display: inline-flex;
+            gap: 5px;
+        }
+        .zt_emp_dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #38bdf8;
+            box-shadow: 0 0 6px rgba(56, 189, 248, 0.7);
+            transition: opacity 0.2s, transform 0.2s;
+        }
+        .zt_emp_dot.is_used {
+            background: rgba(148, 163, 184, 0.28);
+            box-shadow: none;
+            transform: scale(0.8);
+        }
+        .zt_emp_key {
+            font-size: 11px;
+            color: #94a3b8;
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* 文字模式底部輸入列 */
+        .zt_text_bar {
+            position: absolute;
+            left: 50%;
+            bottom: 16px;
+            transform: translateX(-50%);
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: min(360px, calc(100% - 210px));
+        }
+        .zt_text_bar.is_hidden {
+            display: none;
+        }
+        body.paper_games .zt_text_input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1.5px solid rgba(56, 189, 248, 0.65) !important;
+            background: rgba(7, 11, 20, 0.94) !important;
+            color: #f8fafc !important;
+            font-family: inherit;
+            font-size: 17px;
+            font-weight: 600;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        body.paper_games .zt_text_input:focus {
+            border-color: #facc15 !important;
+            box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.22);
+        }
+        .zt_text_input.is_error {
+            border-color: #f43f5e;
+            animation: ztShake 0.22s ease;
+        }
+        @keyframes ztShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        /* 波次橫幅 */
+        .zt_wave_banner {
+            position: absolute;
+            top: 38%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.94);
+            text-align: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.24s ease, transform 0.24s ease;
+            z-index: 6;
+        }
+        .zt_wave_banner.is_show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .zt_wave_banner_title {
+            font-size: 38px;
+            font-weight: 900;
+            letter-spacing: 0.18em;
+            color: #f8fafc;
+            text-shadow: 0 4px 20px rgba(56, 189, 248, 0.45);
+        }
+        .zt_wave_banner_sub {
+            margin-top: 6px;
+            font-size: 14px;
+            letter-spacing: 0.12em;
+            color: #94a3b8;
+        }
+
+        /* 選單 / 暫停 / 結算覆蓋層 */
+        .zt_overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(6, 9, 18, 0.72);
+            backdrop-filter: blur(4px);
+        }
+        .zt_overlay.is_hidden {
+            display: none;
+        }
+        .zt_panel {
+            width: 100%;
+            max-width: 720px;
+            padding: 28px 32px;
+            border-radius: 12px;
+            background: rgba(11, 17, 34, 0.94);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+            text-align: left;
+        }
+        .zt_panel_compact {
+            max-width: 400px;
+            text-align: center;
+        }
+        .zt_menu_split {
+            display: grid;
+            grid-template-columns: 1.05fr 1fr;
+            gap: 28px;
+            align-items: center;
+        }
+        .zt_hero_col {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding-right: 20px;
+            border-right: 1px solid rgba(148, 163, 184, 0.16);
+        }
+        .zt_hero_head {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .zt_hero_emblem {
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        body.paper_games .zt_panel h1,
+        body.paper_games .zt_panel h2 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            color: #f8fafc !important;
+        }
+        .zt_rules_list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 13px;
+            line-height: 1.55;
+            color: #cbd5e1;
+        }
+        .zt_rules_list li {
+            display: flex;
+            gap: 8px;
+        }
+        .zt_rule_k {
+            flex-shrink: 0;
+            color: #38bdf8;
+            font-weight: 700;
+            min-width: 34px;
+        }
+        .zt_ctrl_col {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .zt_option_label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #94a3b8;
+            margin-bottom: 6px;
+        }
+        .zt_seg_group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .zt_seg_btn {
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            color: #cbd5e1;
+            background: rgba(30, 41, 59, 0.72);
+            border: 1.5px solid rgba(148, 163, 184, 0.25);
+            border-radius: 8px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s, color 0.15s;
+        }
+        .zt_seg_btn:hover {
+            border-color: rgba(56, 189, 248, 0.6);
+            color: #f8fafc;
+        }
+        .zt_seg_btn.is_active {
+            background: rgba(56, 189, 248, 0.18);
+            border-color: #38bdf8;
+            color: #ffffff;
+        }
+        .zt_menu_foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(148, 163, 184, 0.16);
+        }
+        .zt_menu_best_bar {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            font-size: 13px;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+        .zt_menu_best_bar strong {
+            font-size: 20px;
+            color: #facc15;
+            font-variant-numeric: tabular-nums;
+        }
+        .zt_primary_btn {
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            color: #060912;
+            background: #38bdf8;
+            border: none;
+            border-radius: 8px;
+            padding: 11px 24px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.12s;
+        }
+        .zt_primary_btn:hover {
+            background: #7dd3fc;
+            transform: translateY(-1px);
+        }
+        .zt_secondary_btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            color: #e2e8f0;
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 8px;
+            padding: 11px 16px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .zt_secondary_btn:hover {
+            background: rgba(51, 65, 85, 0.9);
+            border-color: rgba(248, 250, 252, 0.45);
+        }
+        .zt_btn_row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: flex-end;
+            flex-shrink: 0;
+        }
+        .zt_panel_compact .zt_btn_row {
+            justify-content: center;
+            margin-top: 18px;
+        }
+        .zt_stats_grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 16px 0 18px;
+        }
+        .zt_stat_cell {
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .zt_stat_label {
+            display: block;
+            font-size: 11.5px;
+            color: #94a3b8;
+            margin-bottom: 3px;
+        }
+        .zt_stat_val {
+            font-size: 20px;
+            font-weight: 800;
+            color: #f8fafc;
+            font-variant-numeric: tabular-nums;
+        }
+        .zt_new_best {
+            display: inline-block;
+            margin-bottom: 10px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(250, 204, 21, 0.18);
+            border: 1px solid rgba(250, 204, 21, 0.6);
+            color: #fde047;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .zt_new_best.is_hidden {
+            display: none;
+        }
+
+        /* 下方精簡操作說明列 */
+        .zt_footer_bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 20px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            font-size: 12.5px;
+            color: var(--ink-secondary);
+        }
+        .zt_footer_bar strong {
+            color: var(--ink-primary);
+        }
+        .zt_legend {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+        }
+        .zt_legend_item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .zt_dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        @media (max-width: 720px) {
+            body.paper_games .games_main {
+                padding: 12px 12px 24px;
+            }
+            .zt_stage {
+                height: 72vh;
+                min-height: 480px;
+            }
+            .zt_hud_top {
+                padding: 8px 10px;
+                flex-wrap: wrap;
+            }
+            .zt_mode_tag {
+                display: none;
+            }
+            .zt_text_bar {
+                width: calc(100% - 24px);
+                bottom: 58px;
+            }
+            .zt_emp_btn {
+                left: 12px;
+                bottom: 10px;
+                padding: 5px 10px;
+            }
+            .zt_emp_key {
+                display: none;
+            }
+            .zt_panel {
+                padding: 20px;
+            }
+            .zt_menu_split {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+            .zt_hero_col {
+                padding-right: 0;
+                padding-bottom: 14px;
+                border-right: none;
+                border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            }
+            .zt_stats_grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .zt_menu_foot {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body class="paper_subpage paper_games">
+    <header class="site_nav">
+        <div class="nav_inner">
+            <a href="index.html" class="nav_brand">
+                <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                <span>TCTC.</span>
+            </a>
+
+            <nav class="nav_links" aria-label="主要功能">
+                <a href="TCTC2-0-main.html">主線模式</a>
+                <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+                <a href="TCTC2-0-battle.html">多人對戰</a>
+                <a href="games.html" class="is_active">小遊戲</a>
+                <div class="nav_more_wrap" id="nav_more_wrap">
+                    <button type="button" class="nav_more_btn" id="nav_more_btn" aria-expanded="false">
+                        <span>更多</span>
+                        <span class="nav_more_caret" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="nav_more_menu">
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                        <a href="tqc.html">TQC 模擬檢定</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-ranking.html">排行榜</a>
+                        <a href="TCTC2-0-achievements.html">我的成就</a>
+                        <a href="TCTC2-0-profile.html">外觀與設定</a>
+                        <a href="TCTC2-0-feedback.html">回報問題</a>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="nav_actions">
+                <a href="TCTC2-0-details.html" class="nav_faq_link">常見問題</a>
+            </div>
+
+            <button type="button" class="nav_mobile_toggle" id="nav_mobile_toggle" aria-label="開啟選單">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+
+        <div class="nav_mobile_drawer" id="nav_mobile_drawer">
+            <a href="TCTC2-0-main.html">主線模式</a>
+            <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+            <a href="TCTC2-0-battle.html">多人對戰</a>
+            <a href="games.html" class="is_active">小遊戲</a>
+            <a href="TCTC2-0-custom.html">自訂模式</a>
+            <a href="tqc.html">TQC 模擬檢定</a>
+            <a href="TCTC2-0-classroom.html">我的教室</a>
+            <a href="TCTC2-0-ranking.html">排行榜</a>
+            <a href="TCTC2-0-achievements.html">我的成就</a>
+            <a href="TCTC2-0-profile.html">外觀與設定</a>
+            <a href="TCTC2-0-feedback.html">回報問題</a>
+            <a href="TCTC2-0-details.html">常見問題</a>
+        </div>
+    </header>
+
+    <main class="games_main">
+        <div class="zt_stage" id="zt_stage">
+            <canvas class="zt_canvas" id="zt_canvas"></canvas>
+
+            <!-- 頂部 HUD -->
+            <div class="zt_hud_top">
+                <div class="zt_hud_left">
+                    <div class="zt_wave_pill">WAVE <strong id="zt_hud_wave">01</strong></div>
+                    <span class="zt_mode_tag" id="zt_hud_mode_tag">注音模式・標準</span>
+                </div>
+                <div class="zt_hud_right">
+                    <div class="zt_score_group">
+                        <span class="zt_score_item">分數 <strong id="zt_hud_score">0</strong></span>
+                        <span class="zt_score_item">最高 <strong id="zt_hud_best">0</strong></span>
+                        <span class="zt_combo_badge" id="zt_hud_combo"></span>
+                    </div>
+                    <button type="button" class="zt_hud_btn" id="zt_mute_btn">音效開</button>
+                    <button type="button" class="zt_hud_btn" id="zt_pause_btn" disabled>暫停</button>
+                </div>
+            </div>
+
+            <!-- 左下 EMP 必殺技（3 顆） -->
+            <button type="button" class="zt_emp_btn" id="zt_emp_btn" disabled title="發動 EMP 衝擊波（快捷鍵 Shift）">
+                <span>EMP</span>
+                <span class="zt_emp_dots" id="zt_emp_dots">
+                    <span class="zt_emp_dot"></span>
+                    <span class="zt_emp_dot"></span>
+                    <span class="zt_emp_dot"></span>
+                </span>
+                <span class="zt_emp_key">Shift</span>
+            </button>
+
+            <!-- 文字模式輸入列 -->
+            <div class="zt_text_bar is_hidden" id="zt_text_bar">
+                <input
+                    type="text"
+                    id="zt_text_input"
+                    class="zt_text_input"
+                    placeholder="輸入敵機詞語自動開火"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                >
+                <span id="zt_text_hint" hidden></span>
+            </div>
+
+            <!-- 波次橫幅 -->
+            <div class="zt_wave_banner" id="zt_wave_banner">
+                <div class="zt_wave_banner_title" id="zt_wave_banner_title">WAVE 01</div>
+            </div>
+
+            <!-- 開局選單（橫向雙欄・含視覺重心與實用說明） -->
+            <div class="zt_overlay" id="zt_menu_overlay">
+                <div class="zt_panel">
+                    <div class="zt_menu_split">
+                        <div class="zt_hero_col">
+                            <div class="zt_hero_head">
+                                <div class="zt_hero_emblem" aria-hidden="true">
+                                    <svg width="28" height="28" viewBox="0 0 48 48" fill="none">
+                                        <path d="M24 4L31 20L44 34L40 39L30 34L28 40L24 36L20 40L18 34L8 39L4 34L17 20L24 4Z" fill="#cbd5e1" stroke="#38bdf8" stroke-width="2"/>
+                                        <path d="M24 12L28 24L24 28L20 24L24 12Z" fill="#38bdf8"/>
+                                    </svg>
+                                </div>
+                                <h1>星際打字防線</h1>
+                            </div>
+                            <ul class="zt_rules_list">
+                                <li><span class="zt_rule_k">玩法</span><span>打字擊毀逼近的敵艦，撞上戰機即結束；按 Shift 發動近身 EMP（共 3 顆）。</span></li>
+                                <li><span class="zt_rule_k">模式</span><span id="zt_menu_mode_note"></span></li>
+                                <li><span class="zt_rule_k">難度</span><span id="zt_menu_diff_note"></span></li>
+                            </ul>
+                        </div>
+
+                        <div class="zt_ctrl_col">
+                            <div>
+                                <span class="zt_option_label">輸入模式</span>
+                                <div class="zt_seg_group">
+                                    <button type="button" class="zt_seg_btn is_active" data-zt-mode="zhuyin">注音模式</button>
+                                    <button type="button" class="zt_seg_btn" data-zt-mode="text">文字模式</button>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="zt_option_label">難度</span>
+                                <div class="zt_seg_group">
+                                    <button type="button" class="zt_seg_btn is_active" data-zt-diff="normal">標準</button>
+                                    <button type="button" class="zt_seg_btn" data-zt-diff="hard">挑戰</button>
+                                </div>
+                            </div>
+                            <div class="zt_menu_foot">
+                                <div class="zt_menu_best_bar">
+                                    <span>最高分</span>
+                                    <strong id="zt_menu_best">0</strong>
+                                </div>
+                                <div class="zt_btn_row">
+                                    <a class="zt_secondary_btn" id="zt_menu_rank_link" href="TCTC2-0-ranking.html?mode=ztype&bucket=zhuyin_normal&return_to=games.html">排行榜</a>
+                                    <button type="button" class="zt_primary_btn" id="zt_start_btn">開始遊戲</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 暫停畫面 -->
+            <div class="zt_overlay is_hidden" id="zt_pause_overlay">
+                <div class="zt_panel zt_panel_compact">
+                    <h2>暫停</h2>
+                    <div class="zt_btn_row">
+                        <button type="button" class="zt_primary_btn" id="zt_resume_btn">繼續</button>
+                        <button type="button" class="zt_secondary_btn" id="zt_pause_restart_btn">重來</button>
+                        <button type="button" class="zt_secondary_btn" id="zt_pause_menu_btn">選單</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 結算畫面 -->
+            <div class="zt_overlay is_hidden" id="zt_over_overlay">
+                <div class="zt_panel">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <h2>遊戲結束</h2>
+                        <div class="zt_new_best is_hidden" id="zt_over_new_best" style="margin:0;">新紀錄</div>
+                    </div>
+                    <div class="zt_stats_grid">
+                        <div class="zt_stat_cell">
+                            <span class="zt_stat_label">分數</span>
+                            <span class="zt_stat_val" id="zt_over_score">0</span>
+                        </div>
+                        <div class="zt_stat_cell">
+                            <span class="zt_stat_label">波次</span>
+                            <span class="zt_stat_val" id="zt_over_wave">WAVE 01</span>
+                        </div>
+                        <div class="zt_stat_cell">
+                            <span class="zt_stat_label">命中率</span>
+                            <span class="zt_stat_val" id="zt_over_acc">100%</span>
+                        </div>
+                        <div class="zt_stat_cell">
+                            <span class="zt_stat_label">擊毀</span>
+                            <span class="zt_stat_val" id="zt_over_kills">0</span>
+                        </div>
+                    </div>
+                    <div class="zt_menu_foot">
+                        <div class="zt_menu_best_bar">
+                            <span>最高分</span>
+                            <strong id="zt_over_best">0</strong>
+                        </div>
+                        <div class="zt_btn_row">
+                            <button type="button" class="zt_primary_btn" id="zt_retry_btn">再玩一次</button>
+                            <a class="zt_secondary_btn" id="zt_over_rank_link" href="TCTC2-0-ranking.html?mode=ztype&bucket=zhuyin_normal&return_to=games.html">排行榜</a>
+                            <button type="button" class="zt_secondary_btn" id="zt_over_menu_btn">選單</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="zt_footer_bar">
+            <div class="zt_legend">
+                <span class="zt_legend_item"><i class="zt_dot" style="background:#38bdf8"></i>偵察機</span>
+                <span class="zt_legend_item"><i class="zt_dot" style="background:#fbbf24"></i>巡洋艦</span>
+                <span class="zt_legend_item"><i class="zt_dot" style="background:#fb7185"></i>母艦</span>
+                <span class="zt_legend_item"><i class="zt_dot" style="background:#c4b5fd"></i>無人機</span>
+            </div>
+            <div><strong>Shift</strong> 近身 EMP（3 顆）｜<strong>Esc</strong> 暫停</div>
+        </div>
+    </main>
+
+    <footer class="site_footer">
+        <div class="footer_inner">
+            <div class="footer_top">
+                <div class="footer_brand_col">
+                    <a href="index.html" class="nav_brand">
+                        <img src="tctc-icon-98x98.jpg" alt="TCTC">
+                        <span>TCTC.</span>
+                    </a>
+                    <p>專為繁體中文使用者設計的線上打字訓練與即時對戰平台。</p>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">練習模式</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-main.html">主線模式</a>
+                        <a href="TCTC2-0-challenge_lobby.html">挑戰模式</a>
+                        <a href="tqc.html">TQC 模擬檢定</a>
+                        <a href="TCTC2-0-battle.html">多人對戰</a>
+                        <a href="games.html">小遊戲</a>
+                        <a href="TCTC2-0-custom.html">自訂模式</a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="footer_col_head">更多功能</h3>
+                    <div class="footer_col_links">
+                        <a href="TCTC2-0-ranking.html">全站排行榜</a>
+                        <a href="TCTC2-0-achievements.html">我的成就</a>
+                        <a href="TCTC2-0-classroom.html">我的教室</a>
+                        <a href="TCTC2-0-zhuyin_guide.html">注音指法教學</a>
+                        <a href="TCTC2-0-details.html">常見問題</a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer_bottom">
+                <span>&copy; 2026 TCTC2.0 繁中打字中心. All Rights Reserved.</span>
+                <span>Traditional Chinese Typing Center</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const toggle = document.getElementById("nav_mobile_toggle");
+            const drawer = document.getElementById("nav_mobile_drawer");
+            if (toggle && drawer) {
+                toggle.addEventListener("click", function () {
+                    const open = drawer.classList.toggle("is_open");
+                    toggle.classList.toggle("is_open", open);
+                });
+            }
+            const moreWrap = document.getElementById("nav_more_wrap");
+            const moreBtn = document.getElementById("nav_more_btn");
+            if (moreWrap && moreBtn) {
+                moreBtn.addEventListener("click", function (e) {
+                    e.stopPropagation();
+                    const open = moreWrap.classList.toggle("is_open");
+                    moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+                });
+                document.addEventListener("click", function (e) {
+                    if (!moreWrap.contains(e.target)) {
+                        moreWrap.classList.remove("is_open");
+                        moreBtn.setAttribute("aria-expanded", "false");
+                    }
+                });
+            }
+        })();
+    </script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+    <script src="TCTC2-0-firebase.js?v=17"></script>
+    <script src="TCTC2-0-auth_ui.js?v=3"></script>
+    <script src="TCTC2-0-online_time.js"></script>
+    <script src="TCTC2-0-games_data.js?v=3"></script>
+    <script src="TCTC2-0-games.js?v=6"></script>
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>
+</body>
+</html>

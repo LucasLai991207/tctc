@@ -3,12 +3,14 @@ const ranking_return_to = new URLSearchParams(window.location.search).get("retur
 const mode_tab_stage = document.getElementById("ranking_mode_tab_stage")
 const mode_tab_challenge = document.getElementById("ranking_mode_tab_challenge")
 const mode_tab_player = document.getElementById("ranking_mode_tab_player")
+const mode_tab_ztype = document.getElementById("ranking_mode_tab_ztype")
 const device_tabs_el = document.getElementById("ranking_device_tabs")
 const device_tab_desktop = document.getElementById("ranking_device_desktop")
 const device_tab_mobile = document.getElementById("ranking_device_mobile")
 const stage_selector_row = document.getElementById("ranking_stage_selector_row")
 const challenge_selector_row = document.getElementById("ranking_challenge_selector_row")
 const player_selector_row = document.getElementById("ranking_player_selector_row")
+const ztype_selector_row = document.getElementById("ranking_ztype_selector_row")
 
 const stage_label_el = document.getElementById("ranking_stage_label")
 const stage_label_el2 = document.getElementById("ranking_stage_label2")
@@ -908,6 +910,102 @@ function Switch_Player_Metric(metric) {
     Load_Player_Leaderboard()
 }
 
+const ZTYPE_BUCKET_LABELS = {
+    zhuyin_normal: "星際打字防線｜注音・標準",
+    zhuyin_hard: "星際打字防線｜注音・挑戰",
+    text_normal: "星際打字防線｜文字・標準",
+    text_hard: "星際打字防線｜文字・挑戰"
+}
+let ztype_bucket = "zhuyin_normal"
+
+function Render_ZType_Leaderboard(list) {
+    list_body_el.innerHTML = ""
+    loading_msg_el.classList.add("is_hidden")
+    Hide_Self_Rank_Bar()
+
+    if (!list || list.length === 0) {
+        empty_msg_el.textContent = "目前還沒有人上榜，去星際打字防線搶下第一名吧！"
+        empty_msg_el.classList.remove("is_hidden")
+        return
+    }
+    empty_msg_el.classList.add("is_hidden")
+
+    const myUid = (typeof firebase !== "undefined" && typeof firebase.auth === "function" && firebase.auth().currentUser)
+        ? firebase.auth().currentUser.uid
+        : null
+
+    const ranks = Compute_Competition_Ranks(list, function (e) { return e.score })
+
+    list.forEach(function (entry, index) {
+        const rank = ranks[index]
+        const row = document.createElement("div")
+        row.className = "ranking_row"
+        if (rank <= 3) row.classList.add(`rank_top_${rank}`)
+        if (myUid && entry._uid === myUid) {
+            row.classList.add("rank_is_self")
+            Show_Self_Rank_Bar(rank, entry.name, `${entry.score.toLocaleString("zh-TW")} 分（WAVE ${String(entry.wave).padStart(2, "0")}）`)
+        }
+
+        const rank_display = medal_by_rank[rank] || rank
+        const name_html = Get_Player_Name_Link_HTML(entry, Escape_Html(entry.name || "訪客"))
+        const score_text = `${entry.score.toLocaleString("zh-TW")} 分`
+        const sub_text = `WAVE ${String(entry.wave).padStart(2, "0")}・${entry.acc}%`
+
+        row.innerHTML = `
+            <div class="rank_col_rank">${rank_display}</div>
+            <div class="rank_col_name">${name_html}</div>
+            <div class="rank_col_wpm">${score_text}</div>
+            <div class="rank_col_acc">${sub_text}</div>
+        `
+        list_body_el.appendChild(row)
+    })
+}
+
+function Load_ZType_Leaderboard() {
+    const req_seq = ++_ranking_load_seq
+    list_body_el.innerHTML = ""
+    empty_msg_el.classList.add("is_hidden")
+    loading_msg_el.classList.remove("is_hidden")
+    Hide_Self_Rank_Bar()
+
+    if (typeof Get_ZType_Leaderboard !== "function") {
+        loading_msg_el.classList.add("is_hidden")
+        empty_msg_el.textContent = "目前無法讀取排行榜（Firebase 尚未設定）。"
+        empty_msg_el.classList.remove("is_hidden")
+        return
+    }
+
+    Get_ZType_Leaderboard(ztype_bucket, function (list) {
+        if (req_seq !== _ranking_load_seq) return
+        Render_ZType_Leaderboard(list)
+    }, 50)
+}
+
+function Switch_ZType_Bucket(bucket) {
+    if (!ZTYPE_BUCKET_LABELS[bucket]) bucket = "zhuyin_normal"
+    ztype_bucket = bucket
+
+    Object.keys(ZTYPE_BUCKET_LABELS).forEach(function (key) {
+        const btn = document.getElementById("ranking_ztype_" + key)
+        if (btn) btn.classList.toggle("ranking_select_active", key === bucket)
+    })
+
+    stage_label_el.textContent = ZTYPE_BUCKET_LABELS[bucket]
+    stage_label_el2.style.display = "none"
+    col_header_metric1_el.textContent = "分數"
+    col_header_metric2_el.textContent = "波次 / 命中率"
+
+    const url = new URL(window.location.href)
+    url.searchParams.set("mode", "ztype")
+    url.searchParams.set("bucket", bucket)
+    url.searchParams.delete("stage")
+    url.searchParams.delete("combo")
+    url.searchParams.delete("metric")
+    history.replaceState(null, "", url)
+
+    Load_ZType_Leaderboard()
+}
+
 function Switch_Ranking_Mode(mode) {
     ranking_mode = mode
 
@@ -916,12 +1014,14 @@ function Switch_Ranking_Mode(mode) {
     mode_tab_stage.classList.toggle("ranking_mode_tab_active", mode === "stage")
     mode_tab_challenge.classList.toggle("ranking_mode_tab_active", mode === "challenge")
     mode_tab_player.classList.toggle("ranking_mode_tab_active", mode === "player")
+    if (mode_tab_ztype) mode_tab_ztype.classList.toggle("ranking_mode_tab_active", mode === "ztype")
 
     stage_selector_row.classList.toggle("is_hidden", mode !== "stage")
     challenge_selector_row.classList.toggle("is_hidden", mode !== "challenge")
     player_selector_row.classList.toggle("is_hidden", mode !== "player")
+    if (ztype_selector_row) ztype_selector_row.classList.toggle("is_hidden", mode !== "ztype")
     if (device_tabs_el) {
-        device_tabs_el.classList.toggle("is_hidden", mode === "player")
+        device_tabs_el.classList.toggle("is_hidden", mode === "player" || mode === "ztype")
     }
 
     if (mode === "stage") {
@@ -938,6 +1038,8 @@ function Switch_Ranking_Mode(mode) {
         col_header_metric1_el.textContent = "WPM"
         col_header_metric2_el.textContent = "正確率"
         On_Cg_Select_Changed()
+    } else if (mode === "ztype") {
+        Switch_ZType_Bucket(ztype_bucket)
     } else {
 
         Switch_Player_Metric(player_metric)
@@ -1011,6 +1113,13 @@ document.addEventListener("DOMContentLoaded", function () {
         ranking_device = "desktop"
     }
     Update_Device_Tab_UI()
+
+    if (url_mode === "ztype") {
+        const url_bucket = search_params.get("bucket")
+        ztype_bucket = ZTYPE_BUCKET_LABELS[url_bucket] ? url_bucket : "zhuyin_normal"
+        Switch_Ranking_Mode("ztype")
+        return
+    }
 
     if (url_mode === "player") {
         const valid_metrics = ["avg_wpm", "online_seconds", "total_points", "page_views", "streak_longest", "streak_total_days", "achievements_unlocked", "xp", "total_chars_typed"]
