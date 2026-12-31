@@ -186,7 +186,7 @@ function CLS_Build_Student_Summary(stats, owner_uid){
     const level = (typeof XP_Get_Level === "function") ? XP_Get_Level(xp) : 0
 
     return {
-        name: stats.name || ("訪客" + Get_Anon_Id().slice(0, 4)),
+        name: stats.name || (localStorage.getItem("tctc_guest_number") ? ("訪客#" + String(localStorage.getItem("tctc_guest_number")).padStart(4, "0")) : "訪客"),
         level: level,
         xp: xp,
         stages_completed_easy: stats.stages_completed_easy || 0,

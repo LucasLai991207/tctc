@@ -68,7 +68,7 @@ function ACHV_Build_Badge_HTML(evalItem){
     }
 
     return `
-        <div class="achv_badge_row ${evalItem.isLocked ? "achv_badge_is_locked" : ""} ${achv.isSecret ? "achv_badge_is_secret" : ""}">
+        <div class="achv_badge_row ${evalItem.isLocked ? "achv_badge_is_locked" : ""} ${evalItem.isMaxed ? "achv_badge_is_maxed" : ""} ${achv.isSecret ? "achv_badge_is_secret" : ""}">
             <div class="pach_medal achv_medal_row ${tierClass}">${achv.icon}</div>
             <div class="achv_badge_info">
                 <div class="achv_badge_info_top">
@@ -122,9 +122,11 @@ function ACHV_Render_Near_Section(allEvaluated){
                     <div class="pach_medal achv_near_medal ${nextTierClass}">${item.achv.icon}</div>
                     <div class="achv_near_meta">
                         <div class="achv_near_name">${item.achv.name}</div>
-                        <div class="achv_near_target">${item.achv.format(item.value)} / ${nextTarget}</div>
+                        <div class="achv_near_subrow">
+                            <span class="achv_near_target">${item.achv.format(item.value)} / ${nextTarget}</span>
+                            <span class="achv_xp_text">+${item.nextXp} XP</span>
+                        </div>
                     </div>
-                    <span class="achv_xp_text">+${item.nextXp} XP</span>
                 </div>
                 <div class="achv_badge_progress_track">
                     <div class="achv_badge_progress_fill ${nextTierClass}" style="width:${item.fillPercent}%;"></div>
@@ -134,23 +136,42 @@ function ACHV_Render_Near_Section(allEvaluated){
     }).join("")
 }
 
-function ACHV_Render_Filter_Tabs(){
+function ACHV_Render_Filter_Tabs(streakData, statsData){
     const catTabsEl = document.getElementById("achv_cat_tabs")
     if(!catTabsEl) return
 
-    const tabs = [{ key: "all", title: "全部" }].concat(ACHV_CATEGORIES.map(function(c){
-        return { key: c.key, title: c.title }
-    }))
+    let allUnlocked = 0
+    let allTotal = 0
+    const catMeta = ACHV_CATEGORIES.map(function(c){
+        let u = 0
+        let t = 0
+        c.achievements.forEach(function(achv){
+            const ev = ACHV_Evaluate_Item(achv, streakData, statsData)
+            u += ev.unlockedCount
+            t += ev.maxTiers
+        })
+        allUnlocked += u
+        allTotal += t
+        return { key: c.key, title: c.title, countText: `${u}/${t}` }
+    })
+
+    const tabs = [{ key: "all", title: "全部成就", countText: `${allUnlocked}/${allTotal}` }].concat(catMeta)
 
     catTabsEl.innerHTML = tabs.map(function(t){
         const active = _achv_active_category === t.key ? "is_active" : ""
-        return `<button type="button" class="achv_cat_tab_btn ${active}" data-achv-cat="${t.key}">${t.title}</button>`
+        return `<button type="button" class="achv_cat_tab_btn ${active}" data-achv-cat="${t.key}"><span class="achv_cat_tab_label">${t.title}</span><span class="achv_cat_tab_count">${t.countText}</span></button>`
     }).join("")
+
+    const headingEl = document.getElementById("achv_active_heading")
+    if(headingEl){
+        const cur = tabs.find(function(t){ return t.key === _achv_active_category }) || tabs[0]
+        headingEl.textContent = cur.title
+    }
 
     catTabsEl.querySelectorAll(".achv_cat_tab_btn").forEach(function(btn){
         btn.addEventListener("click", function(){
             _achv_active_category = btn.dataset.achvCat || "all"
-            ACHV_Render_Filter_Tabs()
+            ACHV_Render_Filter_Tabs(_achv_cached_streak, _achv_cached_stats)
             if(_achv_cached_streak !== null || _achv_cached_stats !== null){
                 ACHV_Render_Categories_List(_achv_cached_streak, _achv_cached_stats)
             }
@@ -309,11 +330,17 @@ function ACHV_Render_All(streakData, statsData){
     const overviewCountEl = document.getElementById("achv_overview_count")
     const overviewFillEl = document.getElementById("achv_overview_fill")
     const overviewPercentEl = document.getElementById("achv_overview_percent")
+    const ringFillEl = document.getElementById("achv_ring_fill")
     const overallPercent = overallTotal > 0 ? Math.round((overallUnlocked / overallTotal) * 100) : 0
 
     if(overviewCountEl) overviewCountEl.innerHTML = `${overallUnlocked} <span>/ ${overallTotal}</span>`
     if(overviewFillEl) overviewFillEl.style.width = `${overallPercent}%`
     if(overviewPercentEl) overviewPercentEl.textContent = `${overallPercent}%`
+    if(ringFillEl){
+        const circ = 2 * Math.PI * 32
+        ringFillEl.style.strokeDasharray = circ.toFixed(2)
+        ringFillEl.style.strokeDashoffset = (circ * (1 - overallPercent / 100)).toFixed(2)
+    }
 
     const setCount = function(id, val){
         const el = document.getElementById(id)
@@ -325,7 +352,7 @@ function ACHV_Render_All(streakData, statsData){
     setCount("achv_count_platinum", tierCounts[4])
 
     ACHV_Render_Near_Section(allEvaluated)
-    ACHV_Render_Filter_Tabs()
+    ACHV_Render_Filter_Tabs(streakData, statsData)
     ACHV_Render_Categories_List(streakData, statsData)
 
     return { unlocked: overallUnlocked, total: overallTotal }

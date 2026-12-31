@@ -24,10 +24,10 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="TCTC2-0-auth_ui.css?v=4">
-    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=6">
+    <link rel="stylesheet" href="TCTC2-0-paper_design.css?v=7">
 
     <script type="application/ld+json">
     {
@@ -154,7 +154,13 @@
         <!-- ===== 1. 設定與說明畫面 ===== -->
         <section id="tqc_setup_view" class="tqc_section">
             <div class="tqc_header">
-                <h1>TQC 中文輸入模擬檢定</h1>
+                <div class="tqc_header_top">
+                    <h1>TQC 中文輸入模擬檢定</h1>
+                    <a href="index.html" class="main_lobby_back_to_intro_button">
+                        <img src="back_pointer_gold.png" alt="返回">
+                        <span>返回首頁</span>
+                    </a>
+                </div>
                 <p class="tqc_subtitle">依照正式檢定計分規則（錯／漏／多／顛倒各扣 0.5 字，錯誤率須低於 10%），支援課堂 5 分鐘速測、10 分鐘正式雙回取高分與可列印成績單。</p>
             </div>
 
@@ -171,8 +177,8 @@
                 <div class="tqc_field">
                     <label class="tqc_field_label">作答畫面提示</label>
                     <div class="tqc_seg_group" id="tqc_hint_group" role="group" aria-label="作答畫面提示">
-                        <button type="button" class="tqc_seg_btn is_active" data-hint="blind">考場盲打（結束才逐字批改）</button>
-                        <button type="button" class="tqc_seg_btn" data-hint="assist">練習輔助（即時標示對錯）</button>
+                        <button type="button" class="tqc_seg_btn is_active" data-hint="blind">擬真考場）</button>
+                        <button type="button" class="tqc_seg_btn" data-hint="assist">練習輔助</button>
                     </div>
                 </div>
 
@@ -258,10 +264,10 @@
             <div class="tqc_exam_topbar">
                 <div class="tqc_exam_meta_left">
                     <span class="tqc_exam_badge" id="tqc_exam_round_badge">第 1 / 2 回・10 分鐘</span>
-                    <span class="tqc_exam_badge is_subtle" id="tqc_exam_hint_badge">考場盲打</span>
+                    <span class="tqc_exam_badge is_subtle" id="tqc_exam_hint_badge">練習輔助</span>
                 </div>
 
-                <div class="tqc_exam_timer" id="tqc_exam_timer">10：00</div>
+                <div class="tqc_exam_timer" id="tqc_exam_timer">10:00</div>
 
                 <div class="tqc_exam_meta_right">
                     <div class="tqc_live_pill">已輸入 <strong id="tqc_live_typed">0</strong> 字</div>
@@ -277,7 +283,9 @@
 
             <div class="tqc_exam_passage_title" id="tqc_exam_passage_title">模擬試題一</div>
 
-            <div class="tqc_passage_box" id="tqc_passage_box" aria-label="試題文章"></div>
+            <div class="tqc_passage_frame">
+                <div class="tqc_passage_box" id="tqc_passage_box" aria-label="試題文章"></div>
+            </div>
 
             <div class="tqc_input_wrap">
                 <textarea
@@ -297,6 +305,19 @@
             <div class="tqc_exam_actions">
                 <button type="button" class="tqc_btn_secondary" id="tqc_abort_btn">放棄返回</button>
                 <button type="button" class="tqc_btn_primary" id="tqc_early_submit_btn">提早交卷並批改</button>
+            </div>
+        </section>
+
+        <!-- ===== 2b. 獨立考場視窗進行中提示 ===== -->
+        <section id="tqc_popup_waiting" class="tqc_section is_hidden">
+            <div class="tqc_card tqc_break_card">
+                <div class="tqc_break_eyebrow">擬真考場進行中</div>
+                <h2>請於獨立測驗視窗中作答</h2>
+                <p class="tqc_break_tip">交卷或倒數結束後，系統會自動關閉測驗視窗並在此頁顯示完整成績單與逐字批改。</p>
+                <div class="tqc_break_actions">
+                    <button type="button" class="tqc_btn_primary" id="tqc_focus_popup_btn">切換至測驗視窗</button>
+                    <button type="button" class="tqc_btn_secondary" id="tqc_cancel_popup_btn">取消測驗並返回</button>
+                </div>
             </div>
         </section>
 
@@ -406,6 +427,10 @@
         </section>
     </main>
 
+    <div id="tqc_iframe_overlay" class="tqc_iframe_overlay is_hidden">
+        <iframe id="tqc_iframe_exam" class="tqc_iframe_exam" title="TQC 中文輸入擬真考場"></iframe>
+    </div>
+
     <footer class="site_footer">
         <div class="footer_inner">
             <div class="footer_top">
@@ -479,7 +504,7 @@
     <script src="TCTC2-0-online_time.js"></script>
     <script src="TCTC2-0-typing_sound.js"></script>
     <script src="TCTC2-0-tqc_data.js?v=1"></script>
-    <script src="TCTC2-0-tqc.js?v=1"></script>
+    <script src="TCTC2-0-tqc.js?v=2"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="070df494-4361-4dce-ad65-a25b404811e9"></script>
 </body>
 </html>

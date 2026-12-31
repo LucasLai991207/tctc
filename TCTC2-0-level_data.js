@@ -34,22 +34,12 @@ const Level_Data = {
                 stage:[
                     {id:"1-1-1", name:"基礎聲符", name2:" 一聲 二聲" ,name3:"「二聲」請使用左手食指 「空白鍵」建議使用右手拇指", type:"注音練習", level:"☆☆☆☆☆☆★", target:" ˊ ˊ ˊˊ  ˊˊˊ  ", new_keys:["ˊ"]},
                     {id:"1-1-2", name:"鍵位節奏訓練", name2:" 一、二聲" , name3:"", type:"鍵位節奏", level:"☆☆☆☆☆☆☆", mode:"lane_drill", show_start_hint:true, target:" ˊ ˊ ˊ  ˊˊ ˊ ˊ   ˊˊˊ ˊˊ  ˊ ˊ ˊ"},
-                    {id:"1-1-3", name:"進階單行強化", name2:" 一、二聲" , name3:"", type:"注音練習", level:"☆☆☆☆☆☆★", mode:"row_drill", target:"ˊ ˊ ˊˊ ˊˊ  ˊˊˊ ˊ ˊˊ  ˊˊ ˊ ˊˊˊ ˊ"},
-                    {id:"1-1-4", name:"階段連打統整", name2:" 一、二聲" , name3:"", type:"注音練習", level:"☆☆☆☆☆★★", mode:"flow_drill", target:"ˊˊˊˊ ˊˊ ˊˊˊ ˊ ˊˊ ˊˊˊ ˊˊ\nˊˊ ˊˊˊ ˊˊ ˊˊˊˊ ˊ ˊˊ ˊˊˊ\nˊˊˊ ˊˊ ˊ ˊˊˊˊ ˊˊ ˊˊ"},
-                    {id:"1-1-5", name:"階段驗收", name2:" 一、二聲" ,name3:"「二聲」請使用左手食指 「空白鍵」建議使用右手拇指", type:"注音練習", level:"☆☆☆☆☆☆★", target:"ˊˊ  ˊˊˊ   ˊ  ˊ ˊˊ  ˊˊ  ˊˊ ˊˊ ˊˊ "},
-                    {id:"1-1-6", name:"基礎聲符", name2:" 三聲 四聲" ,name3:"此關僅限使用左手（空白鍵除外）", type:"注音練習", level:"☆☆☆☆☆★★", target:"ˇ  ˋ  ˇˇˋ ˋˋˇ ˇˋ ˋˇ ˇˋ ˋˋˇ ˇˇˋ", new_keys:["ˇ","ˋ"]},
-                    {id:"1-1-7", name:"鍵位節奏訓練", name2:" 三、四聲" , name3:"", type:"鍵位節奏", level:"☆☆☆☆☆☆☆", mode:"lane_drill", target:"ˇˋˇˋˇˇˋˋˇˋˋˇˇˋˇˋˇˇˇˋˋˋˇˇˋˋˇˋˇˋ"},
-                    {id:"1-1-8", name:"小組節奏訓練", name2:" 一 ～ 四聲" , name3:"", type:"鍵位節奏", level:"☆☆☆☆☆☆★", mode:"lane_drill", target:" ˊˇˋ ˊˇˋ  ˊˊˇˇˋˋ ˇˊˋ ˇˊˋˋˇˊ  ˊˇˋ  ˇˇˊˊˋˋ"},
-                    {id:"1-1-9", name:"進階單行強化", name2:" 一 ～ 四聲" , name3:"", type:"注音練習", level:"☆☆☆☆☆★★", mode:"row_drill", target:"ˊˇ ˋˊ ˇˋ ˊˇˋ ˋˇˊ ˇˇˋˋ ˊˊˇˇ ˋˊˇ"},
-                    {id:"1-1-10", name:"階段連打統整", name2:" 一 ～ 四聲" , name3:"", type:"注音練習", level:"☆☆☆☆☆★★", mode:"flow_drill", target:"ˊˊˊˊ ˇˇˇˇ ˋˋˋˋ ˊˇ ˋˊ ˇˋ ˊˇˋ\nˋˇˊ ˊˊˇ ˇˇˋ ˋˋˊ ˊˇˋ ˋˇˊ ˇˋˊ\nˊˇˋ ˊˊ ˇˇ ˋˋ ˊˇˇˋ"},
-                    {id:"1-1-11", name:"階段驗收", name2:" 一 ～ 四聲" , name3:"正確的指法 + 頻繁的練習 + 不看鍵盤 = 提升速度關鍵！！", type:"注音練習", level:"☆☆☆☆☆★★", target:" ˊˇˋ ˋˇˊ  ˇ ˋ ˊ ˇˋ ˊˋ ˊˇ ˋˊ ˇˋˋ ˊˇ"},
-                    {id:"1-1-12", name:"基礎聲符", name2:" 輕聲 ↵" , name3:"「↵」為Enter鍵 ", type:"注音練習", level:"☆☆☆☆☆★★", target:"˙ ↵ ˙↵ ↵˙ ↵↵˙˙ ↵↵˙ ˙˙↵ ˙˙↵ ↵↵˙", new_keys:["˙","↵"]},
-                    {id:"1-1-13", name:"鍵位節奏訓練", name2:" 輕聲 ↵" , name3:"", type:"鍵位節奏", level:"☆☆☆☆☆☆☆", mode:"lane_drill", target:"˙↵˙↵˙˙↵↵˙↵↵˙˙↵˙↵˙˙˙↵↵↵˙˙↵↵˙↵˙↵"},
-                    {id:"1-1-14", name:"進階單行強化", name2:" 一 ～ 四聲 輕聲 ↵" , name3:"", type:"注音練習", level:"☆☆☆☆☆★★", mode:"row_drill", target:"ˊˇˋ˙ ˙↵ ˇˋ˙↵ ˊ˙ˇ↵ ˋ˙ˊ↵ ˙˙↵↵ ˊˇˋ˙↵"},
-                    {id:"1-1-15", name:"階段連打統整", name2:" 一 ～ 四聲 輕聲 ↵" , name3:"", type:"注音練習", level:"☆☆☆☆☆★★", mode:"flow_drill", target:"ˊˇˋ˙ ˙˙˙˙ ↵↵↵↵ ˊ˙ ˇ˙ ˋ˙ ˙↵\nˊˇˋ↵ ˇˋ˙↵ ˋˊ˙↵ ˙↵˙↵ ˊˇ˙ ˋˇ˙\nˊˇˋ˙↵ ˊˊ ˇˇ ˋˋ ˙˙ ↵↵"},
-                    {id:"1-1-16", name:"階段驗收", name2:" 一 ～ 四聲 輕聲 ↵" , name3:"「↵」 為 Enter", type:"注音練習", level:"☆☆☆☆☆★★", target:" ˊˇˋ˙↵ ˇˋˊ˙↵ ↵↵ˇ ˋˋˊ ˙˙ˇ ↵ˇˋ ˊ˙ˋ ˋˇˊ ↵ˇˊ ˊˋˇ↵ ˇˋ ˊˇ"},
-                    {id:"1-1-17", name:"全章節奏挑戰", name2:" 1-1 全聲符" , name3:"", type:"鍵位節奏", level:"☆☆☆☆☆★★", mode:"lane_drill", target:" ˊˇˋ˙↵  ˊˊˇˇˋˋ˙˙↵↵ ˊˇˋ˙↵↵˙ˋˇˊ  ˊˇˋ˙↵ˊˇˋ˙↵˙ˋˇˊ ˊˇˋ˙↵"},
-                    {id:"1-1-18", name:"章節驗收", name2:" - 1-1" , name3:"恭喜來到章節尾聲 趕快完成此章節吧", type:"注音練習", level:"☆☆☆☆☆★★", target:"ˊˇˋ˙↵ ˇˋˋ ˙ˇ↵ ˙ˇˋ ↵˙ˊ ˊˇˋ ↵↵ˊ ˊˊˋ ˋˋˇ ˇˇ↵ ↵˙˙ ˊˇˋ ˇˋ ˇˋ˙ˋ"}
+                    {id:"1-1-6", display_id:"1-1-3", name:"基礎聲符", name2:" 三聲 四聲" ,name3:"此關僅限使用左手（空白鍵除外）", type:"注音練習", level:"☆☆☆☆☆★★", target:"ˇ  ˋ  ˇˇˋ ˋˋˇ ˇˋ ˋˇ ˇˋ ˋˋˇ ˇˇˋ", new_keys:["ˇ","ˋ"]},
+                    {id:"1-1-7", display_id:"1-1-4", name:"鍵位節奏訓練", name2:" 三、四聲" , name3:"", type:"鍵位節奏", level:"☆☆☆☆☆☆☆", mode:"lane_drill", target:"ˇˋˇˋˇˇˋˋˇˋˋˇˇˋˇˋˇˇˇˋˋˋˇˇˋˋˇˋˇˋ"},
+                    {id:"1-1-12", display_id:"1-1-5", name:"基礎聲符", name2:" 輕聲 ↵" , name3:"「↵」為Enter鍵 ", type:"注音練習", level:"☆☆☆☆☆★★", target:"˙ ↵ ˙↵ ↵˙ ↵↵˙˙ ↵↵˙ ˙˙↵ ˙˙↵ ↵↵˙", new_keys:["˙","↵"]},
+                    {id:"1-1-15", display_id:"1-1-6", name:"階段連打統整", name2:" 一 ～ 四聲 輕聲 ↵" , name3:"", type:"注音練習", level:"☆☆☆☆☆★★", mode:"flow_drill", target:"ˊˇˋ˙ ˙˙˙˙ ↵↵↵↵ ˊ˙ ˇ˙ ˋ˙ ˙↵\nˊˇˋ↵ ˇˋ˙↵ ˋˊ˙↵ ˙↵˙↵ ˊˇ˙ ˋˇ˙\nˊˇˋ˙↵ ˊˊ ˇˇ ˋˋ ˙˙ ↵↵"},
+                    {id:"1-1-17", display_id:"1-1-7", name:"全章節奏挑戰", name2:" 1-1 全聲符" , name3:"", type:"鍵位節奏", level:"☆☆☆☆☆★★", mode:"lane_drill", target:" ˊˇˋ˙↵  ˊˊˇˇˋˋ˙˙↵↵ ˊˇˋ˙↵↵˙ˋˇˊ  ˊˇˋ˙↵ˊˇˋ˙↵˙ˋˇˊ ˊˇˋ˙↵"},
+                    {id:"1-1-18", display_id:"1-1-8", name:"章節驗收", name2:" - 1-1" , name3:"恭喜來到章節尾聲 趕快完成此章節吧", type:"注音練習", level:"☆☆☆☆☆★★", target:"ˊˇˋ˙↵ ˇˋˋ ˙ˇ↵ ˙ˇˋ ↵˙ˊ ˊˇˋ ↵↵ˊ ˊˊˋ ˋˋˇ ˇˇ↵ ↵˙˙ ˊˇˋ ˇˋ ˇˋ˙ˋ"}
                 ]
             },
             {
@@ -2008,7 +1998,7 @@ function render_stage(difficulty, chapter){             //渲染關卡
         if(is_completed) div.classList.add("main_lobby_map_stage_completed")
 
         let html = `
-                <div class="main_lobby_map_stage_text1">${stage.id}</div>
+                <div class="main_lobby_map_stage_text1">${stage.display_id || stage.id}</div>
                 <div class="main_lobby_map_stage_text2">
                     <p class="main_lobby_map_stage_text2-1">
                         -${stage.name}<span class="main_lobby_map_stage_text2-2">${stage.name2}</span>
