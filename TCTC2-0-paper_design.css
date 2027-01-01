@@ -9961,7 +9961,7 @@ body.paper_tqc .tqc_iframe_overlay {
     width: 100vw;
     height: 100dvh;
     z-index: 25000;
-    background: #ECE9D8;
+    background: #E0E0E0;
 }
 
 body.paper_tqc .tqc_iframe_exam {
